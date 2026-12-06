@@ -57,7 +57,7 @@ export function needsExportReminder(hasData: boolean, now = Date.now()): boolean
 export function getSyncRepo(): string { return (read(REPO_KEY) || DEFAULT_SYNC_REPO).trim() || DEFAULT_SYNC_REPO; }
 export function setSyncRepo(repo: string) { write(REPO_KEY, repo.trim() || DEFAULT_SYNC_REPO); }
 
-/** Fine-grained PAT, stored only in this browser. Never log, never put in backups. */
+/** Fine-grained PAT, stored only on this device. Never log, never put in backups. */
 export function getSyncToken(): string { return read(TOKEN_KEY) ?? ''; }
 export function setSyncToken(token: string) { write(TOKEN_KEY, token.trim() || null); emit(SYNC_SETTINGS_EVENT); }
 export function forgetSyncToken() { write(TOKEN_KEY, null); emit(SYNC_SETTINGS_EVENT); }

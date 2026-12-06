@@ -1,4 +1,4 @@
-// Tiny IndexedDB key-value wrapper. Everything lives in this browser; nothing is sent anywhere.
+// Tiny IndexedDB key-value wrapper. Everything lives on this device; nothing is sent anywhere.
 const DB = 'cardvault';
 const STORES = ['kv', 'cards'] as const;
 type Store = (typeof STORES)[number];

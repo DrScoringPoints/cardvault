@@ -1,6 +1,6 @@
 # CardVault
 
-A fast, good-looking tracker for a trading-card collection. Think "my spreadsheet, but with progress bars, a shopping list and card art." Your collection stays in your browser unless you export a backup or turn on Sync.
+A fast, good-looking tracker for a trading-card collection. Think "my spreadsheet, but with progress bars, a shopping list and card art." Your collection stays on this device unless you export a backup or turn on Sync.
 
 - 📚 Binders and sets from your spreadsheet, plus a built-in catalog of every TCG main (core) and side booster
 - 📊 Per-set completion bars, rarity breakdowns, value owned and cost to complete
@@ -12,7 +12,7 @@ A fast, good-looking tracker for a trading-card collection. Think "my spreadshee
 
 CardVault is built for the Yu-Gi-Oh! TCG, but the importer works with any sheet that has name / number / rarity / price / owned columns.
 
-> **Not affiliated.** CardVault is an independent, personal-use hobby project. It is not affiliated with, endorsed by, or sponsored by Konami or YGOPRODeck. Yu-Gi-Oh! and all card names and artwork are the property of their respective owners. This repository contains **no card images, no card database dumps, and no personal collection data**; card info and image URLs are fetched at runtime and cached in your browser.
+> **Not affiliated.** CardVault is an independent, personal-use hobby project. It is not affiliated with, endorsed by, or sponsored by Konami or YGOPRODeck. Yu-Gi-Oh! and all card names and artwork are the property of their respective owners. This repository contains **no card images, no card database dumps, and no personal collection data**; card info and image URLs are fetched at runtime and cached on this device.
 
 ## Run it
 
@@ -26,9 +26,17 @@ npm run lint        # TypeScript strict check (also runs as part of build)
 
 Open the app and press **Try with sample data**, or go to **Import**.
 
+The same app also ships as an Android APK (a WebView shell, minSdk 26) that you can sideload. To build a signed release:
+
+```bash
+./android/build-apk.sh
+```
+
+That writes `artifacts/CardVault-<version>.apk`. You need Node, JDK 17, the Android SDK (`sdk.dir` in `android/local.properties`), and a keystore (`android/keystore.properties`, or `cardvault.keystoreProps` in `local.properties`). Signing keys, `keystore.properties`, and `local.properties` are not in this repository.
+
 ## Importing your spreadsheet
 
-In Google Sheets choose **File → Download → Microsoft Excel (.xlsx)** (every tab at once) or download individual tabs as **.csv**, then drop the file(s) on the Import page. Files are parsed in your browser and never uploaded.
+In Google Sheets choose **File → Download → Microsoft Excel (.xlsx)** (every tab at once) or download individual tabs as **.csv**, then drop the file(s) on the Import page. Files are parsed on this device and never uploaded.
 
 The importer understands this layout (the same one used by the sample files in `samples/`):
 
@@ -73,11 +81,11 @@ If a printing is already in one of your collections, the page shows whether you 
 
 ## Backup reminder
 
-Your collection lives in this browser. If you haven't exported a JSON backup or successfully synced to GitHub in 14 days, a banner offers one-click export (you can dismiss it for 7 days). Export also lives under **Import → Backup**. The banner hides as soon as you export or sync.
+Your collection lives on this device. If you haven't exported a JSON backup or successfully synced to GitHub in 14 days, a banner offers one-click export (you can dismiss it for 7 days). Export also lives under **Import → Backup**. The banner hides as soon as you export or sync.
 
 ## Sync through a private GitHub repo
 
-The web app (and the future Android app) can share the same `collection.json` in a private GitHub repository.
+The web app and the Android app can share the same `collection.json` in a private GitHub repository. Each device needs the token pasted in once — the phone does not inherit it from your computer.
 
 1. Create an empty **private** repository, for example `cardvault-data` (do not put the token in the repo).
 2. On GitHub go to **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
@@ -86,7 +94,7 @@ The web app (and the future Android app) can share the same `collection.json` in
 5. Generate the token, copy it once, and paste it into CardVault under **Import → Sync**. The default repository is `DrScoringPoints/cardvault-data` (you can change it).
 6. Press **Save token**, then **Sync now**. Auto-sync on open and after changes is **off** unless you opt in with the checkbox.
 
-The token is stored only in this browser's local storage. It is never included in a JSON backup, never written to the repo, and never printed in logs or error messages. Use **Forget token** to remove it from this device. **Clear all my data** also forgets the token.
+The token is stored only on this device (the browser's local storage, or the app's WebView storage). It is never included in a JSON backup, never written to the repo, and never printed in logs or error messages. Use **Forget token** to remove it from this device. **Clear all my data** also forgets the token.
 
 Sync uses the GitHub REST contents API. `collection.json` is read with the raw media type (or the blob API / `download_url`) so files over 1 MB can still be pulled. After merging, a PUT is skipped when the merged file matches the remote. A 409 / sha conflict is handled by re-pulling and re-merging once. Catalog card lists that can be rebuilt from the API are omitted from the file; owned ticks are kept. Merge rules (so Android can do the same):
 
@@ -98,7 +106,7 @@ Sync uses the GitHub REST contents API. `collection.json` is read with the raw m
 ## Privacy & data sources
 
 
-- Collection data: stored in this browser (IndexedDB, with a small localStorage copy so a tick isn't lost on reload). Use **Import → Export backup (JSON)** to keep a copy. Nothing is uploaded unless you turn on Sync.
+- Collection data: stored on this device (IndexedDB, with a small localStorage copy so a tick isn't lost on reload). Use **Import → Export backup (JSON)** to keep a copy. Nothing is uploaded unless you turn on Sync.
 - Card text, printings and prices: `https://db.ygoprodeck.com/api/v7/cardinfo.php`, serialised, cached 30 days in IndexedDB (well under their 20 req/s limit). Trailing variant suffixes such as "(extended art)" are stripped before a name lookup, with a fuzzy `fname=` fallback if the exact name misses. The set catalog comes from `cardsets.php` (cached a day).
 - Card art: when **Show card art** is on (the default, under Import → Other), the app loads one image from YGOPRODeck's image host each time you open a card. Their [API guide](https://ygoprodeck.com/api-guide/) asks that you not continually hotlink images; this app does not re-host them, and relies on the browser's HTTP cache (the host sets a 31-day max-age) for repeat views. Turn the setting off if you prefer not to load art, or re-host the images yourself if you share this app more widely.
 - Prices are whatever is in *your* sheet; CardVault never calls a price API.
@@ -109,7 +117,7 @@ React + TypeScript + Vite, `read-excel-file` for `.xlsx`. No server. See `src/li
 
 ## Roadmap
 
-Android app (same data model + JSON backup), optional price refresh, wishlist/quantity tracking.
+Optional price refresh, wishlist/quantity tracking.
 
 ## License
 

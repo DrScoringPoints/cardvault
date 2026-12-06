@@ -26,7 +26,7 @@ export function SyncSettings() {
     setSyncToken(token.trim());
     setHasToken(true);
     setToken('');
-    setMsg({ ok: true, text: 'Token saved in this browser only. It is never put in a backup or log.' });
+    setMsg({ ok: true, text: 'Token saved on this device only. It is never put in a backup or log.' });
   };
   const forget = () => { forgetSyncToken(); setHasToken(false); setToken(''); setMsg({ ok: true, text: 'Token forgotten on this device.' }); };
   const sync = async () => {
@@ -48,7 +48,7 @@ export function SyncSettings() {
   return (
     <section className="panel" id="sync">
       <h2>Sync</h2>
-      <p className="muted small">Share this collection with your other devices (and the future Android app) through a private GitHub repo. The token stays in this browser only — it is never exported in a backup, never written to the repo, and never logged.</p>
+      <p className="muted small">Share this collection with your other devices through a private GitHub repo. Each device needs the token pasted in once — the phone does not inherit it from your computer. The token stays on this device only — it is never exported in a backup, never written to the repo, and never logged.</p>
       <label className="field-label" htmlFor="sync-repo">Repository (owner/repo)</label>
       <input id="sync-repo" className="input grow" value={repo} placeholder={DEFAULT_SYNC_REPO} onChange={(e) => saveRepo(e.target.value)} />
       <label className="field-label" htmlFor="sync-token">Fine-grained personal access token</label>

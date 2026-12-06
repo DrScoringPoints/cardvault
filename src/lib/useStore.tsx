@@ -124,7 +124,7 @@ function persist(data: AppData) {
   return data.collections.length ? dbSet('kv', KEY, data) : dbClear('kv');
 }
 
-/** Remove collection data, the cached card-text store, and the GitHub Sync token saved in this browser. */
+/** Remove collection data, the cached card-text store, and the GitHub Sync token saved on this device. */
 export async function clearAllData() {
   try { localStorage.removeItem(COLLECTION_LS); } catch { /* ignore */ }
   forgetSyncSecrets();

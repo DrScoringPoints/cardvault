@@ -1,23 +1,26 @@
 {
   "name": "cardvault",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Personal card collection tracker. Static web app, no backend, data stays in your browser.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:android": "tsc --noEmit && vite build --outDir dist-android --emptyOutDir --target chrome83",
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "pako": "^2.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "read-excel-file": "^9.3.23"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pako": "^2.0.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

@@ -75,7 +75,7 @@ export function DataPage() {
 
       <section className="panel">
         <h2>Import from your spreadsheet</h2>
-        <p className="muted small">In Google Sheets: <b>File → Download → Microsoft Excel (.xlsx)</b> imports every tab at once, or download individual tabs as <b>.csv</b>. Files are read in your browser and never uploaded anywhere.</p>
+        <p className="muted small">In Google Sheets: <b>File → Download → Microsoft Excel (.xlsx)</b> imports every tab at once, or download individual tabs as <b>.csv</b>. Files are read on this device and never uploaded anywhere.</p>
         <div className={`drop ${drag ? 'drag' : ''}`}
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); handle([...e.dataTransfer.files]); }}
@@ -104,7 +104,7 @@ export function DataPage() {
 
       <section className="panel">
         <h2>Backup</h2>
-        <p className="muted small">Your data ({totalCards.toLocaleString()} cards) lives only in this browser. Export a JSON backup now and then, especially before clearing browser data.</p>
+        <p className="muted small">Your data ({totalCards.toLocaleString()} cards) lives only on this device. Export a JSON backup now and then, especially before clearing your data.</p>
         <div className="hero-actions">
           <button className="btn" onClick={exportJson} disabled={!totalCards}>Export backup (JSON)</button>
           <button className="btn" onClick={() => backupRef.current?.click()}>Restore from backup</button>
@@ -125,7 +125,7 @@ export function DataPage() {
           <button className="btn" onClick={loadSample}>Load sample data</button>
           <button className="btn danger" disabled={!totalCards}
             onClick={async () => {
-              if (!confirm('Remove ALL collections from this browser? This also forgets the GitHub Sync token saved in this browser. Export a backup first if you want to keep your collection.')) return;
+              if (!confirm('Remove ALL collections from this device? This also forgets the GitHub Sync token saved on this device. Export a backup first if you want to keep your collection.')) return;
               dispatch({ type: 'replace', data: emptyData() });
               await clearAllData();
               setSyncKey((n) => n + 1);

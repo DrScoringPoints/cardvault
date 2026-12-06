@@ -91,7 +91,7 @@ export function App() {
       </main>
       {newOpen && <NewCollectionModal onClose={() => setNewOpen(false)} />}
       <footer>
-        <p>CardVault is an independent, personal-use tracker. Not affiliated with, endorsed by, or sponsored by Konami or any card publisher; all game names and card artwork belong to their owners. Card text, set lists, printings, and art are fetched on demand from the <a href="https://ygoprodeck.com/api-guide/" target="_blank" rel="noreferrer noopener">YGOPRODeck API</a> and cached in your browser. Your collection never leaves this device unless you export a backup or turn on Sync.</p>
+        <p>CardVault is an independent, personal-use tracker. Not affiliated with, endorsed by, or sponsored by Konami or any card publisher; all game names and card artwork belong to their owners. Card text, set lists, printings, and art are fetched on demand from the <a href="https://ygoprodeck.com/api-guide/" target="_blank" rel="noreferrer noopener">YGOPRODeck API</a> and cached on this device. Your collection never leaves this device unless you export a backup or turn on Sync.</p>
       </footer>
     </div>
   );

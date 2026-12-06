@@ -84,7 +84,7 @@ export function CollectionView({ id, onOpen }: { id: string; onOpen: (it: Item) 
   };
 
   const removeSelf = () => {
-    if (!confirm(`Delete “${col.name}” and its ${col.cards.length} cards from this browser? This can also sync as a deletion.`)) return;
+    if (!confirm(`Delete “${col.name}” and its ${col.cards.length} cards from this device? This can also sync as a deletion.`)) return;
     dispatch({ type: 'removeCollection', id: col.id });
     go('/');
   };

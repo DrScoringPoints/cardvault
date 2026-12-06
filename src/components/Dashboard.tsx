@@ -20,7 +20,7 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy }: { onNew: () => vo
     return (
       <section className="hero">
         <h1>Your collection, <span className="grad">leveled up</span>.</h1>
-        <p>Track binders and sets, see completion at a glance, and keep a live "cards I still need" list. Everything stays in your browser. No account, no tracking.</p>
+        <p>Track binders and sets, see completion at a glance, and keep a live "cards I still need" list. Everything stays on this device. No account, no tracking.</p>
         <div className="hero-actions">
           <button className="btn primary" onClick={() => go('/data')}>Import from my spreadsheet</button>
           <button className="btn" onClick={() => dispatch({ type: 'replace', data: mergeImport(state.data, demoImport(), false) })}>Try with sample data</button>
