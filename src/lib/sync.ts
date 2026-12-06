@@ -1,0 +1,402 @@
+import { parseBackup } from './backup';
+import { repairCollectionData } from './mojibake';
+import type { AppData, Card, Collection, Trunk } from './types';
+
+export const SYNC_FILE = 'collection.json';
+export const SYNC_MESSAGE = 'cardvault sync';
+export const TOO_LARGE_MESSAGE = 'The collection file on GitHub is larger than 1 MB and could not be read. Your local data is unchanged. Try Sync again, or export a JSON backup.';
+export const CONFLICT_FINAL_MESSAGE = 'The file changed on GitHub again. Your local data is unchanged — press Sync now to try once more.';
+
+const cardKey = (c: Card) => `${c.number}|${c.name}`.toLowerCase();
+const later = (a?: string, b?: string) => (a && b ? (a >= b ? a : b) : a || b);
+
+function colTime(c: Collection): string { return c.updatedAt || ''; }
+function tickTime(c: Card): string { return c.ownedUpdatedAt || ''; }
+
+export function mergeCards(a: Card[], b: Card[], removed: { key: string; at: string }[] = []): Card[] {
+  const rem = new Map(removed.map((r) => [r.key, r.at]));
+  const map = new Map<string, Card>();
+  for (const c of [...a, ...b]) {
+    const k = cardKey(c);
+    const prev = map.get(k);
+    if (!prev) { map.set(k, { ...c }); continue; }
+    const ta = tickTime(prev), tb = tickTime(c);
+    let owned = prev.owned, ownedUpdatedAt = prev.ownedUpdatedAt;
+    if (ta && tb) {
+      if (tb > ta) { owned = c.owned; ownedUpdatedAt = c.ownedUpdatedAt; }
+    } else if (tb && !ta) { owned = c.owned; ownedUpdatedAt = c.ownedUpdatedAt; }
+    else if (!ta && !tb) { owned = prev.owned || c.owned; }
+    map.set(k, { ...prev, ...c, id: prev.id, owned, ownedUpdatedAt });
+  }
+  return [...map.values()].filter((c) => {
+    const at = rem.get(cardKey(c));
+    if (!at) return true;
+    const t = tickTime(c);
+    return t > at; // a later tick resurrects the card
+  });
+}
+
+function mergeRemoved(a: { key: string; at: string }[] = [], b: { key: string; at: string }[] = []) {
+  const m = new Map<string, string>();
+  for (const r of [...a, ...b]) {
+    const prev = m.get(r.key);
+    if (!prev || r.at > prev) m.set(r.key, r.at);
+  }
+  return [...m.entries()].map(([key, at]) => ({ key, at }));
+}
+
+export function mergeCollections(local: Collection, remote: Collection): Collection {
+  const newer = colTime(remote) > colTime(local) ? remote : local;
+  const older = newer === remote ? local : remote;
+  const removed = mergeRemoved(local.removed, remote.removed);
+  return {
+    ...older,
+    ...newer,
+    id: local.id,
+    cards: mergeCards(local.cards, remote.cards, removed),
+    removed,
+    officialCount: newer.officialCount ?? older.officialCount,
+    tcgDate: newer.tcgDate ?? older.tcgDate,
+    series: newer.series ?? older.series,
+    setCode: newer.setCode ?? older.setCode,
+    trunk: newer.trunk ?? older.trunk,
+    pages: newer.pages ?? older.pages,
+    reported: newer.reported ?? older.reported,
+    origin: newer.origin ?? older.origin,
+  };
+}
+
+function mergeTrunks(a: Trunk[], b: Trunk[]): Trunk[] {
+  const map = new Map<string, Trunk>();
+  for (const t of [...a, ...b]) {
+    const k = t.name.toLowerCase();
+    const prev = map.get(k);
+    if (!prev) { map.set(k, { ...t, sets: [...t.sets] }); continue; }
+    const sets = [...prev.sets];
+    for (const s of t.sets) {
+      if (!sets.some((x) => x.name.toLowerCase() === s.name.toLowerCase())) sets.push(s);
+    }
+    map.set(k, { ...prev, description: prev.description || t.description, sets });
+  }
+  return [...map.values()];
+}
+
+function mergeTrashed(a: { id: string; at: string }[] = [], b: { id: string; at: string }[] = []) {
+  const m = new Map<string, string>();
+  for (const r of [...a, ...b]) {
+    const prev = m.get(r.id);
+    if (!prev || r.at > prev) m.set(r.id, r.at);
+  }
+  return [...m.entries()].map(([id, at]) => ({ id, at }));
+}
+
+/** Merge two CardVault documents. Last-write-wins per card tick (ownedUpdatedAt); collections merged by id. */
+export function mergeAppData(local: AppData, remote: AppData): AppData {
+  const trashed = mergeTrashed(local.trashed, remote.trashed);
+  const trashAt = new Map(trashed.map((t) => [t.id, t.at]));
+  const ids = new Set([...local.collections, ...remote.collections].map((c) => c.id));
+  const collections: Collection[] = [];
+  for (const id of ids) {
+    const l = local.collections.find((c) => c.id === id);
+    const r = remote.collections.find((c) => c.id === id);
+    const merged = l && r ? mergeCollections(l, r) : (l || r)!;
+    const dead = trashAt.get(id);
+    if (dead && (colTime(merged) <= dead || !colTime(merged))) continue;
+    collections.push(merged);
+  }
+  return {
+    version: 1,
+    collections,
+    trunks: mergeTrunks(local.trunks, remote.trunks),
+    updatedAt: later(local.updatedAt, remote.updatedAt) || new Date().toISOString(),
+    trashed,
+    lastExportAt: later(local.lastExportAt, remote.lastExportAt),
+  };
+}
+
+function isRebuildableCatalog(c: Collection): boolean {
+  return c.origin === 'catalog' || (c.source === 'YGOPRODeck' && c.kind === 'set');
+}
+
+/** Drop catalog card lists that can be rebuilt from the API; keep ticks and imported/custom cards. */
+export function compactForSync(data: AppData): AppData {
+  return {
+    ...data,
+    collections: data.collections.map((c) => {
+      if (!isRebuildableCatalog(c)) return c;
+      const cards = c.cards.filter((x) => x.owned || x.ownedUpdatedAt);
+      const incomplete = cards.length < c.cards.length || (typeof c.officialCount === 'number' && cards.length < c.officialCount);
+      return { ...c, cards, cardsLoaded: incomplete ? false : c.cardsLoaded };
+    }),
+  };
+}
+
+/** Stable comparison of sync-worthy fields, ignoring document updatedAt. */
+export function syncFingerprint(data: AppData): string {
+  const d = compactForSync(data);
+  const collections = [...d.collections].map((c) => ({
+    id: c.id,
+    name: c.name,
+    kind: c.kind,
+    source: c.source,
+    description: c.description ?? null,
+    setCode: c.setCode ?? null,
+    trunk: c.trunk ?? null,
+    pages: c.pages ?? null,
+    origin: c.origin ?? null,
+    series: c.series ?? null,
+    tcgDate: c.tcgDate ?? null,
+    officialCount: c.officialCount ?? null,
+    removed: c.removed ?? [],
+    cards: [...c.cards].map((x) => ({
+      number: x.number,
+      name: x.name,
+      rarity: x.rarity,
+      price: x.price,
+      owned: x.owned,
+      ownedUpdatedAt: x.ownedUpdatedAt ?? null,
+      set: x.set ?? null,
+      group: x.group ?? null,
+      note: x.note ?? null,
+      page: x.page ?? null,
+      slot: x.slot ?? null,
+    })).sort((a, b) => `${a.number}|${a.name}`.localeCompare(`${b.number}|${b.name}`)),
+  })).sort((a, b) => a.id.localeCompare(b.id));
+  return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [] });
+}
+
+export function sameSyncContent(a: AppData, b: AppData): boolean {
+  return syncFingerprint(a) === syncFingerprint(b);
+}
+
+/** True when a catalog collection still carries a full card list that can be rebuilt from the API. */
+export function hasRebuildableCardLists(data: AppData): boolean {
+  return data.collections.some((c) => {
+    if (!isRebuildableCatalog(c)) return false;
+    const kept = c.cards.filter((x) => x.owned || x.ownedUpdatedAt);
+    return kept.length < c.cards.length;
+  });
+}
+
+export interface GitHubContentsMeta { sha?: string; content?: string; message?: string; status: number }
+
+export interface GitHubClientOptions {
+  owner: string;
+  repo: string;
+  token: string;
+  fetch?: typeof fetch;
+}
+
+export function parseOwnerRepo(input: string): { owner: string; repo: string } {
+  const s = input.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/^\/+/, '');
+  const [owner, repo] = s.split('/').map((x) => x.trim());
+  if (!owner || !repo || s.split('/').length !== 2) throw new Error('Repo should look like owner/repo, for example DrScoringPoints/cardvault-data.');
+  return { owner, repo };
+}
+
+function ghHeaders(token: string, accept = 'application/vnd.github+json'): Headers {
+  return new Headers({
+    Accept: accept,
+    Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+  });
+}
+
+function redact(err: unknown): Error {
+  const msg = err instanceof Error ? err.message : String(err);
+  return new Error(msg.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').replace(/ghp_[A-Za-z0-9]+/g, '[redacted]').replace(/github_pat_[A-Za-z0-9_]+/g, '[redacted]'));
+}
+
+export function isTooLargePayload(status: number, json: Record<string, unknown> = {}, text = ''): boolean {
+  if (status !== 403) return false;
+  const blob = `${json.message ?? ''} ${json.code ?? ''} ${text}`;
+  return /too[_\s-]?large|blob is too large|larger than 1\s*MB/i.test(blob);
+}
+
+export function explainGithubStatus(status: number, repo: string, fileMissing = false): string {
+  if (status === 401) return 'GitHub rejected the token. Check that it is a fine-grained personal access token and still valid.';
+  if (status === 403) return 'GitHub denied access. The token needs Contents read and write on that one repository.';
+  if (status === 404) return fileMissing ? `The file ${SYNC_FILE} is not in ${repo} yet and will be created on the first successful sync.` : `Repository ${repo} was not found, or this token cannot see it. Check the owner/repo name and that the token is allowed to access that private repo.`;
+  if (status === 409) return 'The file changed on GitHub while we were syncing. Retrying…';
+  return `GitHub returned ${status}.`;
+}
+
+async function gh(opts: GitHubClientOptions, method: string, path: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
+  const f = opts.fetch ?? fetch;
+  try {
+    const res = await f(`https://api.github.com${path}`, {
+      method,
+      headers: ghHeaders(opts.token),
+      body: body == null ? undefined : JSON.stringify(body),
+    });
+    let json: Record<string, unknown> = {};
+    try { json = await res.json() as Record<string, unknown>; } catch { /* empty or not json */ }
+    return { status: res.status, json };
+  } catch (e) { throw redact(e); }
+}
+
+async function ghText(opts: GitHubClientOptions, path: string, accept: string): Promise<{ status: number; text: string }> {
+  const f = opts.fetch ?? fetch;
+  try {
+    const res = await f(`https://api.github.com${path}`, { method: 'GET', headers: ghHeaders(opts.token, accept) });
+    const text = res.status === 200 ? decodeUtf8Bytes(await res.arrayBuffer()) : await res.text();
+    return { status: res.status, text };
+  } catch (e) { throw redact(e); }
+}
+
+/** Decode base64 as UTF-8. Plain atob() is Latin-1 and garbles ·, –, and emoji. */
+export function decodeBase64(content: string): string {
+  const clean = content.replace(/\s+/g, '');
+  const bin = typeof atob === 'function' ? atob(clean) : Buffer.from(clean, 'base64').toString('binary');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) & 0xff;
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+export function encodeUtf8Base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+export function decodeUtf8Bytes(buf: ArrayBuffer): string {
+  return new TextDecoder('utf-8').decode(buf);
+}
+
+function parseCollectionText(text: string): AppData {
+  let raw: unknown;
+  try { raw = JSON.parse(text); } catch { throw new Error('The collection.json on GitHub is not valid JSON.'); }
+  const { data } = repairCollectionData(parseBackup(raw));
+  return data;
+}
+
+async function shaForSyncFile(opts: GitHubClientOptions): Promise<string | undefined> {
+  const { owner, repo } = opts;
+  const f = opts.fetch ?? fetch;
+  try {
+    const res = await f(`https://api.github.com/repos/${owner}/${repo}/contents/`, { method: 'GET', headers: ghHeaders(opts.token) });
+    if (res.ok) {
+      const list: unknown = await res.json();
+      if (Array.isArray(list)) {
+        const hit = list.find((x) => x && typeof x === 'object' && (x as { name?: string }).name === SYNC_FILE) as { sha?: string } | undefined;
+        if (hit?.sha) return String(hit.sha);
+      }
+    }
+  } catch { /* try the tree next */ }
+  const tree = await gh(opts, 'GET', `/repos/${owner}/${repo}/git/trees/HEAD`);
+  const entries = (tree.json as { tree?: { path?: string; sha?: string }[] }).tree ?? [];
+  return entries.find((e) => e.path === SYNC_FILE)?.sha;
+}
+
+async function pullLargeFile(opts: GitHubClientOptions, sha?: string, downloadUrl?: string): Promise<{ data: AppData; sha?: string; rawLength?: number } | null> {
+  const { owner, repo } = opts;
+  const path = `/repos/${owner}/${repo}/contents/${SYNC_FILE}`;
+  const raw = await ghText(opts, path, 'application/vnd.github.raw');
+  if (raw.status === 200 && raw.text) {
+    return { data: parseCollectionText(raw.text), sha: sha || await shaForSyncFile(opts), rawLength: raw.text.length };
+  }
+  if (downloadUrl) {
+    const f = opts.fetch ?? fetch;
+    try {
+      const res = await f(downloadUrl, { method: 'GET', headers: ghHeaders(opts.token) });
+      if (res.ok) {
+        const text = decodeUtf8Bytes(await res.arrayBuffer());
+        return { data: parseCollectionText(text), sha: sha || await shaForSyncFile(opts), rawLength: text.length };
+      }
+    } catch (e) { throw redact(e); }
+  }
+  const useSha = sha || await shaForSyncFile(opts);
+  if (useSha) {
+    const blob = await gh(opts, 'GET', `/repos/${owner}/${repo}/git/blobs/${useSha}`);
+    if (blob.status < 400) {
+      const content = String(blob.json.content ?? '');
+      const encoding = String(blob.json.encoding ?? 'base64');
+      const text = encoding === 'base64' ? decodeBase64(content) : content;
+      return { data: parseCollectionText(text), sha: useSha, rawLength: text.length };
+    }
+  }
+  return null;
+}
+
+export async function pullCollection(opts: GitHubClientOptions): Promise<{ data: AppData | null; sha?: string; fileMissing: boolean; rawLength?: number }> {
+  const { owner, repo } = opts;
+  const probe = await gh(opts, 'GET', `/repos/${owner}/${repo}`);
+  if (probe.status === 401 || probe.status === 403) throw new Error(explainGithubStatus(probe.status, `${owner}/${repo}`));
+  if (probe.status === 404) throw new Error(explainGithubStatus(404, `${owner}/${repo}`, false));
+  if (probe.status >= 400) throw new Error(explainGithubStatus(probe.status, `${owner}/${repo}`));
+
+  const file = await gh(opts, 'GET', `/repos/${owner}/${repo}/contents/${SYNC_FILE}`);
+  if (file.status === 404) return { data: null, fileMissing: true };
+
+  const sha = typeof file.json.sha === 'string' ? file.json.sha : undefined;
+  const content = typeof file.json.content === 'string' ? String(file.json.content).replace(/\s+/g, '') : '';
+  const downloadUrl = typeof file.json.download_url === 'string' ? file.json.download_url : undefined;
+  const tooLarge = isTooLargePayload(file.status, file.json);
+
+  if (file.status === 200 && content) {
+    const text = decodeBase64(content);
+    return { data: parseCollectionText(text), sha: sha ?? '', fileMissing: false, rawLength: text.length };
+  }
+
+  if (file.status === 200 || tooLarge) {
+    const got = await pullLargeFile(opts, sha, downloadUrl);
+    if (got) return { data: got.data, sha: got.sha ?? sha ?? '', fileMissing: false, rawLength: got.rawLength };
+    throw new Error(TOO_LARGE_MESSAGE);
+  }
+
+  if (file.status >= 400) throw new Error(explainGithubStatus(file.status, `${owner}/${repo}`));
+  throw new Error(TOO_LARGE_MESSAGE);
+}
+
+export async function pushCollection(opts: GitHubClientOptions, data: AppData, sha?: string): Promise<{ sha: string }> {
+  const { owner, repo } = opts;
+  const json = JSON.stringify(data);
+  const encoded = encodeUtf8Base64(json);
+  const body: Record<string, unknown> = { message: SYNC_MESSAGE, content: encoded };
+  if (sha) body.sha = sha;
+  const res = await gh(opts, 'PUT', `/repos/${owner}/${repo}/contents/${SYNC_FILE}`, body);
+  if (res.status === 409 || res.status === 422) {
+    const err = new Error(explainGithubStatus(409, `${owner}/${repo}`));
+    (err as Error & { conflict: true }).conflict = true;
+    throw err;
+  }
+  if (res.status >= 400) throw new Error(explainGithubStatus(res.status, `${owner}/${repo}`));
+  const newSha = (res.json.content as { sha?: string } | undefined)?.sha ?? '';
+  return { sha: newSha };
+}
+
+export type SyncResult = { data: AppData; created: boolean; pushed: boolean };
+
+/** Pull, merge with the latest local data, push only when the merged file differs. Retries once on a sha conflict. */
+export async function syncWithGithub(localOrGet: AppData | (() => AppData), opts: GitHubClientOptions): Promise<SyncResult> {
+  const getLocal = typeof localOrGet === 'function' ? localOrGet : () => localOrGet;
+
+  const once = async (pre?: { data: AppData | null; sha?: string; fileMissing: boolean; rawLength?: number }): Promise<SyncResult> => {
+    const pulled = pre ?? await pullCollection(opts);
+    const local = getLocal();
+    const merged = pulled.data ? mergeAppData(local, pulled.data) : local;
+    const outgoing = compactForSync(merged);
+    if (pulled.data && sameSyncContent(outgoing, pulled.data) && !hasRebuildableCardLists(pulled.data)) {
+      const outgoingLen = JSON.stringify(outgoing).length;
+      const remoteLen = pulled.rawLength ?? JSON.stringify(pulled.data).length;
+      if (outgoingLen >= remoteLen) return { data: merged, created: false, pushed: false };
+    }
+    await pushCollection(opts, outgoing, pulled.sha);
+    return { data: merged, created: pulled.fileMissing, pushed: true };
+  };
+
+  try {
+    return await once();
+  } catch (e) {
+    if (!(e as { conflict?: boolean }).conflict) throw redact(e);
+    try {
+      const pulled = await pullCollection(opts);
+      return await once(pulled);
+    } catch (e2) {
+      if ((e2 as { conflict?: boolean }).conflict) throw new Error(CONFLICT_FINAL_MESSAGE);
+      throw redact(e2);
+    }
+  }
+}

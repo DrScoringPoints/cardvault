@@ -1,0 +1,688 @@
+{
+  "main": [
+    {
+      "code": "ABPF",
+      "name": "Absolute Powerforce"
+    },
+    {
+      "code": "ABYR",
+      "name": "Abyss Rising"
+    },
+    {
+      "code": "AGOV",
+      "name": "Age of Overlord"
+    },
+    {
+      "code": "ALIN",
+      "name": "Alliance Insight"
+    },
+    {
+      "code": "ANPR",
+      "name": "Ancient Prophecy"
+    },
+    {
+      "code": "AST",
+      "name": "Ancient Sanctuary"
+    },
+    {
+      "code": "BACH",
+      "name": "Battle of Chaos"
+    },
+    {
+      "code": "BETB",
+      "name": "Beyond the Brave"
+    },
+    {
+      "code": "BLZD",
+      "name": "Blazing Dominion"
+    },
+    {
+      "code": "BLVO",
+      "name": "Blazing Vortex"
+    },
+    {
+      "code": "BOSH",
+      "name": "Breakers of Shadow"
+    },
+    {
+      "code": "BODE",
+      "name": "Burst of Destiny"
+    },
+    {
+      "code": "BPRO",
+      "name": "Burst Protocol"
+    },
+    {
+      "code": "CHIM",
+      "name": "Chaos Impact"
+    },
+    {
+      "code": "CORI",
+      "name": "Chaos Origins"
+    },
+    {
+      "code": "CIBR",
+      "name": "Circuit Break"
+    },
+    {
+      "code": "CORE",
+      "name": "Clash of Rebellions"
+    },
+    {
+      "code": "COTD",
+      "name": "Code of the Duelist"
+    },
+    {
+      "code": "CBLZ",
+      "name": "Cosmo Blazer"
+    },
+    {
+      "code": "CRMS",
+      "name": "Crimson Crisis"
+    },
+    {
+      "code": "CROS",
+      "name": "Crossed Souls"
+    },
+    {
+      "code": "CSOC",
+      "name": "Crossroads of Chaos"
+    },
+    {
+      "code": "CDIP",
+      "name": "Cyberdark Impact"
+    },
+    {
+      "code": "CYHO",
+      "name": "Cybernetic Horizon"
+    },
+    {
+      "code": "CRV",
+      "name": "Cybernetic Revolution"
+    },
+    {
+      "code": "CYAC",
+      "name": "Cyberstorm Access"
+    },
+    {
+      "code": "DCR",
+      "name": "Dark Crisis"
+    },
+    {
+      "code": "DANE",
+      "name": "Dark Neostorm"
+    },
+    {
+      "code": "DABL",
+      "name": "Darkwing Blast"
+    },
+    {
+      "code": "DAMA",
+      "name": "Dawn of Majesty"
+    },
+    {
+      "code": "DIFO",
+      "name": "Dimension Force"
+    },
+    {
+      "code": "DOCS",
+      "name": "Dimension of Chaos"
+    },
+    {
+      "code": "DOOD",
+      "name": "Doom of Dimensions"
+    },
+    {
+      "code": "DUEA",
+      "name": "Duelist Alliance"
+    },
+    {
+      "code": "DUNE",
+      "name": "Duelist Nexus"
+    },
+    {
+      "code": "DREV",
+      "name": "Duelist Revolution"
+    },
+    {
+      "code": "DUSA",
+      "name": "Duelist Saga"
+    },
+    {
+      "code": "DUAD",
+      "name": "Duelist's Advance"
+    },
+    {
+      "code": "EEN",
+      "name": "Elemental Energy"
+    },
+    {
+      "code": "EOJ",
+      "name": "Enemy of Justice"
+    },
+    {
+      "code": "ETCO",
+      "name": "Eternity Code"
+    },
+    {
+      "code": "EXFO",
+      "name": "Extreme Force"
+    },
+    {
+      "code": "EXVC",
+      "name": "Extreme Victory"
+    },
+    {
+      "code": "FLOD",
+      "name": "Flames of Destruction"
+    },
+    {
+      "code": "FET",
+      "name": "Flaming Eternity"
+    },
+    {
+      "code": "FOTB",
+      "name": "Force of the Breaker"
+    },
+    {
+      "code": "GAOV",
+      "name": "Galactic Overlord"
+    },
+    {
+      "code": "GENF",
+      "name": "Generation Force"
+    },
+    {
+      "code": "GLAS",
+      "name": "Gladiator's Assault"
+    },
+    {
+      "code": "IGAS",
+      "name": "Ignition Assault"
+    },
+    {
+      "code": "IMPH",
+      "name": "Immortal Phoenix"
+    },
+    {
+      "code": "IOC",
+      "name": "Invasion of Chaos"
+    },
+    {
+      "code": "INOV",
+      "name": "Invasion: Vengeance"
+    },
+    {
+      "code": "JOTL",
+      "name": "Judgment of the Light"
+    },
+    {
+      "code": "LON",
+      "name": "Labyrinth of Nightmare"
+    },
+    {
+      "code": "LOD",
+      "name": "Legacy of Darkness"
+    },
+    {
+      "code": "LEDE",
+      "name": "Legacy of Destruction"
+    },
+    {
+      "code": "LVAL",
+      "name": "Legacy of the Valiant"
+    },
+    {
+      "code": "LOB",
+      "name": "Legend of Blue Eyes White Dragon"
+    },
+    {
+      "code": "LODT",
+      "name": "Light of Destruction"
+    },
+    {
+      "code": "LIOV",
+      "name": "Lightning Overdrive"
+    },
+    {
+      "code": "LTGY",
+      "name": "Lord of the Tachyon Galaxy"
+    },
+    {
+      "code": "MRL",
+      "name": "Magic Ruler"
+    },
+    {
+      "code": "MFC",
+      "name": "Magician's Force"
+    },
+    {
+      "code": "MACR",
+      "name": "Maximum Crisis"
+    },
+    {
+      "code": "MRD",
+      "name": "Metal Raiders"
+    },
+    {
+      "code": "ORCS",
+      "name": "Order of Chaos"
+    },
+    {
+      "code": "PTDN",
+      "name": "Phantom Darkness"
+    },
+    {
+      "code": "PHNI",
+      "name": "Phantom Nightmare"
+    },
+    {
+      "code": "PHRA",
+      "name": "Phantom Rage"
+    },
+    {
+      "code": "PSV",
+      "name": "Pharaoh's Servant"
+    },
+    {
+      "code": "PGD",
+      "name": "Pharaonic Guardian"
+    },
+    {
+      "code": "PHHY",
+      "name": "Photon Hypernova"
+    },
+    {
+      "code": "PHSW",
+      "name": "Photon Shockwave"
+    },
+    {
+      "code": "POTD",
+      "name": "Power of the Duelist"
+    },
+    {
+      "code": "POTE",
+      "name": "Power of the Elements"
+    },
+    {
+      "code": "PGLD",
+      "name": "Premium Gold"
+    },
+    {
+      "code": "PRIO",
+      "name": "Primal Origin"
+    },
+    {
+      "code": "ROTA",
+      "name": "Rage of the Abyss"
+    },
+    {
+      "code": "RGBT",
+      "name": "Raging Battle"
+    },
+    {
+      "code": "RATE",
+      "name": "Raging Tempest"
+    },
+    {
+      "code": "REDU",
+      "name": "Return of the Duelist"
+    },
+    {
+      "code": "RDS",
+      "name": "Rise of Destiny"
+    },
+    {
+      "code": "ROTD",
+      "name": "Rise of the Duelist"
+    },
+    {
+      "code": "RIRA",
+      "name": "Rising Rampage"
+    },
+    {
+      "code": "SAST",
+      "name": "Savage Strike"
+    },
+    {
+      "code": "SECE",
+      "name": "Secrets of Eternity"
+    },
+    {
+      "code": "SOI",
+      "name": "Shadow of Infinity"
+    },
+    {
+      "code": "SHSP",
+      "name": "Shadow Specters"
+    },
+    {
+      "code": "SHVI",
+      "name": "Shining Victories"
+    },
+    {
+      "code": "SOFU",
+      "name": "Soul Fusion"
+    },
+    {
+      "code": "SOD",
+      "name": "Soul of the Duelist"
+    },
+    {
+      "code": "SRL",
+      "name": "Spell Ruler"
+    },
+    {
+      "code": "SOVR",
+      "name": "Stardust Overdrive"
+    },
+    {
+      "code": "STBL",
+      "name": "Starstrike Blast"
+    },
+    {
+      "code": "STOR",
+      "name": "Storm of Ragnarok"
+    },
+    {
+      "code": "STON",
+      "name": "Strike of Neos"
+    },
+    {
+      "code": "SUDA",
+      "name": "Supreme Darkness"
+    },
+    {
+      "code": "TAEV",
+      "name": "Tactical Evolution"
+    },
+    {
+      "code": "TDIL",
+      "name": "The Dark Illusion"
+    },
+    {
+      "code": "TDGS",
+      "name": "The Duelist Genesis"
+    },
+    {
+      "code": "INFO",
+      "name": "The Infinite Forbidden"
+    },
+    {
+      "code": "TLM",
+      "name": "The Lost Millennium"
+    },
+    {
+      "code": "NECH",
+      "name": "The New Challengers"
+    },
+    {
+      "code": "TSHD",
+      "name": "The Shining Darkness"
+    },
+    {
+      "code": "WGRT",
+      "name": "War of the Giants Reinforcements"
+    }
+  ],
+  "side": [
+    {
+      "code": "AMDE",
+      "name": "Amazing Defenders"
+    },
+    {
+      "code": "ANGU",
+      "name": "Ancient Guardians"
+    },
+    {
+      "code": "BLAR",
+      "name": "Battles of Legend: Armageddon"
+    },
+    {
+      "code": "BLCR",
+      "name": "Battles of Legend: Crystal Revenge"
+    },
+    {
+      "code": "BLGG",
+      "name": "Battles of Legend: Glorious Gallery"
+    },
+    {
+      "code": "BLHR",
+      "name": "Battles of Legend: Hero's Revenge"
+    },
+    {
+      "code": "BLLR",
+      "name": "Battles of Legend: Light's Revenge"
+    },
+    {
+      "code": "BLMM",
+      "name": "Battles of Legend: Monster Mayhem"
+    },
+    {
+      "code": "BLMR",
+      "name": "Battles of Legend: Monstrous Revenge"
+    },
+    {
+      "code": "BLRR",
+      "name": "Battles of Legend: Relentless Revenge"
+    },
+    {
+      "code": "BLTR",
+      "name": "Battles of Legend: Terminal Revenge"
+    },
+    {
+      "code": "BROL",
+      "name": "Brothers of Legend"
+    },
+    {
+      "code": "CRBR",
+      "name": "Crossover Breakers"
+    },
+    {
+      "code": "DASA",
+      "name": "Dark Saviors"
+    },
+    {
+      "code": "DESO",
+      "name": "Destiny Soldiers"
+    },
+    {
+      "code": "DRL2",
+      "name": "Dragons of Legend 2"
+    },
+    {
+      "code": "DRL3",
+      "name": "Dragons of Legend: Unleashed"
+    },
+    {
+      "code": "DRLG",
+      "name": "Dragons of Legend"
+    },
+    {
+      "code": "DUOV",
+      "name": "Duel Overload"
+    },
+    {
+      "code": "DUPO",
+      "name": "Duel Power"
+    },
+    {
+      "code": "FIGA",
+      "name": "Fists of the Gadgets"
+    },
+    {
+      "code": "FUEN",
+      "name": "Fusion Enforcers"
+    },
+    {
+      "code": "GEIM",
+      "name": "Genesis Impact"
+    },
+    {
+      "code": "GFP2",
+      "name": "Ghosts From the Past: The 2nd Haunting"
+    },
+    {
+      "code": "GFTP",
+      "name": "Ghosts From the Past"
+    },
+    {
+      "code": "GLVI",
+      "name": "Glorious Victors"
+    },
+    {
+      "code": "GRCR",
+      "name": "The Grand Creators"
+    },
+    {
+      "code": "HISU",
+      "name": "Hidden Summoners"
+    },
+    {
+      "code": "HSRD",
+      "name": "High-Speed Riders"
+    },
+    {
+      "code": "INCH",
+      "name": "The Infinity Chasers"
+    },
+    {
+      "code": "JUSH",
+      "name": "Justice Hunters"
+    },
+    {
+      "code": "KICO",
+      "name": "King's Court"
+    },
+    {
+      "code": "MAMA",
+      "name": "Magnificent Mavens"
+    },
+    {
+      "code": "MAMO",
+      "name": "Magnificent Monsters"
+    },
+    {
+      "code": "MAMS",
+      "name": "Magnificent Maestros"
+    },
+    {
+      "code": "MAZE",
+      "name": "Maze of Memories"
+    },
+    {
+      "code": "MYFI",
+      "name": "Mystic Fighters"
+    },
+    {
+      "code": "MZMC",
+      "name": "Maze of Machines"
+    },
+    {
+      "code": "MZMI",
+      "name": "Maze of Millennia"
+    },
+    {
+      "code": "MZMU",
+      "name": "Maze of Muertos"
+    },
+    {
+      "code": "MZTM",
+      "name": "Maze of the Master"
+    },
+    {
+      "code": "NUMH",
+      "name": "Number Hunters"
+    },
+    {
+      "code": "PEVO",
+      "name": "Pendulum Evolution"
+    },
+    {
+      "code": "PHRE",
+      "name": "Phantom Revenge"
+    },
+    {
+      "code": "SESL",
+      "name": "Secret Slayers"
+    },
+    {
+      "code": "SHVA",
+      "name": "Shadows in Valhalla"
+    },
+    {
+      "code": "SPWA",
+      "name": "Spirit Warriors"
+    },
+    {
+      "code": "TAMA",
+      "name": "Tactical Masters"
+    },
+    {
+      "code": "THSF",
+      "name": "The Secret Forces"
+    },
+    {
+      "code": "TOCH",
+      "name": "Toon Chaos"
+    },
+    {
+      "code": "VASM",
+      "name": "Valiant Smashers"
+    },
+    {
+      "code": "WIRA",
+      "name": "Wing Raiders"
+    },
+    {
+      "code": "WISU",
+      "name": "Wild Survivors"
+    }
+  ],
+  "exclude": [
+    {
+      "code": "STAS",
+      "name": "2-Player Starter Set"
+    },
+    {
+      "code": "LAVD",
+      "name": "Legendary Arc-V Decks"
+    },
+    {
+      "code": "LEDD",
+      "name": "Legendary Dragon Decks"
+    },
+    {
+      "code": "LEHD",
+      "name": "Legendary Hero Decks"
+    },
+    {
+      "code": "WSUP",
+      "name": "World Superstars"
+    },
+    {
+      "code": "LEDU",
+      "name": "Legendary Duelists"
+    },
+    {
+      "code": "BLC1",
+      "name": "Battles of Legend: Chapter 1"
+    },
+    {
+      "code": "DLCS",
+      "name": "Dragons of Legend: The Complete Series"
+    },
+    {
+      "code": "DUDE",
+      "name": "Duel Devastator"
+    },
+    {
+      "code": "LCKC",
+      "name": "Legendary Collection Kaiba Mega Pack"
+    },
+    {
+      "code": "RYMP",
+      "name": "Ra Yellow Mega Pack"
+    }
+  ]
+}

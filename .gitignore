@@ -1,0 +1,9 @@
+node_modules
+dist
+*.local
+.DS_Store
+# Personal collection exports must never be committed
+/private/
+/exports/
+*.xlsx
+real-*.csv

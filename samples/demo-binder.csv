@@ -1,0 +1,20 @@
+"Demo Binder (A-Z) — Made-up sample binder with pack sections (FAKE DATA)"
+"Fake sample rows for testing the importer. Owned cards first, then unowned cards grouped under pack-name header rows."
+
+Total cards,8
+Owned,3
+Cost to complete,$7.70
+
+Name,Set code #,Set,Rarity,TCGplayer Price,Owned,Binder Page,Slot,Debut printing
+"OWNED — cards you have, packed from page 1, slot 1."
+Sample Hero of Nowhere,DEMX-EN001,Demo Starter Deck X,Ultra Rare,$1.25,TRUE,1,1,DEMX-EN001  ·  Demo Starter Deck X  ·  Ultra Rare  ·  $1.30
+Mock Tin Exclusive,DTIN-EN004,Demo Tin 2026,Secret Rare,$0.80,TRUE,1,2,DTIN-EN004  ·  Demo Tin 2026  ·  Secret Rare  ·  $0.95
+"Sample ""Quoted"" Name, the Test",DEMX-EN009,Demo Starter Deck X,Rare,$0.30,TRUE,1,3,DEMX-EN009  ·  Demo Starter Deck X  ·  Rare  ·  $0.28
+"UNOWNED — grouped by the printing to buy, oldest set first."
+"Demo Starter Deck Y  ·  Jan 5, 2025  ·  3 cards  ·  page 1"
+Fake Phoenix,DEMY-EN002,Demo Starter Deck Y,Super Rare,$2.10,FALSE,1,4,DEMY-EN002  ·  Demo Starter Deck Y  ·  Super Rare  ·  $2.20
+Mock Barrier,DEMY-EN006,Demo Starter Deck Y,Common,$0.15,FALSE,1,5,DEMY-EN006  ·  Demo Starter Deck Y  ·  Common  ·  $0.15
+Test Cavalry,DEMY-EN011,Demo Starter Deck Y,Rare,$0.45,FALSE,1,6,DEMY-EN011  ·  Demo Starter Deck Y  ·  Rare  ·  $0.40
+"Demo Tin 2027  ·  Mar 1, 2027  ·  2 cards  ·  page 2"
+Placeholder Prime,DTIN-EN101,Demo Tin 2027,Prismatic Secret Rare,$4.00,FALSE,1,7,DTIN-EN101  ·  Demo Tin 2027  ·  Prismatic Secret Rare  ·  $4.50
+Example Echo,DTIN-EN102,Demo Tin 2027,Ultra Rare,$1.00,FALSE,1,8,DTIN-EN102  ·  Demo Tin 2027  ·  Ultra Rare  ·  $1.10
