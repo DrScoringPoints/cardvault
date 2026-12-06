@@ -27,5 +27,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
     steps:
+      - name: Enable Pages with the GitHub Actions source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/pages" -f build_type='workflow' \
+            || gh api --method PUT "repos/${GITHUB_REPOSITORY}/pages" -f build_type='workflow' \
+            || true
       - id: deployment
         uses: actions/deploy-pages@v4
