@@ -1,0 +1,35 @@
+name: Restore binary fixtures
+on:
+  push:
+    paths:
+      - 'tmp-binary-restore/**'
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode binaries, drop the helper, and commit
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          import base64, json, pathlib, subprocess, sys
+          man = json.loads(pathlib.Path('tmp-binary-restore/manifest.json').read_text())
+          for item in man:
+              raw = base64.b64decode(pathlib.Path('tmp-binary-restore', item['src']).read_text())
+              dest = pathlib.Path(item['dest'])
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(raw)
+              sha = subprocess.check_output(['git', 'hash-object', dest], text=True).strip()
+              if sha != item['sha'] or dest.stat().st_size != item['size']:
+                  raise SystemExit(f"sha/size mismatch for {dest}: got {sha} {dest.stat().st_size}, want {item['sha']} {item['size']}")
+              print('ok', dest, sha)
+          PY
+          rm -rf tmp-binary-restore .github/workflows/restore-binaries.yml
+          git add -A
+          git status
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Restore Android and test binaries (exact blobs)"
+          git push
