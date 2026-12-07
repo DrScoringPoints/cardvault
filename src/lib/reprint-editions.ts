@@ -106,6 +106,7 @@ export interface TcgcsvPrinting {
   rarity: string;
   price: number | null;
   price1st?: number | null;
+  priceLe?: number | null;
 }
 
 export function normRarity(r: string | undefined): string {
@@ -144,6 +145,7 @@ export function applyFamilyPrintings(
         rarity: hit?.rarity || c.rarity,
         price: hit?.price ?? null,
         price1st: hit?.price1st ?? null,
+        priceLe: hit?.priceLe ?? null,
       };
     });
     return { ...c, printings };

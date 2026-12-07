@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { searchCards, type CardInfo, type Printing } from '../lib/ygo';
 import { money } from '../lib/stats';
+import { useStayInAddBox } from '../lib/stay-in-add-box';
 
 /** Type a few words, pick a card, then pick a printing (or "any"). Used by the wishlist and the box log. */
 export function CardPicker({ onPick, allowAny, placeholder = 'Card name…', setHint }: {
@@ -11,6 +12,12 @@ export function CardPicker({ onPick, allowAny, placeholder = 'Card name…', set
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [chosen, setChosen] = useState<CardInfo | null>(null);
+  const addBox = useStayInAddBox();
+  const finishPick = (info: CardInfo, printing: Printing | null) => {
+    onPick(info, printing);
+    addBox.stay({ focus: true });
+    setChosen(null);
+  };
 
   useEffect(() => {
     const term = q.trim();
@@ -34,11 +41,11 @@ export function CardPicker({ onPick, allowAny, placeholder = 'Card name…', set
     });
     return (
       <div className="picker">
-        <div className="picker-head"><b>{chosen.name}</b> <button className="btn ghost small" onClick={() => { setChosen(null); setQ(''); }}>Change</button></div>
+        <div className="picker-head"><b>{chosen.name}</b> <button className="btn ghost small" onClick={() => setChosen(null)}>Change</button></div>
         <div className="table">
-          {allowAny && <button className="row row-as-btn" onClick={() => { onPick(chosen, null); setChosen(null); setQ(''); }}><span className="row-name">Any printing</span></button>}
+          {allowAny && <button className="row row-as-btn" onClick={() => finishPick(chosen, null)}><span className="row-name">Any printing</span></button>}
           {printings.map((p, i) => (
-            <button key={`${p.setCode}-${p.rarity}-${i}`} className="row row-as-btn" onClick={() => { onPick(chosen, p); setChosen(null); setQ(''); }}>
+            <button key={`${p.setCode}-${p.rarity}-${i}`} className="row row-as-btn" onClick={() => finishPick(chosen, p)}>
               <div className="row-main"><span className="row-name">{p.setName}</span><span className="row-sub mono">{p.setCode} · {p.rarity}</span></div>
               <span className="price mono">{money(p.price)}</span>
             </button>
@@ -49,7 +56,7 @@ export function CardPicker({ onPick, allowAny, placeholder = 'Card name…', set
   }
   return (
     <div className="picker">
-      <input className="input grow" type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} aria-label={placeholder} />
+      <input ref={addBox.ref} className="input grow" type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} aria-label={placeholder} />
       {busy && <span className="muted small">Searching…</span>}
       {err && <div className="warn small">{err}</div>}
       {hits.length > 0 && (

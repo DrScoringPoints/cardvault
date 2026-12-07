@@ -1,4 +1,5 @@
 import type { CardInfo, Printing } from './ygo';
+import { foldedContains } from './name-search';
 import { getCardsInSet, getCardsets, listCachedCardInfos, searchCards } from './ygo';
 import { ygoPrintingId } from './printings';
 import { canonicalRarity } from './rarity';
@@ -11,13 +12,14 @@ export interface PrintingHit {
   rarity: string;
   price: number | null;
   price1st?: number | null;
+  priceLe?: number | null;
   id: string;
   score: number;
 }
 
 export interface SearchCard {
   name: string;
-  printings: Array<{ setName: string; setCode: string; rarity: string; price: number | null; price1st?: number | null }>;
+  printings: Array<{ setName: string; setCode: string; rarity: string; price: number | null; price1st?: number | null; priceLe?: number | null }>;
 }
 
 const RARITY_TOKENS = new Set([
@@ -44,9 +46,7 @@ function words(s: string): string[] {
 }
 
 function nameMatches(name: string, token: string): boolean {
-  const t = token.toLowerCase().replace(/['’]/g, '');
-  if (!t) return false;
-  return words(name).some((w) => w.startsWith(t) || (t.length >= 3 && w.includes(t)));
+  return foldedContains(name, token);
 }
 
 function setNameMatches(setName: string, token: string): boolean {
@@ -128,6 +128,7 @@ export function matchPrintings(cards: SearchCard[], query: string, limit = 12): 
         rarity: p.rarity,
         price: p.price,
         price1st: p.price1st,
+        priceLe: p.priceLe,
         id: ygoPrintingId(p.setCode, p.rarity),
         score: scoreHit(card.name, p.setName, p.setCode, p.rarity, tokens),
       });
@@ -166,7 +167,9 @@ export function nameQueryOf(query: string, setAbbrevs: Iterable<string> = []): s
   const codes = new Set([...setAbbrevs].map((c) => c.toUpperCase()));
   return tokenizeQuery(query).filter((t) => {
     if (isRarityToken(t)) return false;
-    if (/[-0-9]/.test(t)) return false;
+    // Card numbers (PSV-000) and digits, not hyphenated name words like five-headed.
+    if (/[0-9]/.test(t)) return false;
+    if (/^[a-z]{2,6}-[a-z]{0,2}$/i.test(t)) return false;
     if (codes.has(t.toUpperCase())) return false;
     return true;
   }).join(' ');
@@ -188,14 +191,14 @@ export function infosFromCollections(collections: Collection[]): SearchCard[] {
     for (const c of col.cards) {
       const key = c.name.toLowerCase();
       const rec = byName.get(key) ?? { name: c.name, printings: [] };
-      const add = (setName: string, setCode: string, rarity: string, price: number | null, price1st?: number | null) => {
+      const add = (setName: string, setCode: string, rarity: string, price: number | null, price1st?: number | null, priceLe?: number | null) => {
         if (!setCode && !rarity) return;
         const id = ygoPrintingId(setCode, rarity);
         if (rec.printings.some((p) => ygoPrintingId(p.setCode, p.rarity) === id)) return;
-        rec.printings.push({ setName, setCode, rarity, price, price1st });
+        rec.printings.push({ setName, setCode, rarity, price, price1st, priceLe });
       };
       if (c.printings?.length) {
-        for (const p of c.printings) add(p.label || c.set || col.name, p.number, p.rarity, p.price, p.price1st);
+        for (const p of c.printings) add(p.label || c.set || col.name, p.number, p.rarity, p.price, p.price1st, p.priceLe);
       } else {
         add(c.set || col.name, c.number, c.rarity, c.price);
       }
@@ -222,7 +225,7 @@ function mergeCards(a: SearchCard[], b: SearchCard[]): SearchCard[] {
 }
 
 function asSearch(info: CardInfo): SearchCard {
-  return { name: info.name, printings: info.printings.map((p: Printing) => ({ setName: p.setName, setCode: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st })) };
+  return { name: info.name, printings: info.printings.map((p: Printing) => ({ setName: p.setName, setCode: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st, priceLe: p.priceLe })) };
 }
 
 /**

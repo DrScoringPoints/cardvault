@@ -351,3 +351,22 @@ html { scroll-padding-top: calc(var(--top-h, 56px) + 12px); }
 
 .inline-picker .row, .inline-picker .row-as-btn { grid-template-columns: minmax(0, 1fr) auto; content-visibility: visible; contain: none; }
 .inline-picker .row-main { grid-column: 1; grid-row: auto; min-height: 0; text-align: left; }
+
+/* 1.0.5.1: binder picker on the set page, Binders view */
+.binder-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 10px; margin: 8px 0 4px; }
+.binder-picker-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.binder-picker-field:first-child { grid-column: 1 / -1; }
+.binder-picker-field .input { font-weight: 500; color: var(--text); min-height: 40px; width: 100%; }
+.binder-picker-pages { width: 7.5rem; }
+.binder-picker-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; grid-column: 1 / -1; }
+.binder-picker-edit .input { flex: 1 1 160px; min-height: 40px; }
+.binder-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.binder-group-head h2 { margin: 0; }
+.binder-group .row.binder-set-row, .binder-group .binder-set-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  content-visibility: visible;
+  contain: none;
+  text-align: left;
+}
+.binder-group .binder-set-row .row-main { grid-column: 1; text-align: left; }
+.binder-set-stat { justify-self: end; white-space: nowrap; }

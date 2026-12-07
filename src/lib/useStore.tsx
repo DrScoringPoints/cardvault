@@ -3,12 +3,15 @@ import { dbClear, dbGet, dbSet } from './db';
 import { emptyData, type AppData, type BoxCheck, type BrowsePrefs, type Card, type CardPrinting, type CardCondition, type Collection, type PriceMark, type WishItem, type WorthSnapshot } from './types';
 import { MAX_PRICE_MARKS } from './sync';
 import { freshBasis, marketUnit } from './stats';
+import { pruneEmptyTrunks } from './binders';
+import { editionForPrinting, migrateLimitedEditionMarks } from './limited-edition';
 import { backfillCollectionPrintings } from './printings';
 import { pushRecent, togglePinList } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { forgetSyncSecrets, getAutoSync, getSyncToken } from './settings';
 import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
+import { assignBinder, renameBinder } from './binders';
 
 type Action =
   | { type: 'load'; data: AppData }
@@ -24,8 +27,8 @@ type Action =
   | { type: 'removeCard'; collectionId: string; cardId: string }
   | { type: 'notice'; text: string | null }
   | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; printingId: string; printing?: CardPrinting }
-  | { type: 'setOwnedEdition'; collectionId: string; cardId: string; edition: '1st' | 'unl' }
-  | { type: 'setEditionAll'; collectionId: string; edition: '1st' | 'unl' }
+  | { type: 'setOwnedEdition'; collectionId: string; cardId: string; edition: '1st' | 'unl' | 'le' }
+  | { type: 'setEditionAll'; collectionId: string; edition: '1st' | 'unl' | 'le' }
   | { type: 'setAddedAt'; collectionId: string; cardId: string; addedAt: string }
   | { type: 'setCardMeta'; collectionId: string; cardId: string; condition?: CardCondition; qty?: number; paid?: number | null }
   | { type: 'seedBasis'; day: string }
@@ -34,7 +37,9 @@ type Action =
   | { type: 'snapshot'; snap: WorthSnapshot; mark?: PriceMark }
   | { type: 'setBrowse'; patch: BrowsePrefs }
   | { type: 'togglePin'; id: string }
-  | { type: 'touchRecent'; id: string };
+  | { type: 'touchRecent'; id: string }
+  | { type: 'setBinder'; id: string; binder: string | null; pages?: string | null }
+  | { type: 'renameBinder'; from: string; to: string };
 
 interface State { data: AppData; loaded: boolean; notice: string | null }
 
@@ -55,11 +60,17 @@ function withBasis(prev: Card, next: Card, col: Collection, ts: string): Card {
 
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
-    case 'load': return { ...state, data: backfillCollectionPrintings(a.data), loaded: true };
-    case 'replace': return { ...state, data: { ...backfillCollectionPrintings(a.data), updatedAt: now() }, loaded: true };
+    case 'load': {
+      const data = backfillCollectionPrintings(a.data);
+      return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections) }, loaded: true };
+    }
+    case 'replace': {
+      const data = backfillCollectionPrintings(a.data);
+      return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), updatedAt: now() }, loaded: true };
+    }
     case 'applyRemote': {
-      const merged = mergeAppData(state.data, a.data);
-      return { ...state, data: { ...merged, updatedAt: state.data.updatedAt }, loaded: true };
+      const merged = migrateLimitedEditionMarks(mergeAppData(state.data, a.data));
+      return { ...state, data: { ...merged, trunks: pruneEmptyTrunks(merged.trunks, merged.collections), updatedAt: state.data.updatedAt }, loaded: true };
     }
     case 'clear': return { ...state, data: emptyData(), loaded: true };
     case 'notice': return { ...state, notice: a.text };
@@ -75,7 +86,7 @@ export function reducer(state: State, a: Action): State {
             // Unchecking keeps the add date, basis, printing and the rest, so an accidental uncheck
             // followed by a re-check brings back the first date and the original basis (gains don't reset).
             if (!owned) return { ...x, owned, ownedUpdatedAt: ts };
-            const next: Card = { ...x, owned, ownedUpdatedAt: ts, addedAt: x.addedAt ?? ts };
+            const next: Card = { ...x, owned, ownedUpdatedAt: ts, addedAt: x.addedAt ?? ts, ownedEdition: editionForPrinting({ ...x, owned: true }, c) };
             return { ...next, basis: x.basis ?? freshBasis(next, c) };
           }),
         });
@@ -94,7 +105,8 @@ export function reducer(state: State, a: Action): State {
             const next = p
               ? { ...x, owned: true, ownedPrinting: p.id || a.printingId, ownedUpdatedAt: ts, number: p.number || x.number, rarity: p.rarity || x.rarity, set: p.label || x.set, price: p.price ?? x.price, printings }
               : { ...x, owned: true, ownedPrinting: a.printingId, ownedUpdatedAt: ts };
-            return withBasis(x, next, c, ts);
+            const marked = { ...next, ownedEdition: editionForPrinting(next, c) };
+            return withBasis(x, marked, c, ts);
           }),
         });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
@@ -237,6 +249,10 @@ export function reducer(state: State, a: Action): State {
       });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
+    case 'setBinder':
+      return { ...state, data: assignBinder(state.data, a.id, a.binder, a.pages) };
+    case 'renameBinder':
+      return { ...state, data: renameBinder(state.data, a.from, a.to) };
   }
 }
 

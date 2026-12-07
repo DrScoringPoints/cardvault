@@ -3,7 +3,7 @@ import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { SHOPS, queryShop, shopsWithin, type Http } from '../src/lib/shops';
 
-const UA = 'CardVault/1.0.5 (personal card tracker; +https://drscoringpoints.github.io/cardvault/)'; // the honest agent the app uses; never swap in a browser UA
+const UA = 'CardVault/1.0.5.1 (personal card tracker; +https://drscoringpoints.github.io/cardvault/)'; // the honest agent the app uses; never swap in a browser UA
 const memo = new Map<string, Promise<{ status: number; text: string }>>();
 const http: Http = (r) => {
   const k = `${r.method} ${r.url} ${r.body ?? ''}`;

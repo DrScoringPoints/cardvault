@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Card, Collection } from './types';
+import { tokensMatchHay } from './name-search';
 import { numberFor, priceFor, rarityFor } from './printings';
 
 export interface Item { card: Card; col: Collection; idx: number }
@@ -23,8 +24,8 @@ export function applyFilters(items: Item[], f: FilterState): Item[] {
     if (f.rarity && rarityFor(card, col) !== f.rarity) return false;
     if (terms.length) {
       const extras = (card.printings ?? []).map((p) => `${p.number} ${p.label} ${p.rarity}`).join(' ');
-      const hay = `${card.name} ${numberFor(card, col)} ${card.number} ${rarityFor(card, col)} ${card.rarity} ${card.set ?? ''} ${card.group ?? ''} ${col.name} ${extras}`.toLowerCase();
-      if (!terms.every((t) => hay.includes(t))) return false;
+      const hay = `${card.name} ${numberFor(card, col)} ${card.number} ${rarityFor(card, col)} ${card.rarity} ${card.set ?? ''} ${card.group ?? ''} ${col.name} ${extras}`;
+      if (!tokensMatchHay(hay, f.q)) return false;
     }
     return true;
   });

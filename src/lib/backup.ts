@@ -1,3 +1,5 @@
+import { pruneEmptyTrunks } from './binders';
+import { stripPrintings } from './printings';
 import { CONDITIONS, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type PriceMark, type SheetReported, type Trunk, type WishItem, type WorthSnapshot, type BrowsePrefs, type BrowseSort, type BrowseView } from './types';
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -21,7 +23,7 @@ function parseCard(raw: unknown, where: string): Card {
   const note = asStr(raw.note); if (note) card.note = note;
   const ownedUpdatedAt = asStr(raw.ownedUpdatedAt); if (ownedUpdatedAt) card.ownedUpdatedAt = ownedUpdatedAt;
   const ownedPrinting = asStr(raw.ownedPrinting); if (ownedPrinting) card.ownedPrinting = ownedPrinting;
-  if (raw.ownedEdition === '1st' || raw.ownedEdition === 'unl') card.ownedEdition = raw.ownedEdition;
+  if (raw.ownedEdition === '1st' || raw.ownedEdition === 'unl' || raw.ownedEdition === 'le') card.ownedEdition = raw.ownedEdition;
   if (CONDITIONS.includes(raw.condition as CardCondition) && raw.condition !== 'NM') card.condition = raw.condition as CardCondition;
   const qty = asNum(raw.qty); if (qty != null && qty >= 1 && qty !== 1) card.qty = Math.floor(qty);
   const basis = asNum(raw.basis); if (basis != null && basis >= 0) card.basis = basis;
@@ -39,11 +41,16 @@ function parseCard(raw: unknown, where: string): Card {
       if (!id) continue;
       const price = row.price == null ? null : asNum(row.price);
       if (row.price != null && price == null) throw new Error(`${where} ("${name}") has a bad printing price.`);
-      const rec: { id: string; label: string; number: string; rarity: string; price: number | null; price1st?: number | null } = { id, label: asStr(row.label), number: asStr(row.number), rarity: asStr(row.rarity), price: price ?? null };
+      const rec: { id: string; label: string; number: string; rarity: string; price: number | null; price1st?: number | null; priceLe?: number | null } = { id, label: asStr(row.label), number: asStr(row.number), rarity: asStr(row.rarity), price: price ?? null };
       if ('price1st' in row) {
         const price1st = row.price1st == null ? null : asNum(row.price1st);
         if (row.price1st != null && price1st == null) throw new Error(`${where} ("${name}") has a bad 1st Edition price.`);
         rec.price1st = price1st ?? null;
+      }
+      if ('priceLe' in row) {
+        const priceLe = row.priceLe == null ? null : asNum(row.priceLe);
+        if (row.priceLe != null && priceLe == null) throw new Error(`${where} ("${name}") has a bad Limited Edition price.`);
+        rec.priceLe = priceLe ?? null;
       }
       printings.push(rec);
     }
@@ -166,7 +173,7 @@ function parseWishlist(raw: unknown): WishItem[] {
   return raw.filter(isRec).flatMap((r) => {
     const id = asStr(r.id), name = asStr(r.name).trim(), target = asNum(r.target);
     if (!id || !name || target == null) return [];
-    const edition = r.edition === '1st' || r.edition === 'unl' ? r.edition : 'any';
+    const edition = r.edition === '1st' || r.edition === 'unl' || r.edition === 'le' ? r.edition : 'any';
     const item: WishItem = { id, name, setCode: asStr(r.setCode), rarity: asStr(r.rarity), edition, target, addedAt: asStr(r.addedAt), updatedAt: asStr(r.updatedAt) };
     if (r.deleted === true) item.deleted = true;
     return [item];
@@ -201,4 +208,11 @@ function parseBrowse(raw: unknown): BrowsePrefs | undefined {
     out.recents = raw.recents.filter(isRec).map((r) => ({ id: asStr(r.id), at: asStr(r.at) })).filter((r) => r.id && r.at).slice(0, 5);
   }
   return out.sort || out.view || out.pins?.length || out.recents?.length ? out : undefined;
+}
+
+
+/** Backup / export payload: drop rebuildable printings and empty leftover trunks. */
+export function backupDocument(data: AppData): AppData {
+  const slim = stripPrintings(data);
+  return { ...slim, trunks: pruneEmptyTrunks(slim.trunks, slim.collections) };
 }

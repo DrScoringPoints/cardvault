@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { backupDocument } from '../lib/backup';
 import { BACKUP_EVENT, needsExportReminder, recordExport, snoozeBackupReminder } from '../lib/settings';
 import { hasExportableData } from '../lib/stats';
 import { useStore } from '../lib/useStore';
@@ -14,7 +15,7 @@ export function BackupBanner() {
   const has = hasExportableData(state.data.collections);
   if (!state.loaded || !needsExportReminder(has)) return null;
   const exportNow = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(state.data, null, 1)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backupDocument(state.data), null, 1)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `cardvault-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
     recordExport();
   };

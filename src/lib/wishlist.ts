@@ -7,9 +7,14 @@ export function wishLow(item: Pick<WishItem, 'setCode' | 'rarity'> & { edition?:
   if (!info) return null;
   const code = item.setCode.trim().toUpperCase();
   const rar = item.rarity.trim().toLowerCase();
-  // 1st Ed wishes use the snapshot's 1st Edition price where one is listed, else the Unlimited price.
+  // 1st Ed / Limited Edition wishes use that edition's snapshot price where listed, else Unlimited.
   const first = item.edition === '1st';
-  const rows = info.printings.map((p) => (first && p.price1st != null && p.price1st > 0 ? { ...p, price: p.price1st } : p)).filter((p) => p.price != null && p.price > 0
+  const limited = item.edition === 'le';
+  const rows = info.printings.map((p) => {
+    if (first && p.price1st != null && p.price1st > 0) return { ...p, price: p.price1st };
+    if (limited && p.priceLe != null && p.priceLe > 0) return { ...p, price: p.priceLe };
+    return p;
+  }).filter((p) => p.price != null && p.price > 0
     && (!code || p.setCode.toUpperCase() === code)
     && (!code || !rar || p.rarity.toLowerCase() === rar));
   if (!rows.length) return null;
@@ -22,7 +27,7 @@ export const liveWishes = (list: WishItem[] = []) => list.filter((w) => !w.delet
 export function wishText(list: WishItem[]): string {
   return wantListText('Want list (CardVault)', liveWishes(list).map((w) => ({
     name: w.name, number: w.setCode || 'any printing', rarity: w.rarity || undefined,
-    note: `${w.edition === '1st' ? '1st Ed, ' : ''}target $${w.target.toFixed(2)}`,
+    note: `${w.edition === '1st' ? '1st Ed, ' : w.edition === 'le' ? 'Limited Edition, ' : ''}target $${w.target.toFixed(2)}`,
   })));
 }
 

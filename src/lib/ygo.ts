@@ -1,4 +1,5 @@
 import { dbGet, dbGetAll, dbSet } from './db';
+import { foldName, fnameQueryVariants, nameMatchesQuery, rankNameHits } from './name-search';
 import { canonicalRarity } from './rarity';
 import { getPriceIndex, snapshotPrice, type PriceIndex } from './tcgcsv';
 
@@ -19,6 +20,8 @@ export interface Printing {
   price: number | null;
   /** 1st Edition market from the tcgcsv snapshot, when listed. */
   price1st?: number | null;
+  /** Limited Edition market from the tcgcsv snapshot, when listed. */
+  priceLe?: number | null;
 }
 
 export interface CardInfo {
@@ -107,7 +110,7 @@ export function applySnapshotPrices(info: CardInfo, idx: PriceIndex | null): Car
     printings: info.printings.map((p) => {
       const hit = snapshotPrice(idx, p.setCode, p.rarity);
       const rarity = canonicalRarity(p.setCode, p.rarity);
-      return hit ? { ...p, rarity, price: hit.price ?? p.price, price1st: hit.price1st ?? null } : { ...p, rarity };
+      return hit ? { ...p, rarity, price: hit.price ?? p.price, price1st: hit.price1st ?? null, priceLe: hit.priceLe ?? null } : { ...p, rarity };
     }),
   };
 }
@@ -220,22 +223,77 @@ export async function getCardsInSet(setName: string, force = false): Promise<Car
   return withPricesAll(cards);
 }
 
-export async function searchCards(query: string, offset = 0, num = 20): Promise<{ cards: CardInfo[]; more: boolean }> {
-  const q = query.trim();
-  if (q.length < 2) return { cards: [], more: false };
-  const cards = await throttled(async () => {
-    const res = await apiGet(`${API}?fname=${encodeURIComponent(q)}&num=${num}&offset=${offset}`);
-    if (res.status === 400) return [];
-    if (!res.ok) throw new Error(`YGOPRODeck error ${res.status}`);
-    const json = await res.json() as { data?: Array<Record<string, unknown>> };
-    return (json.data ?? []).map((c) => parseOne(c as Parameters<typeof parseOne>[0]));
-  });
+let namesMem: Promise<string[] | null> | undefined;
+
+/** Official card names from the same-origin snapshot (public/card-names.json). */
+export async function loadCardNames(): Promise<string[] | null> {
+  if (!namesMem) {
+    namesMem = (async () => {
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}card-names.json`);
+        if (!res.ok) return null;
+        const data = await res.json() as { names?: unknown };
+        return Array.isArray(data.names) ? data.names.filter((n): n is string => typeof n === 'string' && n.length > 0) : null;
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return namesMem;
+}
+
+async function searchCardsViaFname(query: string, num: number): Promise<CardInfo[]> {
+  const seen = new Set<string>();
+  const out: CardInfo[] = [];
+  for (const variant of fnameQueryVariants(query)) {
+    const cards = await throttled(async () => {
+      const res = await apiGet(`${API}?fname=${encodeURIComponent(variant)}&num=${num}&offset=0`);
+      if (res.status === 400) return [];
+      if (!res.ok) throw new Error(`YGOPRODeck error ${res.status}`);
+      const json = await res.json() as { data?: Array<Record<string, unknown>> };
+      return (json.data ?? []).map((c) => parseOne(c as Parameters<typeof parseOne>[0]));
+    });
+    for (const c of cards) {
+      if (!nameMatchesQuery(c.name, query)) continue;
+      const k = c.name.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(c);
+    }
+    if (out.length) break;
+  }
+  return out;
+}
+
+async function cacheInfos(cards: CardInfo[]): Promise<CardInfo[]> {
   for (const c of cards) {
     const k = c.name.toLowerCase();
     if (!memo.has(k)) memo.set(k, Promise.resolve(c));
     await dbSet('cards', k, { at: Date.now(), info: c } satisfies Cached);
   }
-  return { cards: await withPricesAll(cards), more: cards.length === num };
+  return withPricesAll(cards);
+}
+
+export async function searchCards(query: string, offset = 0, num = 20): Promise<{ cards: CardInfo[]; more: boolean }> {
+  const q = query.trim();
+  if (q.length < 2 || foldName(q).length < 2) return { cards: [], more: false };
+
+  const names = await loadCardNames();
+  if (names?.length) {
+    const hits = rankNameHits(names, q);
+    const page = hits.slice(offset, offset + num);
+    if (!page.length) return { cards: [], more: false };
+    const infos = await getCardInfos(page);
+    const cards: CardInfo[] = [];
+    for (const name of page) {
+      const info = infos.get(name.toLowerCase());
+      if (info) cards.push(info);
+    }
+    return { cards, more: hits.length > offset + num };
+  }
+
+  const cards = await searchCardsViaFname(q, Math.max(num + offset, num));
+  return { cards: (await cacheInfos(cards)).slice(offset, offset + num), more: cards.length > offset + num };
 }
 
 

@@ -1,4 +1,5 @@
 import type { AppData, Card, CardPrinting, Collection, OwnedEdition } from './types';
+import { isLimitedEditionPrinting, migrateLimitedEditionMarks } from './limited-edition';
 import { familyForCollection, numberMatchesSpec, type ReprintFamily } from './reprint-editions';
 import { canonicalRarity, samePrintingId } from './rarity';
 
@@ -15,10 +16,24 @@ export function pricedFirstEdition(printings: CardPrinting[] | undefined): CardP
   return (printings ?? []).filter((p) => p.price1st != null && Number.isFinite(p.price1st) && p.price1st > 0);
 }
 
+export function pricedLimitedEdition(printings: CardPrinting[] | undefined): CardPrinting[] {
+  return (printings ?? []).filter((p) => p.priceLe != null && Number.isFinite(p.priceLe) && p.priceLe > 0);
+}
+
+function limitedPrice(p: CardPrinting | undefined): number | null {
+  if (!p) return null;
+  if (p.priceLe != null && p.priceLe > 0) return p.priceLe;
+  // Older snapshots stored the Limited market in `price`.
+  if (isLimitedEditionPrinting(p) && p.price != null && p.price > 0) return p.price;
+  return null;
+}
+
 /** Owned edition mark. Missing + owned means Unlimited. */
 export function ownedEditionOf(card: Card): OwnedEdition | undefined {
   if (!card.owned) return undefined;
-  return card.ownedEdition === '1st' ? '1st' : 'unl';
+  if (card.ownedEdition === '1st') return '1st';
+  if (card.ownedEdition === 'le') return 'le';
+  return 'unl';
 }
 
 export function ygoPrintingId(setCode: string, rarity: string): string {
@@ -87,7 +102,11 @@ export function priceFor(card: Card, col?: { name: string; setCode?: string }): 
   if (card.owned) {
     const p = ownedId ? printingOn(card, ownedId) : undefined;
     if (ownedEditionOf(card) === '1st' && p?.price1st != null && p.price1st > 0) return p.price1st;
-    if (p) return p.price ?? null;
+    if (ownedEditionOf(card) === 'le') {
+      const le = limitedPrice(p);
+      if (le != null) return le;
+    }
+    if (p) return p.price ?? limitedPrice(p) ?? null;
     return card.price ?? null;
   }
   const priced = pricedPrintings(card.printings);
@@ -132,15 +151,23 @@ export function completionCost(cards: Card[]): CompletionCost {
     if (c.owned) continue;
     const unl = pricedPrintings(c.printings).map((p) => p.price!);
     const first = pricedFirstEdition(c.printings).map((p) => p.price1st!);
+    const limited = pricedLimitedEdition(c.printings).map((p) => p.priceLe!);
     if (unl.length) {
       const mn = Math.min(...unl);
       const mxUnl = Math.max(...unl);
       const mxFirst = first.length ? Math.max(...first) : 0;
-      const mx = Math.max(mxUnl, mxFirst);
+      const mxLe = limited.length ? Math.max(...limited) : 0;
+      const mx = Math.max(mxUnl, mxFirst, mxLe);
       low += mn;
       high += mx;
       if (mx !== mn) ranged = true;
-      if (mxFirst > mxUnl) includesFirstEdition = true;
+      if (mxFirst > mxUnl && mxFirst >= mxLe) includesFirstEdition = true;
+    } else if (limited.length) {
+      const mn = Math.min(...limited);
+      const mx = Math.max(...limited);
+      low += mn;
+      high += mx;
+      if (mx !== mn) ranged = true;
     } else if (c.price != null && c.price > 0) {
       const mxFirst = first.length ? Math.max(...first) : 0;
       const mx = Math.max(c.price, mxFirst);
@@ -187,7 +214,7 @@ export function formatCardPrice(card: Card, col?: { name: string; setCode?: stri
 }
 
 export function printingsSignature(cards: Card[]): string {
-  return cards.map((c) => (c.printings ?? []).map((p) => `${p.id}:${p.price ?? ''}:${p.price1st ?? ''}`).join(',')).join(';');
+  return cards.map((c) => (c.printings ?? []).map((p) => `${p.id}:${p.price ?? ''}:${p.price1st ?? ''}:${p.priceLe ?? ''}`).join(',')).join(';');
 }
 
 /** Drop rebuildable printing lists so backups, sync, and localStorage stay small. Keeps ownedPrinting. */
@@ -212,8 +239,11 @@ export function usesNamePrintings(col: Collection): boolean {
 
 export { money };
 
-export function sortByPriceAsc<T extends { price: number | null }>(rows: T[]): T[] {
-  const rank = (p: T) => (p.price != null && p.price > 0 ? p.price : Number.POSITIVE_INFINITY);
+export function sortByPriceAsc<T extends { price: number | null; priceLe?: number | null }>(rows: T[]): T[] {
+  const rank = (p: T) => {
+    const n = (p.price != null && p.price > 0 ? p.price : null) ?? (p.priceLe != null && p.priceLe > 0 ? p.priceLe : null);
+    return n != null ? n : Number.POSITIVE_INFINITY;
+  };
   return [...rows].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -251,6 +281,7 @@ export function ownedPrintingLabel(card: Card, col?: { name: string; setCode?: s
   const rar = rarityFor(card, col);
   const parts = [num, rar].filter(Boolean);
   if (ownedEditionOf(card) === '1st') parts.push('1st Ed');
+  if (ownedEditionOf(card) === 'le') parts.push('Limited Edition');
   return parts.join(' · ');
 }
 
@@ -274,5 +305,6 @@ export function backfillCollectionPrintings<T extends { collections: Collection[
     changed = true;
     return { ...c, cards };
   });
-  return changed ? { ...data, collections } : data;
+  const next = changed ? { ...data, collections } : data;
+  return migrateLimitedEditionMarks(next);
 }

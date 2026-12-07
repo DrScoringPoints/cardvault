@@ -1,4 +1,5 @@
 import { parseBackup } from './backup';
+import { pruneEmptyTrunks } from './binders';
 import { mergeBrowse } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { repairCollectionData } from './mojibake';
@@ -71,8 +72,9 @@ export function mergeCollections(local: Collection, remote: Collection): Collect
     tcgDate: newer.tcgDate ?? older.tcgDate,
     series: newer.series ?? older.series,
     setCode: newer.setCode ?? older.setCode,
-    trunk: newer.trunk ?? older.trunk,
-    pages: newer.pages ?? older.pages,
+    // Last write wins, including a clear (the compact sync doc always sends trunk/pages).
+    trunk: newer.trunk || undefined,
+    pages: newer.pages || undefined,
     reported: newer.reported ?? older.reported,
     origin: newer.origin ?? older.origin,
   };
@@ -119,7 +121,7 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
   return {
     version: 1,
     collections,
-    trunks: mergeTrunks(local.trunks, remote.trunks),
+    trunks: pruneEmptyTrunks(mergeTrunks(local.trunks, remote.trunks), collections),
     updatedAt: later(local.updatedAt, remote.updatedAt) || new Date().toISOString(),
     trashed,
     lastExportAt: later(local.lastExportAt, remote.lastExportAt),
@@ -166,6 +168,7 @@ export function compactForSync(data: AppData): AppData {
   const slim = stripPrintings(data);
   return {
     ...slim,
+    trunks: pruneEmptyTrunks(slim.trunks, slim.collections),
     collections: slim.collections.map((c) => {
       if (!isRebuildableCatalog(c)) return c;
       const cards = c.cards.filter((x) => x.owned || x.ownedUpdatedAt);

@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useStayInAddBox } from '../lib/stay-in-add-box';
 import { useStore } from '../lib/useStore';
 import { getCardsets, getCardsInSet, type TcgSet } from '../lib/ygo';
 import { money } from '../lib/stats';
 import { numberFor } from '../lib/printings';
 import { newId } from '../lib/wishlist';
 import type { BoxCheck as Box, BoxPull } from '../lib/types';
+import { tokensMatchHay } from '../lib/name-search';
 import { Empty } from './ui';
 
 const value = (b: Box) => b.pulls.reduce((s, p) => s + (p.price ?? 0), 0);
 const best = (b: Box) => b.pulls.reduce<BoxPull | null>((m, p) => ((p.price ?? 0) > (m?.price ?? -1) ? p : m), null);
-const words = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
-
 /** "Box Check": a fun standalone check of pulls vs what a box cost. Not part of worth or cost basis. */
 export function BoxCheck() {
   const { state, dispatch } = useStore();
@@ -26,14 +26,14 @@ export function BoxCheck() {
   const [paid, setPaid] = useState('');
   useEffect(() => { getCardsets().then(setSets).catch(() => undefined); }, []);
   const setHits = useMemo(() => {
-    const w = words(setTerm);
-    if (!w.length || setName) return [];
-    return sets.filter((s) => w.every((x) => `${s.name} ${s.code}`.toLowerCase().includes(x))).slice(0, 8);
+    if (!setTerm.trim() || setName) return [];
+    return sets.filter((s) => tokensMatchHay(`${s.name} ${s.code}`, setTerm)).slice(0, 8);
   }, [sets, setTerm, setName]);
 
   // pulls: search within the chosen set
   const [pool, setPool] = useState<BoxPull[]>([]);
   const [poolErr, setPoolErr] = useState('');
+  const addBox = useStayInAddBox();
   const [q, setQ] = useState('');
   useEffect(() => {
     if (!box) { setPool([]); return; }
@@ -48,9 +48,8 @@ export function BoxCheck() {
     return () => { dead = true; };
   }, [box?.setName]); // eslint-disable-line react-hooks/exhaustive-deps
   const hits = useMemo(() => {
-    const w = words(q);
-    if (!w.length) return [];
-    return pool.filter((p) => w.every((x) => `${p.name} ${p.number} ${p.rarity}`.toLowerCase().includes(x))).slice(0, 10);
+    if (!q.trim()) return [];
+    return pool.filter((p) => tokensMatchHay(`${p.name} ${p.number} ${p.rarity}`, q)).slice(0, 10);
   }, [pool, q]);
 
   const addToCollection = (b: Box) => {
@@ -111,11 +110,11 @@ export function BoxCheck() {
               <div><b className={net >= 0 ? 'ok' : 'warn'}>{net >= 0 ? `Profit +${money(net)}` : `Loss ${money(net)}`}</b></div>
               {top && <div>Best pull <b>{top.name}</b> <span className="mono small">{money(top.price)}</span></div>}
             </section>
-            <input className="input grow" type="search" placeholder="Add a pull: a few words (name, code, rarity)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Add a pull" />
+            <input ref={addBox.ref} className="input grow" type="search" placeholder="Add a pull: a few words (name, code, rarity)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Add a pull" />
             {poolErr && <p className="warn small">{poolErr}</p>}
             <div className="table">
               {hits.map((p, i) => (
-                <button key={`${p.number}-${p.rarity}-${i}`} className="row row-as-btn" onClick={() => { put({ ...box, pulls: [...box.pulls, p] }); setQ(''); }}>
+                <button key={`${p.number}-${p.rarity}-${i}`} className="row row-as-btn" onClick={() => { addBox.stay({ focus: true }); put({ ...box, pulls: [...box.pulls, p] }); }}>
                   <div className="row-main"><span className="row-name">{p.name}</span><span className="row-sub mono">{p.number} · {p.rarity}</span></div>
                   <span className="price mono">{money(p.price)}</span>
                 </button>

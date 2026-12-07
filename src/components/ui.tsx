@@ -3,7 +3,9 @@ import { CONDITIONS, type CardCondition } from '../lib/types';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
+import { isLimitedEditionCard } from '../lib/limited-edition';
 import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, usesNamePrintings } from '../lib/printings';
+import type { OwnedEdition } from '../lib/types';
 import { isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
 import type { FilterState, Item } from '../lib/filter';
 
@@ -84,7 +86,8 @@ export function CollectionTile({ col, onOpen, pinned, onTogglePin, compact }: {
           <span>{t.countLabel}</span>
           <span>{t.status}</span>
         </div>
-        {col.pages && <div className="tile-sub">Binder pages {col.pages}</div>}
+        {col.trunk && <div className="tile-sub">Binder {col.trunk}{col.pages ? ` · pages ${col.pages}` : ''}</div>}
+        {col.pages && !col.trunk && <div className="tile-sub">Binder pages {col.pages}</div>}
         {col.tcgDate && !col.pages && <div className="tile-sub">TCG {col.tcgDate}</div>}
       </button>
     </div>
@@ -97,7 +100,7 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
   items: Item[]; groupBy: FilterState['groupBy']; showCollection?: boolean;
   onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void;
   onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void;
-  onSetEdition?: (it: Item, edition: '1st' | 'unl') => void; pageSize?: number;
+  onSetEdition?: (it: Item, edition: OwnedEdition) => void; pageSize?: number;
   /** The row whose printing picker is open, and how to draw that picker right under it. */
   pickingCardId?: string; renderPicker?: (it: Item) => ReactNode;
 }) {
@@ -132,12 +135,13 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
   );
 }
 
-function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition }: { it: Item; picking?: boolean; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void; onSetEdition?: (it: Item, edition: '1st' | 'unl') => void }) {
+function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition }: { it: Item; picking?: boolean; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void; onSetEdition?: (it: Item, edition: OwnedEdition) => void }) {
   const { card, col } = it;
   const printings = card.printings ?? [];
   const selected = ownedPrintingOf(card, col);
   const nameOnly = usesNamePrintings(col);
   const firstOn = ownedEditionOf(card) === '1st';
+  const limited = isLimitedEditionCard(card, col);
   return (
     <div className={`row ${card.owned ? 'owned' : ''} ${nameOnly ? 'name-only' : ''} ${picking ? 'picking' : ''}`} role="listitem">
       <button className={`check ${card.owned ? 'on' : ''}`} onClick={() => onToggle(it)} aria-pressed={card.owned} aria-label={`${card.owned ? 'Mark not owned' : 'Mark owned'}: ${card.name}`}>
@@ -201,15 +205,19 @@ function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRem
         {card.owned && <OwnedMeta it={it} />}
         {onSetEdition && card.owned && (
           <span className="printing-chips">
-            <button
-              type="button"
-              className={`chip-print ${firstOn ? 'on' : ''}`}
-              aria-pressed={firstOn}
-              title={firstOn
-                ? (missingFirstEditionPrice(card, col) ? 'No 1st Edition price listed; Unlimited is used in totals' : 'Marked as 1st Edition')
-                : 'Mark as 1st Edition'}
-              onClick={() => onSetEdition(it, firstOn ? 'unl' : '1st')}
-            >1st Ed</button>
+            {limited || ownedEditionOf(card) === 'le' ? (
+              <span className="chip-print on" title="Limited Edition">Limited Edition</span>
+            ) : (
+              <button
+                type="button"
+                className={`chip-print ${firstOn ? 'on' : ''}`}
+                aria-pressed={firstOn}
+                title={firstOn
+                  ? (missingFirstEditionPrice(card, col) ? 'No 1st Edition price listed; Unlimited is used in totals' : 'Marked as 1st Edition')
+                  : 'Mark as 1st Edition'}
+                onClick={() => onSetEdition(it, firstOn ? 'unl' : '1st')}
+              >1st Ed</button>
+            )}
           </span>
         )}
       </div>

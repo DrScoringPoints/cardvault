@@ -4,8 +4,7 @@ import { readFiles } from '../lib/files';
 import { importSheets, mergeImport, type ImportResult } from '../lib/importer';
 import { demoImport } from '../lib/demo';
 import { emptyData } from '../lib/types';
-import { parseBackup } from '../lib/backup';
-import { stripPrintings } from '../lib/printings';
+import { backupDocument, parseBackup } from '../lib/backup';
 import { getShowArt, recordExport, setShowArt as saveShowArt } from '../lib/settings';
 import { userFacingCollectionCount } from '../lib/stats';
 import { go } from '../lib/useHash';
@@ -39,7 +38,7 @@ export function DataPage() {
     go('/');
   };
   const exportJson = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(stripPrintings(state.data), null, 1)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backupDocument(state.data), null, 1)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `cardvault-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
     recordExport();
   };

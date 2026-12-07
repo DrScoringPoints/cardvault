@@ -1,6 +1,7 @@
 import { dbGet, dbSet } from './db';
 import { canonicalRarity } from './rarity';
 import { baseNormSetName, baseSetCode, numberMatchesSpec, parseSetNumber, pickByRarity, normRarity, type PrintingSpec, type TcgcsvPrinting } from './reprint-editions';
+import { isFirstEditionSubtype, isLimitedSubtype, isUnlimitedSubtype } from './limited-edition';
 export { pickByRarity, normRarity, type TcgcsvPrinting };
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}tcgcsv-prices.json`;
@@ -90,18 +91,30 @@ function positive(n: unknown): number | null {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Prefer Unlimited TCGplayer market; skip 1st Edition so reprint comparisons stay like-for-like. */
+
+/** Prefer Unlimited TCGplayer market; skip 1st Edition and Limited so reprint comparisons stay like-for-like. */
 export function pickUnlimitedMarket(rows: RawPrice[]): number | null {
   if (!rows.length) return null;
-  const unl = rows.find((r) => /unlimited/i.test(r.subTypeName ?? ''));
-  const normal = rows.find((r) => /normal/i.test(r.subTypeName ?? ''));
-  const row = unl ?? (rows.length === 1 ? rows[0] : undefined) ?? normal;
+  const unl = rows.find((r) => isUnlimitedSubtype(r.subTypeName));
+  if (unl) return positive(unl.marketPrice);
+  // Limited is its own edition (tin promos, prize cards). Do not treat it, or a sealed-product
+  // "Normal" row sitting next to Limited, as the Unlimited card price.
+  if (rows.some((r) => isLimitedSubtype(r.subTypeName))) return null;
+  const playable = rows.filter((r) => !isFirstEditionSubtype(r.subTypeName));
+  const normal = playable.find((r) => (r.subTypeName ?? '').trim().toLowerCase() === 'normal');
+  const row = playable.length === 1 ? playable[0] : normal;
   return positive(row?.marketPrice);
 }
 
 /** 1st Edition market only. Returns null when tcgcsv has no 1st Edition row — never invents a price. */
 export function pickFirstEditionMarket(rows: RawPrice[]): number | null {
-  const row = rows.find((r) => /1st edition/i.test(r.subTypeName ?? ''));
+  const row = rows.find((r) => isFirstEditionSubtype(r.subTypeName));
+  return positive(row?.marketPrice);
+}
+
+/** Limited Edition market only. "Unlimited" must not match. Never invents a price. */
+export function pickLimitedEditionMarket(rows: RawPrice[]): number | null {
+  const row = rows.find((r) => isLimitedSubtype(r.subTypeName));
   return positive(row?.marketPrice);
 }
 

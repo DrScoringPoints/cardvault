@@ -16,7 +16,7 @@ import { isTcgPrinting, type CardInfo } from './ygo';
  */
 export function pickerChoices(opts: { info: CardInfo | null | undefined; card: Card; idx: PriceIndex | null | undefined; query?: string }): PrintingHit[] {
   const { info, card, idx } = opts;
-  type P = { setName: string; setCode: string; rarity: string; price: number | null; price1st?: number | null };
+  type P = { setName: string; setCode: string; rarity: string; price: number | null; price1st?: number | null; priceLe?: number | null };
   const byId = new Map<string, P>();
   const add = (p: P) => {
     if (!p.setCode) return;
@@ -25,6 +25,8 @@ export function pickerChoices(opts: { info: CardInfo | null | undefined; card: C
     const prev = byId.get(id);
     if (prev) {
       if (prev.price == null && p.price != null) prev.price = p.price;
+      if (prev.price1st == null && p.price1st != null) prev.price1st = p.price1st;
+      if (prev.priceLe == null && p.priceLe != null) prev.priceLe = p.priceLe;
       if (!prev.setName && p.setName) prev.setName = p.setName;
       return;
     }
@@ -33,18 +35,18 @@ export function pickerChoices(opts: { info: CardInfo | null | undefined; card: C
 
   const own = (info?.printings ?? []).filter((p) => isTcgPrinting(p));
   for (const p of own.length ? own : info?.printings ?? []) add(p);
-  for (const p of card.printings ?? []) add({ setName: p.label, setCode: p.number, rarity: p.rarity, price: p.price, price1st: p.price1st });
+  for (const p of card.printings ?? []) add({ setName: p.label, setCode: p.number, rarity: p.rarity, price: p.price, price1st: p.price1st, priceLe: p.priceLe });
   if (card.number) add({ setName: card.set ?? '', setCode: card.number, rarity: card.rarity ?? '', price: card.price ?? null });
 
   if (idx) {
     const names = new Map<string, string>();
     for (const p of byId.values()) if (p.setName && !names.has(p.setCode.toUpperCase())) names.set(p.setCode.toUpperCase(), p.setName);
     for (const code of new Set([...byId.values()].map((p) => p.setCode.toUpperCase()))) {
-      for (const row of idx.get(code) ?? []) add({ setName: names.get(code) ?? '', setCode: row.number, rarity: row.rarity, price: row.price, price1st: row.price1st });
+      for (const row of idx.get(code) ?? []) add({ setName: names.get(code) ?? '', setCode: row.number, rarity: row.rarity, price: row.price, price1st: row.price1st, priceLe: row.priceLe });
     }
     for (const p of byId.values()) {
       const hit = snapshotPrice(idx, p.setCode, p.rarity);
-      if (hit) { p.price = hit.price ?? p.price; p.price1st = hit.price1st ?? null; }
+      if (hit) { p.price = hit.price ?? p.price; p.price1st = hit.price1st ?? null; p.priceLe = hit.priceLe ?? null; }
     }
   }
 

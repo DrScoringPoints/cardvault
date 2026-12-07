@@ -375,9 +375,9 @@ describe('UTF-8 sync decode (B5)', () => {
   const title = 'Trunk Vol. 3 – Dragon';
   const mark = 'Set · promo – 🐉';
   const local: AppData = {
-    version: 1, trunks: [{ name: title, sets: [] }], updatedAt: '2026-12-06T00:00:00.000Z',
+    version: 1, trunks: [{ name: title, sets: [{ name: title }] }], updatedAt: '2026-12-06T00:00:00.000Z',
     collections: [{
-      id: 'a', name: title, kind: 'set', source: 'sheet', origin: 'import', description: note,
+      id: 'a', name: title, kind: 'set', source: 'sheet', origin: 'import', description: note, trunk: title,
       cards: [card({ id: 'a:0', name: 'Foo', number: 'A-001', owned: true, ownedUpdatedAt: '2026-12-06T00:00:00.000Z', note: mark })],
     }],
   };

@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { pickerScrollDelta, pickerSets } from '../lib/printing-picker';
 import type { PrintingHit } from '../lib/printing-search';
 import { getPriceIndex, type PriceIndex } from '../lib/tcgcsv';
+import { formatPrintingPrices } from '../lib/limited-edition';
 import type { Card } from '../lib/types';
 import { getCardInfo, type CardInfo } from '../lib/ygo';
 
-function formatPickPrice(h: { price: number | null; price1st?: number | null }): string {
-  const unl = h.price != null && h.price > 0 ? `$${h.price}` : '';
-  const first = h.price1st != null && h.price1st > 0 ? `1st $${h.price1st}` : '';
-  return [unl, first].filter(Boolean).join(' · ') || '—';
+function formatPickPrice(h: { price: number | null; price1st?: number | null; priceLe?: number | null; setName?: string; setCode?: string }): string {
+  return formatPrintingPrices(h, (n) => n == null ? '—' : `$${n}`);
 }
 
 

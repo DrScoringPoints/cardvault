@@ -6,6 +6,7 @@ import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
 import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
+import { BinderPicker } from './BinderPicker';
 import { BinderView } from './BinderView';
 import { PrintingPicker } from './PrintingPicker';
 import { CardTable, Empty, Progress, Rarity, Ring, Stat } from './ui';
@@ -16,6 +17,8 @@ import { searchPrintings, type PrintingHit } from '../lib/printing-search';
 import { matchSets, setPath } from '../lib/set-search';
 import { go } from '../lib/useHash';
 import { neighborCollections, readDashboardFilter } from '../lib/dashboard-order';
+import { defaultOwnedEdition, formatPrintingPrices, isLimitedEditionPrinting, isLimitedEditionProduct } from '../lib/limited-edition';
+import { useStayInAddBox } from '../lib/stay-in-add-box';
 
 export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string }) {
   const { state, dispatch } = useStore();
@@ -32,6 +35,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
   const [searching, setSearching] = useState(false);
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [picking, setPicking] = useState<Item | null>(null);
+  const addBox = useStayInAddBox();
   const items = useMemo(() => (col ? itemsOf([col]) : []), [col]);
   const shown = useFiltered(items, f);
   const setCodeHits = adding.trim().length >= 3 ? matchSets(adding, state.data.collections) : [];
@@ -147,11 +151,13 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
     return <span className="ok">✓ matches your sheet</span>;
   })();
 
-  const addHit = (hit: PrintingHit, edition: '1st' | 'unl' = 'unl') => {
-    const printing = { id: hit.id || ygoPrintingId(hit.setCode, hit.rarity), label: hit.setName, number: hit.setCode, rarity: hit.rarity, price: hit.price, price1st: hit.price1st ?? null };
+  const addHit = (hit: PrintingHit, requested: '1st' | 'unl' = 'unl') => {
+    addBox.stay({ focus: true });
+    const edition = defaultOwnedEdition({ setName: hit.setName, setCode: hit.setCode, number: hit.setCode, price1st: hit.price1st, priceLe: hit.priceLe }, requested);
+    const printing = { id: hit.id || ygoPrintingId(hit.setCode, hit.rarity), label: hit.setName, number: hit.setCode, rarity: hit.rarity, price: hit.price, price1st: hit.price1st ?? null, priceLe: hit.priceLe ?? null };
     const existing = col.cards.find((c) => c.name.toLowerCase() === hit.name.toLowerCase());
     const ts = new Date().toISOString();
-    const editionNote = edition === '1st' ? ' as 1st Edition' : '';
+    const editionNote = edition === '1st' ? ' as 1st Edition' : edition === 'le' ? ' as Limited Edition' : '';
     if (existing) {
       const printings = existing.printings?.some((p) => p.id === printing.id)
         ? existing.printings
@@ -186,7 +192,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
       });
       setAddMsg({ ok: true, text: `Added ${hit.name} (${hit.setCode} ${hit.rarity})${editionNote} as owned.` });
     }
-    setAdding(''); setHits([]);
+    addBox.stay({ focus: true });
   };
 
   const removeSelf = () => {
@@ -236,9 +242,10 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
           <div className="muted small">
             {col.kind === 'binder' ? 'Binder' : col.kind === 'custom' ? 'Custom collection' : 'Set'}
             {col.series === 'main' ? ' · Main Booster' : col.series === 'side' ? ' · Side Booster' : ''}
-            {col.setCode ? ` · ${col.setCode}` : ''}{col.trunk ? ` · ${col.trunk}` : ''}{col.pages ? ` · pages ${col.pages}` : ''}
+            {col.setCode ? ` · ${col.setCode}` : ''}
             {col.tcgDate ? (isUpcomingDate(col.tcgDate) ? ` · Upcoming ${col.tcgDate}` : ` · ${col.tcgDate}`) : ''}
           </div>
+          {col.kind === 'set' && <BinderPicker col={col} />}
           <Progress pct={stats.pct} label="Completion" />
         </div>
         <div className="stats">
@@ -248,7 +255,10 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         </div>
       </section>
 
-      {!usesNamePrintings(col) && stats.owned > 0 && (
+      {!usesNamePrintings(col) && isLimitedEditionProduct(col.name, col.setCode) && (
+        <p className="muted small">Cards in this set are Limited Edition — there is no 1st Edition to mark.</p>
+      )}
+      {!usesNamePrintings(col) && stats.owned > 0 && !isLimitedEditionProduct(col.name, col.setCode) && (
         <div className="bulk-edition muted small">
           Edition for every owned card in this set:
           <button className="btn small" onClick={() => { if (confirm(`Mark all ${stats.owned} owned cards in ${col.name} as 1st Edition? Cards with no 1st Edition price keep using the Unlimited price.`)) dispatch({ type: 'setEditionAll', collectionId: col.id, edition: '1st' }); }}>Mark all 1st Ed</button>
@@ -264,6 +274,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
           <h2>Add a card</h2>
           <p className="muted small">Search any card by name or set code, pick the printing, and add it here. New cards are marked owned with today’s date and the current market price as the cost basis.</p>
           <input
+            ref={addBox.ref}
             className="input grow quick-add-input"
             type="search"
             inputMode="search"
@@ -307,10 +318,14 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
                     </span>
                   </button>
                   <Rarity r={h.rarity} />
-                  <span className="price mono">{h.price != null && h.price > 0 ? money(h.price) : '—'}{h.price1st != null && h.price1st > 0 ? ` · 1st ${money(h.price1st)}` : ''}</span>
+                  <span className="price mono">{formatPrintingPrices(h, money)}</span>
                   <span className="printing-mark">
                     <button type="button" className="btn ghost small" onClick={() => addHit(h)}>Add</button>
-                    <button type="button" className="chip-print" title="Add as 1st Edition" onClick={() => addHit(h, '1st')}>1st Ed</button>
+                    {isLimitedEditionPrinting({ setName: h.setName, setCode: h.setCode, number: h.setCode, price1st: h.price1st, priceLe: h.priceLe }) ? (
+                      <span className="chip-print on" title="Limited Edition">Limited Edition</span>
+                    ) : (
+                      <button type="button" className="chip-print" title="Add as 1st Edition" onClick={() => addHit(h, '1st')}>1st Ed</button>
+                    )}
                   </span>
                 </div>
               ))}
@@ -348,16 +363,16 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
 
       <FilterBar f={f} set={set} rarities={rar.map((r) => r.rarity)} groupOptions />
       <div className="muted small count">{shown.length.toLocaleString()} cards{viewNeed.text ? ` · ${viewNeed.text}` : ''}{viewNeed.note ? ` · ${viewNeed.note}` : ''}</div>
-      {usesNamePrintings(col) && <p className="muted small">Owned cards show the printing you have (set code, rarity, and 1st Ed if marked). Tap that line to switch printings. Open a card to compare prices, cheapest first.</p>}
+      {usesNamePrintings(col) && <p className="muted small">Owned cards show the printing you have (set code, rarity, and 1st Ed or Limited Edition if marked). Tap that line to switch printings. Open a card to compare prices, cheapest first.</p>}
       <div className="seg" role="group" aria-label="View" style={{ margin: '6px 0' }}>
         <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
         <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
       </div>
-      {binder ? <BinderView key={col.id} items={shown} onOpen={onOpen} onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })} /> : <CardTable
+      {binder ? <BinderView key={col.id} items={shown} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}
-        onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })}
+        onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }}
         onPickOwnedPrinting={usesNamePrintings(col) ? (it) => setPicking((cur) => (cur?.card.id === it.card.id ? null : it)) : undefined}
         pickingCardId={picking?.card.id}
         renderPicker={(it) => it.card.id === picking?.card.id && usesNamePrintings(col) ? (
@@ -368,7 +383,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
             onPick={(h) => {
               dispatch({
                 type: 'setOwnedPrinting', collectionId: col.id, cardId: it.card.id, printingId: h.id,
-                printing: { id: h.id, label: h.setName, number: h.setCode, rarity: h.rarity, price: h.price, price1st: h.price1st ?? null },
+                printing: { id: h.id, label: h.setName, number: h.setCode, rarity: h.rarity, price: h.price, price1st: h.price1st ?? null, priceLe: h.priceLe ?? null },
               });
               setPicking(null);
             }}

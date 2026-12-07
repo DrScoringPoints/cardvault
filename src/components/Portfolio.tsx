@@ -165,7 +165,7 @@ export function Portfolio() {
         <div className="table">
           {top.map((e) => (
             <button key={e.key} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(e.name)}`)}>
-              <div className="row-main"><span className="row-name">{e.name}</span><span className="row-sub"><span className="mono">{e.number}</span> {e.rarity}{e.edition === '1st' ? ' · 1st Ed' : ''}{e.condition !== 'NM' ? ` · ${e.condition}` : ''}{e.qty > 1 ? ` · ×${e.qty}` : ''}</span></div>
+              <div className="row-main"><span className="row-name">{e.name}</span><span className="row-sub"><span className="mono">{e.number}</span> {e.rarity}{e.edition === '1st' ? ' · 1st Ed' : e.edition === 'le' ? ' · Limited Edition' : ''}{e.condition !== 'NM' ? ` · ${e.condition}` : ''}{e.qty > 1 ? ` · ×${e.qty}` : ''}</span></div>
               <span className="price mono">{money(e.value)}</span>
             </button>
           ))}

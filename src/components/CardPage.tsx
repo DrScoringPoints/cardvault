@@ -16,6 +16,7 @@ function localDateInput(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 import { printingSetLabel } from '../lib/reprint-editions';
+import { formatPrintingPrices, isLimitedEditionPrinting } from '../lib/limited-edition';
 import { hitOwnsPrinting, markIdForPrinting, ownedEditionOf, ownedPrintingOf, printingOn, sortByPriceAsc, usesNamePrintings } from '../lib/printings';
 
 export function CardPage({ name }: { name: string }) {
@@ -85,7 +86,7 @@ export function CardPage({ name }: { name: string }) {
                     <>
                       <span className="mono muted">{card.owned ? numberFor(card, col) : card.number}</span>
                       {card.owned && printingOn(card, ownedPrintingOf(card, col)) && <span className="muted small">{printingOn(card, ownedPrintingOf(card, col))!.label}</span>}
-                      {card.owned && card.ownedEdition === '1st' && <span className="muted small">1st Ed</span>}
+                      {card.owned && card.ownedEdition === '1st' && <span className="muted small">1st Ed</span>}{card.owned && card.ownedEdition === 'le' && <span className="muted small">Limited Edition</span>}
                       <Rarity r={card.owned ? rarityFor(card, col) : card.rarity} />
                       {card.owned ? <span className="ok">owned</span> : <span className="muted">needed</span>}
                     </>
@@ -136,7 +137,7 @@ export function CardPage({ name }: { name: string }) {
 
       <section className="panel">
         <h2>Printings / Sets</h2>
-        <p className="muted small">TCG printings, cheapest Unlimited first. Each row shows the Unlimited TCGplayer price and, where tcgcsv lists one, the 1st Edition price. Printings with no Unlimited price sit at the bottom and are left out of the low end of the cost-to-complete range; the high end includes 1st Edition where priced. Marking a printing or 1st Edition is optional.</p>
+        <p className="muted small">TCG printings, cheapest first. Each row shows the Unlimited TCGplayer price and, where tcgcsv lists one, the 1st Edition or Limited Edition price. Limited Edition tin and promo printings are labeled Limited Edition — there is no 1st Edition to mark. Printings with no Unlimited price sit at the bottom and are left out of the low end of the cost-to-complete range; the high end includes 1st Edition where priced.</p>
         <div className="table" style={{ marginTop: 10 }}>
           {sortByPriceAsc(printings).map((p, i) => {
             const mine = ownedHits.filter((h) => hitOwnsPrinting(h.card, h.col, p));
@@ -148,19 +149,23 @@ export function CardPage({ name }: { name: string }) {
                   <span className="row-sub"><span className="mono">{p.setCode}</span></span>
                 </div>
                 <Rarity r={p.rarity} />
-                <span className="price mono">{money(p.price)}{p.price1st != null && p.price1st > 0 ? ` · 1st ${money(p.price1st)}` : ''}</span>
+                <span className="price mono">{formatPrintingPrices(p, money)}</span>
                 <span className="printing-mark">
                   {mine.length ? (
                     <>
                       <span className="ok">owned</span>
                       {mine.map((h) => (
-                        <button
-                          key={h.col.id + '-ed'}
-                          type="button"
-                          className={`chip-print ${ownedEditionOf(h.card) === '1st' ? 'on' : ''}`}
-                          aria-pressed={ownedEditionOf(h.card) === '1st'}
-                          onClick={() => dispatch({ type: 'setOwnedEdition', collectionId: h.col.id, cardId: h.card.id, edition: ownedEditionOf(h.card) === '1st' ? 'unl' : '1st' })}
-                        >1st Ed</button>
+                        isLimitedEditionPrinting({ setName: p.setName, setCode: p.setCode, number: p.setCode, price1st: p.price1st, priceLe: p.priceLe }) || ownedEditionOf(h.card) === 'le' ? (
+                          <span key={h.col.id + '-ed'} className="chip-print on" title="Limited Edition">Limited Edition</span>
+                        ) : (
+                          <button
+                            key={h.col.id + '-ed'}
+                            type="button"
+                            className={`chip-print ${ownedEditionOf(h.card) === '1st' ? 'on' : ''}`}
+                            aria-pressed={ownedEditionOf(h.card) === '1st'}
+                            onClick={() => dispatch({ type: 'setOwnedEdition', collectionId: h.col.id, cardId: h.card.id, edition: ownedEditionOf(h.card) === '1st' ? 'unl' : '1st' })}
+                          >1st Ed</button>
+                        )
                       ))}
                     </>
                   ) : markable.map((h) => (

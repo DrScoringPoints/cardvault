@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Fetches Unlimited and 1st Edition TCGplayer market prices from tcgcsv.com
+ * Fetches Unlimited, 1st Edition, and Limited Edition TCGplayer market prices from tcgcsv.com
  * (Node has no CORS) and writes public/tcgcsv-prices.json for the app to load
  * same-origin. The Pages workflow runs this before build. If tcgcsv is down
  * and a snapshot already exists, keep it and exit 0.
@@ -37,16 +37,30 @@ function market(row) {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
 }
 
+function isLimitedSubtype(name) {
+  const t = (name ?? '').trim().toLowerCase();
+  return t === 'limited' || t === 'limited edition';
+}
+
 function pickUnlimitedMarket(rows) {
   if (!rows.length) return null;
-  const unl = rows.find((r) => /unlimited/i.test(r.subTypeName ?? ''));
-  const normal = rows.find((r) => /normal/i.test(r.subTypeName ?? ''));
-  const row = unl ?? (rows.length === 1 ? rows[0] : undefined) ?? normal;
+  const unl = rows.find((r) => (r.subTypeName ?? '').trim().toLowerCase() === 'unlimited');
+  if (unl) return market(unl);
+  // Limited is its own edition; a "Normal" sealed-product row next to it is not the card price.
+  if (rows.some((r) => isLimitedSubtype(r.subTypeName))) return null;
+  const playable = rows.filter((r) => !/1st edition/i.test(r.subTypeName ?? ''));
+  const normal = playable.find((r) => (r.subTypeName ?? '').trim().toLowerCase() === 'normal');
+  const row = playable.length === 1 ? playable[0] : normal;
   return market(row);
 }
 
 function pickFirstEditionMarket(rows) {
   const row = rows.find((r) => /1st edition/i.test(r.subTypeName ?? ''));
+  return market(row);
+}
+
+function pickLimitedEditionMarket(rows) {
+  const row = rows.find((r) => isLimitedSubtype(r.subTypeName));
   return market(row);
 }
 
@@ -72,7 +86,7 @@ function mapGroup(products, prices, spec) {
     if (!parsed) continue;
     const rarity = ext(p, 'Rarity');
     const rows = byId.get(p.productId) ?? [];
-    const rec = { number, rarity, price: pickUnlimitedMarket(rows), price1st: pickFirstEditionMarket(rows) };
+    const rec = { number, rarity, price: pickUnlimitedMarket(rows), price1st: pickFirstEditionMarket(rows), priceLe: pickLimitedEditionMarket(rows) };
     const key = `${number.toUpperCase()}|${rarity.toLowerCase()}`;
     const prev = seen.get(key);
     if (!prev || (prev[1].price == null && rec.price != null)) seen.set(key, [parsed.suffix, rec]);
@@ -137,7 +151,8 @@ async function main() {
       };
       if ((idx + 1) % 25 === 0 || idx === index.length - 1) {
         const priced1st = printings.filter(([, r]) => r.price1st != null).length;
-        process.stderr.write(`[${idx + 1}/${index.length}] ${g.abbreviation || g.id} ${g.name}: ${printings.length} cards, ${priced1st} with 1st Ed\n`);
+        const pricedLe = printings.filter(([, r]) => r.priceLe != null).length;
+        process.stderr.write(`[${idx + 1}/${index.length}] ${g.abbreviation || g.id} ${g.name}: ${printings.length} cards, ${priced1st} with 1st Ed, ${pricedLe} with Limited\n`);
       }
     });
   } catch (err) {
@@ -151,8 +166,8 @@ async function main() {
 
   const snapshot = {
     fetchedAt: new Date().toISOString(),
-    format: 2,
-    source: 'https://tcgcsv.com/tcgplayer/2 — Unlimited market per number + rarity, plus 1st Edition where listed (never invented)',
+    format: 3,
+    source: 'https://tcgcsv.com/tcgplayer/2 — Unlimited market per number + rarity, plus 1st Edition and Limited Edition where listed (never invented)',
     index,
     groups,
   };
@@ -161,3 +176,14 @@ async function main() {
 }
 
 await main();
+
+// Same Pages step also refreshes the name list used for hyphen-insensitive search.
+try {
+  const { refreshCardNames } = await import('./refresh-card-names.mjs');
+  await refreshCardNames();
+} catch (err) {
+  const { existsSync } = await import('node:fs');
+  const { outPath: namesPath } = await import('./refresh-card-names.mjs');
+  if (existsSync(namesPath)) console.error(`card names refresh failed (${err.message}); keeping existing list`);
+  else throw err;
+}

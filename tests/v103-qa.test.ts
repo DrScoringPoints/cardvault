@@ -42,9 +42,9 @@ describe('B1 prices are per number + rarity', () => {
   it('a number in two plain groups keeps the lower price (Retro Pack vs 2020 reprint)', () => {
     expect(snapshotPrice(idx, 'RP01-EN089', 'Super Rare')?.price).toBe(0.45);
   });
-  it('the shipped snapshot is format 2 with separate MAMO-EN001 rarities', () => {
+  it('the shipped snapshot is format 3 with separate MAMO-EN001 rarities', () => {
     const real = JSON.parse(readFileSync('public/tcgcsv-prices.json', 'utf8')) as ReprintPriceSnapshot;
-    expect(real.format).toBe(2);
+    expect(real.format).toBe(3);
     const rows = buildPriceIndex(real).get('MAMO-EN001') ?? [];
     expect(new Set(rows.map((r) => r.rarity)).size).toBeGreaterThan(1);
     expect(snapshotPrice(buildPriceIndex(real), 'MAMO-EN001', 'Ultra Rare')!.price!).toBeLessThan(20);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useStayInAddBox } from '../lib/stay-in-add-box';
 import { useStore } from '../lib/useStore';
 import { getCardInfo, type CardInfo } from '../lib/ygo';
 import { liveWishes, newId, wishLow, wishText } from '../lib/wishlist';
@@ -36,13 +37,13 @@ export function Wishlist() {
   return (
     <>
       <h1 className="title">Wishlist</h1>
-      <p className="muted small">Cards you want at a target price. Current low is the TCGplayer market price (the same tcgcsv prices as the rest of the app) for the printing you picked, or the cheapest printing for "any". 1st Ed wishes use the 1st Edition price where one is listed, else Unlimited. Synced with your collection.</p>
+      <p className="muted small">Cards you want at a target price. Current low is the TCGplayer market price (the same tcgcsv prices as the rest of the app) for the printing you picked, or the cheapest printing for "any". 1st Ed wishes use the 1st Edition price where one is listed, else Unlimited. Limited Edition wishes use the Limited price. Synced with your collection.</p>
       <section className="panel">
         <h2>Add a card</h2>
         <div className="filters">
           <input className="input" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Target $" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target price" style={{ maxWidth: 130 }} />
           <select className="input" value={edition} onChange={(e) => setEdition(e.target.value as WishItem['edition'])} aria-label="Edition">
-            <option value="any">Any edition</option><option value="unl">Unlimited</option><option value="1st">1st Edition</option>
+            <option value="any">Any edition</option><option value="unl">Unlimited</option><option value="1st">1st Edition</option><option value="le">Limited Edition</option>
           </select>
         </div>
         {!(t > 0) ? <p className="muted small">Enter a target price first, then search the card.</p> : (
@@ -66,7 +67,7 @@ export function Wishlist() {
             <div key={w.id} className={`row wish-row ${hit ? 'hit' : ''}`}>
               <button className="row-main" onClick={() => go(`/card/${encodeURIComponent(w.name)}`)}>
                 <span className="row-name">{w.name}</span>
-                <span className="row-sub"><span className="mono">{w.setCode || 'any printing'}</span>{w.rarity && <span className="chip">{w.rarity}</span>}{w.edition !== 'any' && <span className="chip">{w.edition === '1st' ? '1st Ed' : 'Unlimited'}</span>}</span>
+                <span className="row-sub"><span className="mono">{w.setCode || 'any printing'}</span>{w.rarity && <span className="chip">{w.rarity}</span>}{w.edition !== 'any' && <span className="chip">{w.edition === '1st' ? '1st Ed' : w.edition === 'le' ? 'Limited Edition' : 'Unlimited'}</span>}</span>
               </button>
               <span className="price mono" title="Current low">{infos[w.name] === undefined ? '…' : low ? money(low.price) : 'no price'}</span>
               <label className="mono small">≤ <input className="input tiny" type="number" step="0.01" min="0" defaultValue={w.target} aria-label={`Target for ${w.name}`}
@@ -84,6 +85,7 @@ export function Wishlist() {
 /** Small "Add to wishlist" form for a card page. */
 export function AddToWishlist({ name, printings }: { name: string; printings: { setCode: string; rarity: string; price: number | null }[] }) {
   const { state, dispatch } = useStore();
+  const addBox = useStayInAddBox();
   const [sel, setSel] = useState('');
   const [target, setTarget] = useState('');
   const [edition, setEdition] = useState<WishItem['edition']>('any');
@@ -96,14 +98,14 @@ export function AddToWishlist({ name, printings }: { name: string; printings: { 
         {printings.map((p, i) => <option key={i} value={`${p.setCode}|${p.rarity}`}>{p.setCode} · {p.rarity}{p.price != null ? ` · $${p.price}` : ''}</option>)}
       </select>
       <select className="input" value={edition} onChange={(e) => setEdition(e.target.value as WishItem['edition'])} aria-label="Edition">
-        <option value="any">Any edition</option><option value="unl">Unlimited</option><option value="1st">1st Edition</option>
+        <option value="any">Any edition</option><option value="unl">Unlimited</option><option value="1st">1st Edition</option><option value="le">Limited Edition</option>
       </select>
-      <input className="input" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Target $" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target price" style={{ maxWidth: 120 }} />
+      <input ref={addBox.ref} className="input" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Target $" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target price" style={{ maxWidth: 120 }} />
       <button className="btn" disabled={!(t > 0)} onClick={() => {
         const [setCode = '', rarity = ''] = sel ? sel.split('|') : [];
         const ts = new Date().toISOString();
+        addBox.stay({ focus: true });
         dispatch({ type: 'putWish', item: { id: newId(), name, setCode, rarity, edition, target: Math.round(t * 100) / 100, addedAt: ts, updatedAt: ts } });
-        setTarget('');
       }}>Add to wishlist</button>
       {existing.length > 0 && <a className="muted small" href="#/wishlist">On your wishlist ({existing.length}) →</a>}
     </div>

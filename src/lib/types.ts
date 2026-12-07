@@ -1,14 +1,16 @@
-export type OwnedEdition = '1st' | 'unl';
+export type OwnedEdition = '1st' | 'unl' | 'le';
 
 export interface CardPrinting {
   id: string;
   label: string;
   number: string;
   rarity: string;
-  /** Unlimited (or the only) TCGplayer market price. */
+  /** Unlimited TCGplayer market price when listed. */
   price: number | null;
   /** 1st Edition market price when tcgcsv lists one. Never invented. */
   price1st?: number | null;
+  /** Limited Edition market price when tcgcsv lists one. Never invented. */
+  priceLe?: number | null;
 }
 
 export interface Card {
@@ -20,7 +22,7 @@ export interface Card {
   owned: boolean;
   /** Which printing a tick refers to (family id or setCode|rarity). Inferred from the number when missing. */
   ownedPrinting?: string;
-  /** Whether an owned card is the 1st Edition copy. Missing means Unlimited. */
+  /** Whether an owned card is 1st Edition, Limited Edition, or Unlimited. Missing means Unlimited. */
   ownedEdition?: OwnedEdition;
   /** Rebuildable list of printings (tcgcsv or YGOPRODeck). Not persisted in backups or sync. */
   printings?: CardPrinting[];
@@ -131,7 +133,7 @@ export interface WishItem {
   /** Set code of the preferred printing; empty = any printing. */
   setCode: string;
   rarity: string;
-  edition: '1st' | 'unl' | 'any';
+  edition: '1st' | 'unl' | 'le' | 'any';
   target: number;
   addedAt: string;
   updatedAt: string;

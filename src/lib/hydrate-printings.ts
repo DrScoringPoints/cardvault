@@ -17,18 +17,19 @@ export function cardPrintingsFromYgo(info: CardInfo, tcgNames?: Set<string>): Ca
       continue;
     }
     seen.add(id);
-    out.push({ id, label: p.setName, number: p.setCode, rarity: canonicalRarity(p.setCode, p.rarity), price: p.price });
+    out.push({ id, label: p.setName, number: p.setCode, rarity: canonicalRarity(p.setCode, p.rarity), price: p.price, price1st: p.price1st ?? null, priceLe: p.priceLe ?? null });
   }
   return out;
 }
 
 /** Snapshot prices for this exact number + rarity. No match keeps the listed price; 1st Ed only where the snapshot lists one. */
 export function mergeTcgcsvPrinting(p: CardPrinting, hit?: TcgcsvPrinting): CardPrinting {
-  if (!hit) return { ...p, price1st: p.price1st ?? null };
+  if (!hit) return { ...p, price1st: p.price1st ?? null, priceLe: p.priceLe ?? null };
   return {
     ...p,
     price: hit.price ?? p.price,
     price1st: hit.price1st ?? null,
+    priceLe: hit.priceLe ?? null,
     rarity: canonicalRarity(p.number || hit.number, p.rarity) || hit.rarity,
     number: p.number || hit.number,
   };
@@ -78,5 +79,5 @@ export async function hydrateCollectionPrintings(col: Collection): Promise<Card[
 
 export function needsPrintingHydration(col: Collection): boolean {
   if (!col.cards.length) return false;
-  return col.cards.some((c) => !c.printings || c.printings.some((p) => p.price1st === undefined));
+  return col.cards.some((c) => !c.printings || c.printings.some((p) => p.price1st === undefined || p.priceLe === undefined));
 }

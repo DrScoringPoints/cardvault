@@ -115,11 +115,11 @@ export function ownedIdentityKey(card: Card, col?: Collection): string {
     card.name.trim().toLowerCase(),
     numberFor(card, col).toUpperCase(),
     rarityFor(card, col).toLowerCase(),
-    ownedEditionOf(card) === '1st' ? '1st' : 'unl',
+    ownedEditionOf(card) ?? 'unl',
   ].join('|');
 }
 
-export const COLLECTION_WORTH_RULE = 'Same card + set code + rarity + edition in more than one collection is counted once. A 1st Edition and an Unlimited of the same printing are counted separately. Quantity and condition are applied when set.';
+export const COLLECTION_WORTH_RULE = 'Same card + set code + rarity + edition in more than one collection is counted once. A 1st Edition, a Limited Edition, and an Unlimited of the same printing are counted separately. Quantity and condition are applied when set.';
 
 /** Price data (TCGplayer market via YGOPRODeck / tcgcsv) has no per-condition prices, so these labeled multipliers are used. */
 export const CONDITION_MULT: Record<CardCondition, number> = { NM: 1, LP: 0.85, MP: 0.7, HP: 0.5, DMG: 0.3 };
@@ -152,7 +152,7 @@ export interface OwnedEntry {
   name: string;
   number: string;
   rarity: string;
-  edition: '1st' | 'unl';
+  edition: '1st' | 'unl' | 'le';
   unit: number | null;
   condition: CardCondition;
   qty: number;
@@ -178,7 +178,7 @@ export function ownedEntries(collections: Collection[]): OwnedEntry[] {
         || (qty === prev.qty && ((prev.unit == null || prev.unit <= 0) && unit != null && unit > 0
           || (prev.unit != null && unit != null && unit > prev.unit)));
       if (!better) continue;
-      const edition = ownedEditionOf(card) === '1st' ? '1st' : 'unl';
+      const edition = ownedEditionOf(card) ?? 'unl';
       const number = numberFor(card, col).toUpperCase();
       const rarity = rarityFor(card, col);
       const condition = card.condition ?? prev?.condition ?? 'NM';

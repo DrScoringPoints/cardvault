@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHash, go } from './lib/useHash';
 import type { Item } from './lib/filter';
 import { Logo } from './components/ui';
+import { BindersView } from './components/BindersView';
 import { Dashboard } from './components/Dashboard';
 import { CollectionView } from './components/CollectionView';
 import { CrossList } from './components/CrossList';
@@ -170,6 +171,7 @@ export function App() {
         <a className="brand" href="#/"><Logo /><span>CardVault</span></a>
         <nav aria-label="Main">
           <a href="#/" className={!kind ? 'on' : ''}>Collections</a>
+          <a href="#/binders" className={kind === 'binders' ? 'on' : ''}>Binders</a>
           <a href="#/portfolio" className={kind === 'portfolio' ? 'on' : ''}>Portfolio</a>
           <a href="#/wishlist" className={kind === 'wishlist' ? 'on' : ''}>Wishlist</a>
           <a href="#/needs" className={kind === 'needs' ? 'on' : ''}>Need list</a>
@@ -184,6 +186,7 @@ export function App() {
       <main>
         <ErrorBoundary key={hash}>
           {!kind && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} listsLeft={listsLeft} />}
+          {kind === 'binders' && <BindersView />}
           {kind === 'portfolio' && <Portfolio />}
           {kind === 'wishlist' && <Wishlist />}
           {kind === 'boxcheck' && <BoxCheck />}
