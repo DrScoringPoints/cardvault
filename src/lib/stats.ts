@@ -55,8 +55,10 @@ export function rarityClass(r: string): string {
 export function tileProgress(col: Collection): { owned: number; total: number | null; pct: number; pending: boolean; countLabel: string; status: string } {
   const s = computeStats(col.cards);
   const official = col.officialCount && col.officialCount > 0 ? col.officialCount : null;
-  const pending = col.cardsLoaded === false || (official != null && s.total < official);
-  const total = official ?? (s.total || null);
+  const listed = s.total;
+  // Extra rows (e.g. Magic Ruler-only cards folded into Spell Ruler) count in the tile.
+  const pending = col.cardsLoaded === false || (official != null && listed < official);
+  const total = official != null ? Math.max(official, listed) : (listed || null);
   const pct = total ? (s.owned / total) * 100 : 0;
   const countLabel = total != null ? `${s.owned} / ${total} cards` : '—';
   const complete = !pending && s.total > 0 && s.owned >= (official ?? s.total);

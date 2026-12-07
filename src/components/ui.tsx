@@ -3,7 +3,7 @@ import { CONDITIONS, type CardCondition } from '../lib/types';
 import { useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
-import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingOf, rarityFor, usesNamePrintings } from '../lib/printings';
+import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, usesNamePrintings } from '../lib/printings';
 import { isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
 import type { FilterState, Item } from '../lib/filter';
 
@@ -50,31 +50,53 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
-export function CollectionTile({ col, onOpen }: { col: Collection; onOpen: () => void }) {
+export function CollectionTile({ col, onOpen, pinned, onTogglePin, compact }: {
+  col: Collection; onOpen: () => void; pinned?: boolean; onTogglePin?: () => void; compact?: boolean;
+}) {
   const t = useMemo(() => tileProgress(col), [col]);
+  const star = onTogglePin ? (
+    <button type="button" className={`tile-star ${pinned ? 'on' : ''}`} aria-pressed={!!pinned} aria-label={pinned ? `Unpin ${col.name}` : `Pin ${col.name}`} onClick={onTogglePin}>★</button>
+  ) : null;
+  const pct = t.pending ? '—' : `${t.pct.toFixed(t.pct === 100 ? 0 : 1)}%`;
+  if (compact) {
+    return (
+      <div className="tile tile-list">
+        {star}
+        <button type="button" className="tile-open" onClick={onOpen}>
+          <span className="mono tile-code">{col.setCode || '—'}</span>
+          <span className="tile-name">{col.name}</span>
+          <Progress pct={t.pct} label={`${col.name} completion`} />
+          <span className="tile-pct">{pct}</span>
+        </button>
+      </div>
+    );
+  }
   return (
-    <button className="tile" onClick={onOpen}>
-      <div className="tile-top">
-        <div className="tile-name">{col.name}{col.isNew && <span className="badge-new">New</span>}{isUpcomingDate(col.tcgDate) && <span className="badge-upcoming">Upcoming {col.tcgDate}</span>}</div>
-        <div className="tile-pct">{t.pending ? '—' : `${t.pct.toFixed(t.pct === 100 ? 0 : 1)}%`}</div>
-      </div>
-      <Progress pct={t.pct} label={`${col.name} completion`} />
-      <div className="tile-meta">
-        <span>{t.countLabel}</span>
-        <span>{t.status}</span>
-      </div>
-      {col.pages && <div className="tile-sub">Binder pages {col.pages}</div>}
-      {col.tcgDate && !col.pages && <div className="tile-sub">TCG {col.tcgDate}</div>}
-    </button>
+    <div className="tile">
+      {star}
+      <button type="button" className="tile-open" onClick={onOpen}>
+        <div className="tile-top">
+          <div className="tile-name">{col.name}{col.isNew && <span className="badge-new">New</span>}{isUpcomingDate(col.tcgDate) && <span className="badge-upcoming">Upcoming {col.tcgDate}</span>}</div>
+          <div className="tile-pct">{pct}</div>
+        </div>
+        <Progress pct={t.pct} label={`${col.name} completion`} />
+        <div className="tile-meta">
+          <span>{t.countLabel}</span>
+          <span>{t.status}</span>
+        </div>
+        {col.pages && <div className="tile-sub">Binder pages {col.pages}</div>}
+        {col.tcgDate && !col.pages && <div className="tile-sub">TCG {col.tcgDate}</div>}
+      </button>
+    </div>
   );
 }
 
 interface Entry { head?: string; item?: Item; count?: number; owned?: number }
 
-export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, onSetPrinting, onSetEdition, pageSize = 200 }: {
+export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition, pageSize = 200 }: {
   items: Item[]; groupBy: FilterState['groupBy']; showCollection?: boolean;
   onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void;
-  onSetPrinting?: (it: Item, printingId: string) => void;
+  onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void;
   onSetEdition?: (it: Item, edition: '1st' | 'unl') => void; pageSize?: number;
 }) {
   const [shown, setShown] = useState(pageSize);
@@ -93,7 +115,7 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
       {slice.map((e, i) => e.head != null ? (
         <div className="group-head" key={`h${i}`}><span>{e.head}</span><span className="muted">{e.owned}/{e.count}</span></div>
       ) : (
-        <CardRow key={e.item!.card.id + (showCollection ? e.item!.col.id : '')} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} onSetPrinting={onSetPrinting} onSetEdition={onSetEdition} />
+        <CardRow key={e.item!.card.id + (showCollection ? e.item!.col.id : '')} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} onSetPrinting={onSetPrinting} onPickOwnedPrinting={onPickOwnedPrinting} onSetEdition={onSetEdition} />
       ))}
       {shown < entries.length && (
         <div className="more">
@@ -105,7 +127,7 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
   );
 }
 
-function CardRow({ it, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onSetEdition }: { it: Item; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onSetEdition?: (it: Item, edition: '1st' | 'unl') => void }) {
+function CardRow({ it, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition }: { it: Item; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void; onSetEdition?: (it: Item, edition: '1st' | 'unl') => void }) {
   const { card, col } = it;
   const printings = card.printings ?? [];
   const selected = ownedPrintingOf(card, col);
@@ -129,6 +151,16 @@ function CardRow({ it, showCollection, hideSet, onToggle, onOpen, onRemove, onSe
           {nameOnly && showCollection && <span className="row-sub"><span className="chip">{col.name}</span></span>}
           {card.owned && card.addedAt && <span className="row-added muted small">Added {shortDate(card.addedAt)}</span>}
         </button>
+        {nameOnly && card.owned && (
+          <button
+            type="button"
+            className="row-owned-print"
+            onClick={() => onPickOwnedPrinting?.(it)}
+            aria-label={`Owned printing of ${card.name}: ${ownedPrintingLabel(card, col) || 'choose printing'}. Tap to change.`}
+          >
+            {ownedPrintingLabel(card, col) || 'Choose printing'}
+          </button>
+        )}
         {!nameOnly && onSetPrinting && printings.length > 1 && (
           printings.length <= 4 ? (
             <span className="printing-chips">

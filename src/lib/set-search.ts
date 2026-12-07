@@ -25,6 +25,20 @@ export function isBareSetCodeQuery(q: string): boolean {
   return /^[a-z0-9]{3,6}$/i.test(q.trim());
 }
 
+/** Name search on the Search page: run for any non-card-number query, including short names like Jinzo. */
+export function shouldSearchCardNames(term: string): boolean {
+  const q = term.trim();
+  return q.length >= 2 && !looksLikeCardNumber(q);
+}
+
+/** Enter opens a set only on an exact code (BETB, LART, MRL). Prefixes like pot/red/BET stay in the dropdown. */
+export function exactSetMatch(query: string, collections: Collection[]): SetHit | undefined {
+  const term = query.trim();
+  if (!isBareSetCodeQuery(term)) return undefined;
+  const want = term.toUpperCase();
+  return matchSets(term, collections).find((h) => h.setCode.toUpperCase() === want);
+}
+
 /** Letters before the hyphen, uppercased: BETB-EN001 → BETB, LART → LART. */
 export function codePrefix(number: string): string {
   const t = number.toUpperCase().replace(/\s/g, '');

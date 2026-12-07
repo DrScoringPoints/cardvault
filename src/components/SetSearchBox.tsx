@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { go } from '../lib/useHash';
-import { isBareSetCodeQuery, matchSets, setPath, type SetHit } from '../lib/set-search';
+import { exactSetMatch, matchSets, setPath, type SetHit } from '../lib/set-search';
 import type { Collection } from '../lib/types';
 
 /** Main search bar: set-code matches appear first; a tap (or Enter on a bare code) opens that collection. */
@@ -21,8 +21,8 @@ export function SetSearchBox({ collections, defaultValue = '' }: { collections: 
   const submit = (value: string) => {
     const term = value.trim();
     if (!term) return;
-    const sets = matchSets(term, collections);
-    if (isBareSetCodeQuery(term) && sets[0]) { openHit(sets[0]); return; }
+    const exact = exactSetMatch(term, collections);
+    if (exact) { openHit(exact); return; }
     go(`/search/${encodeURIComponent(term)}`);
     setOpen(false);
   };

@@ -241,3 +241,35 @@ export function pricesAsOfText(iso: string | null | undefined): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : `Prices as of ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} (TCGplayer market via tcgcsv)`;
 }
+
+/** Label for the printing you own, e.g. "SR01-EN000 · Ultra Rare · 1st Ed". */
+export function ownedPrintingLabel(card: Card, col?: { name: string; setCode?: string }): string {
+  const num = numberFor(card, col);
+  const rar = rarityFor(card, col);
+  const parts = [num, rar].filter(Boolean);
+  if (ownedEditionOf(card) === '1st') parts.push('1st Ed');
+  return parts.join(' · ');
+}
+
+/** If an owned binder card has a stored number but no ownedPrinting, infer one so display and sync keep it. */
+export function backfillOwnedPrinting(card: Card): Card {
+  if (!card.owned || card.ownedPrinting || !card.number) return card;
+  return { ...card, ownedPrinting: ygoPrintingId(card.number, card.rarity || '') };
+}
+
+export function backfillCollectionPrintings<T extends { collections: Collection[] }>(data: T): T {
+  let changed = false;
+  const collections = data.collections.map((c) => {
+    if (!usesNamePrintings(c)) return c;
+    let any = false;
+    const cards = c.cards.map((card) => {
+      const next = backfillOwnedPrinting(card);
+      if (next !== card) any = true;
+      return next;
+    });
+    if (!any) return c;
+    changed = true;
+    return { ...c, cards };
+  });
+  return changed ? { ...data, collections } : data;
+}

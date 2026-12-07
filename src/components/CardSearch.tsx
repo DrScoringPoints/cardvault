@@ -7,7 +7,7 @@ import { CardTable, Empty } from './ui';
 import { FilterBar } from './Filters';
 import { Rarity } from './ui';
 import { SetHitList } from './SetSearchBox';
-import { looksLikeCardNumber, looksLikeSetCode, matchSets } from '../lib/set-search';
+import { looksLikeCardNumber, looksLikeSetCode, matchSets, shouldSearchCardNames } from '../lib/set-search';
 import { searchPrintings } from '../lib/printing-search';
 
 export function CardSearch({ initialQ }: { initialQ: string }) {
@@ -31,7 +31,7 @@ export function CardSearch({ initialQ }: { initialQ: string }) {
     const t = setTimeout(() => {
       setBusy(true); setErr('');
       const codeish = looksLikeSetCode(term) || looksLikeCardNumber(term) || term.split(/\s+/).some((w) => looksLikeCardNumber(w) || looksLikeSetCode(w));
-      const nameSearch = !looksLikeCardNumber(term) && !/^[a-z0-9]{3,6}$/i.test(term)
+      const nameSearch = shouldSearchCardNames(term)
         ? searchCards(term).then((res) => { if (!dead) setApi(res); })
         : Promise.resolve().then(() => { if (!dead) setApi(null); });
       const printSearch = codeish

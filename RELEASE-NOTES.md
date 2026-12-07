@@ -1,5 +1,17 @@
 # CardVault release notes
 
+## 1.0.4 (versionCode 7)
+- Personal Binder and Special Binder (A-Z) lists show the printing you own on each owned row (set code, rarity, and 1st Ed if marked), e.g. SR01-EN000 · Ultra Rare. Tap it to open the printing picker and switch (price and basis follow the same rules as now). Import still keeps the printing from column B (number) and column D (rarity); older rows without an ownedPrinting mark are backfilled from the stored number.
+- Collections is easier to browse on a phone: type chips (Core Boosters, Side Sets, Structure Decks, Tins, Promos, My Binders, plus Other), a sort menu (newest/oldest, A–Z, most/least complete, highest value, recently opened), a star to pin a set to the top, a Recently viewed strip, progress filters, era jump (DM through modern), a compact list of code / name / percent bar, a back-to-top button, and the scroll position remembered when you come back from a set. Sort, view, pins and recents sync with the collection; the All vs Started only header totals still ignore those filters.
+- Portfolio History is Robinhood-style: a big total with today’s change in $ and % (green or red), range buttons 1W / 1M / 3M / 1Y / All, a line in the range’s gain color with a dotted start-value baseline, and touch-or-drag to scrub (the number and date follow your finger and snap back). With fewer than two snapshots it still draws a short flat line and says “History builds daily” — no past days are invented. A snapshot is saved on launch and after a sync, once per day. The value vs gain/loss toggle stays.
+- Phone layout: the sticky header is solid and no longer covers the Add a card panel; long rarities (Quarter Century Secret Rare, Prismatic Secret Rare) wrap so the progress bar stays beside them; the main tabs scroll sideways on a phone (Need list, Box Check, and the rest stay fully readable). Header totals, tile titles, and card rows wrap or ellipsis instead of overlapping.
+
+- Personal Binder (and other binders / custom lists): add a card by name or set code, pick the printing, and it is marked owned with today’s date and market basis. A Remove button on each row takes it off that list for good (with a confirm). Reload and sync keep the removal; other collections are unchanged.
+- Search: short single-word names (Jinzo, Sangan, Exodia) search the card database again. Enter in the header only opens a set on an exact code (BETB, LART), not a prefix like pot or red.
+- Spell Ruler (and similar) tiles count extra folded-in cards, so 105 rows show as 105.
+- After an import, binder prices come from the tcgcsv snapshot first (no thousands of YGOPRODeck requests). Dashboard and set totals show the figure for cards already priced, with “Updating prices…” as a note rather than hiding the number.
+
+
 ## 1.0.3 (versionCode 4), bundles the 1.0.2 fixes
 
 **Update both the phone app and the website.** Older versions (RC4, 1.0.1, 1.0.2) don't know the printing and

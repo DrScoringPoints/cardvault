@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type Dispatch, type ReactNode } from 'react';
 import { dbClear, dbGet, dbSet } from './db';
-import { emptyData, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type PriceMark, type WishItem, type WorthSnapshot } from './types';
+import { emptyData, type AppData, type BoxCheck, type BrowsePrefs, type Card, type CardPrinting, type CardCondition, type Collection, type PriceMark, type WishItem, type WorthSnapshot } from './types';
 import { MAX_PRICE_MARKS } from './sync';
 import { freshBasis, marketUnit } from './stats';
+import { backfillCollectionPrintings } from './printings';
+import { pushRecent, togglePinList } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { forgetSyncSecrets, getAutoSync, getSyncToken } from './settings';
 import { mergeAppData } from './sync';
@@ -21,7 +23,7 @@ type Action =
   | { type: 'addCard'; collectionId: string; card: Card }
   | { type: 'removeCard'; collectionId: string; cardId: string }
   | { type: 'notice'; text: string | null }
-  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; printingId: string }
+  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; printingId: string; printing?: CardPrinting }
   | { type: 'setOwnedEdition'; collectionId: string; cardId: string; edition: '1st' | 'unl' }
   | { type: 'setEditionAll'; collectionId: string; edition: '1st' | 'unl' }
   | { type: 'setAddedAt'; collectionId: string; cardId: string; addedAt: string }
@@ -29,7 +31,10 @@ type Action =
   | { type: 'seedBasis'; day: string }
   | { type: 'putWish'; item: WishItem }
   | { type: 'putBoxCheck'; box: BoxCheck }
-  | { type: 'snapshot'; snap: WorthSnapshot; mark?: PriceMark };
+  | { type: 'snapshot'; snap: WorthSnapshot; mark?: PriceMark }
+  | { type: 'setBrowse'; patch: BrowsePrefs }
+  | { type: 'togglePin'; id: string }
+  | { type: 'touchRecent'; id: string };
 
 interface State { data: AppData; loaded: boolean; notice: string | null }
 
@@ -50,8 +55,8 @@ function withBasis(prev: Card, next: Card, col: Collection, ts: string): Card {
 
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
-    case 'load': return { ...state, data: a.data, loaded: true };
-    case 'replace': return { ...state, data: { ...a.data, updatedAt: now() }, loaded: true };
+    case 'load': return { ...state, data: backfillCollectionPrintings(a.data), loaded: true };
+    case 'replace': return { ...state, data: { ...backfillCollectionPrintings(a.data), updatedAt: now() }, loaded: true };
     case 'applyRemote': {
       const merged = mergeAppData(state.data, a.data);
       return { ...state, data: { ...merged, updatedAt: state.data.updatedAt }, loaded: true };
@@ -82,7 +87,15 @@ export function reducer(state: State, a: Action): State {
         c.id !== a.collectionId ? c : {
           ...c,
           updatedAt: ts,
-          cards: c.cards.map((x) => x.id === a.cardId ? withBasis(x, { ...x, owned: true, ownedPrinting: a.printingId, ownedUpdatedAt: ts }, c, ts) : x),
+          cards: c.cards.map((x) => {
+            if (x.id !== a.cardId) return x;
+            const p = a.printing;
+            const printings = p ? [...(x.printings ?? []).filter((q) => q.id !== p.id), p] : x.printings;
+            const next = p
+              ? { ...x, owned: true, ownedPrinting: p.id || a.printingId, ownedUpdatedAt: ts, number: p.number || x.number, rarity: p.rarity || x.rarity, set: p.label || x.set, price: p.price ?? x.price, printings }
+              : { ...x, owned: true, ownedPrinting: a.printingId, ownedUpdatedAt: ts };
+            return withBasis(x, next, c, ts);
+          }),
         });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
@@ -170,6 +183,18 @@ export function reducer(state: State, a: Action): State {
       if (a.mark) priceMarks = [...(priceMarks ?? []).filter((m) => m.date !== a.mark!.date), a.mark].sort((x, y) => x.date.localeCompare(y.date)).slice(-MAX_PRICE_MARKS);
       return { ...state, data: { ...state.data, snapshots, priceMarks, updatedAt: now() } };
     }
+    case 'setBrowse': {
+      const browse = { ...(state.data.browse ?? {}), ...a.patch };
+      return { ...state, data: { ...state.data, browse, updatedAt: now() } };
+    }
+    case 'togglePin': {
+      const browse = { ...(state.data.browse ?? {}), pins: togglePinList(state.data.browse?.pins, a.id) };
+      return { ...state, data: { ...state.data, browse, updatedAt: now() } };
+    }
+    case 'touchRecent': {
+      const browse = { ...(state.data.browse ?? {}), recents: pushRecent(state.data.browse?.recents, a.id, now()) };
+      return { ...state, data: { ...state.data, browse, updatedAt: now() } };
+    }
     case 'setCards': {
       const collections = state.data.collections.map((c) => c.id !== a.collectionId ? c : { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined });
       return { ...state, data: { ...state.data, collections, updatedAt: now() } };
@@ -193,7 +218,11 @@ export function reducer(state: State, a: Action): State {
       const collections = state.data.collections.map((c) => {
         if (c.id !== a.collectionId) return c;
         const removed = (c.removed ?? []).filter((r) => r.key !== `${a.card.number}|${a.card.name}`.toLowerCase());
-        return { ...c, updatedAt: ts, removed, cards: [...c.cards, a.card] };
+        let card = a.card;
+        if (card.owned) {
+          card = { ...card, addedAt: card.addedAt ?? ts, ownedUpdatedAt: card.ownedUpdatedAt ?? ts, basis: card.basis ?? freshBasis(card, c) };
+        }
+        return { ...c, updatedAt: ts, removed, cards: [...c.cards, card] };
       });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }

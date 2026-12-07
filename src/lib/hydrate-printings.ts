@@ -2,7 +2,7 @@ import type { Card, CardPrinting, Collection } from './types';
 import { applyFamilyPrintings, familyForCollection } from './reprint-editions';
 import { printingsSignature, usesNamePrintings, ygoPrintingId } from './printings';
 import { getPriceIndex, getTcgcsvGroup, snapshotPrice, type PriceIndex, type TcgcsvPrinting } from './tcgcsv';
-import { getCardInfos, getCardsets, isTcgPrinting, type CardInfo } from './ygo';
+import { isTcgPrinting, type CardInfo } from './ygo';
 
 export function cardPrintingsFromYgo(info: CardInfo, tcgNames?: Set<string>): CardPrinting[] {
   const out: CardPrinting[] = [];
@@ -41,21 +41,15 @@ export function applyYgoPrintings(cards: Card[], infos: Map<string, CardInfo | n
   });
 }
 
-export function applySetGroupPrintings(cards: Card[], idx: PriceIndex, setName: string): Card[] {
+export function applySetGroupPrintings(cards: Card[], idx: PriceIndex | null, setName: string): Card[] {
   return cards.map((c) => {
     const existing = c.printings?.length
       ? c.printings
       : [{ id: ygoPrintingId(c.number, c.rarity) || 'set', label: c.set || setName, number: c.number, rarity: c.rarity, price: c.price }];
-    const printings = existing.map((p) => mergeTcgcsvPrinting(p, snapshotPrice(idx, p.number || c.number, p.rarity || c.rarity)));
-    return { ...c, printings };
+    const printings = existing.map((p) => mergeTcgcsvPrinting(p, idx ? snapshotPrice(idx, p.number || c.number, p.rarity || c.rarity) : undefined));
+    const hit = idx ? snapshotPrice(idx, c.number, c.rarity) : undefined;
+    return { ...c, price: hit?.price ?? c.price, printings };
   });
-}
-
-function enrichYgoPrintings(cards: Card[], idx: PriceIndex | null): Card[] {
-  return cards.map((c) => ({
-    ...c,
-    printings: c.printings?.map((p) => mergeTcgcsvPrinting(p, snapshotPrice(idx, p.number, p.rarity))),
-  }));
 }
 
 export async function hydrateCollectionPrintings(col: Collection): Promise<Card[] | null> {
@@ -67,10 +61,9 @@ export async function hydrateCollectionPrintings(col: Collection): Promise<Card[
     return printingsSignature(cards) === printingsSignature(col.cards) ? null : cards;
   }
   if (usesNamePrintings(col) && col.cards.length) {
-    const names = [...new Set(col.cards.map((c) => c.name))];
-    const [infos, sets] = await Promise.all([getCardInfos(names), getCardsets().catch(() => [] as Awaited<ReturnType<typeof getCardsets>>)]);
-    const tcgNames = new Set(sets.map((s) => s.name.toLowerCase()));
-    const cards = enrichYgoPrintings(applyYgoPrintings(col.cards, infos, tcgNames), await getPriceIndex());
+    // Use the tcgcsv snapshot on the listed number + rarity. A bulk YGOPRODeck walk after a
+    // real import was thousands of serial requests; the card page still loads printings on open.
+    const cards = applySetGroupPrintings(col.cards, await getPriceIndex(), col.name);
     return printingsSignature(cards) === printingsSignature(col.cards) ? null : cards;
   }
   if (col.kind === 'set' && col.cards.length) {

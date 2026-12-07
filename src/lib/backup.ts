@@ -1,4 +1,4 @@
-import { CONDITIONS, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type PriceMark, type SheetReported, type Trunk, type WishItem, type WorthSnapshot } from './types';
+import { CONDITIONS, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type PriceMark, type SheetReported, type Trunk, type WishItem, type WorthSnapshot, type BrowsePrefs, type BrowseSort, type BrowseView } from './types';
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const asStr = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : v == null ? fallback : String(v));
@@ -132,8 +132,10 @@ export function parseBackup(raw: unknown): AppData {
   const marks = parseMarks(raw.priceMarks); if (marks.length) data.priceMarks = marks;
   const wishlist = parseWishlist(raw.wishlist); if (wishlist.length) data.wishlist = wishlist;
   const boxChecks = parseBoxChecks(raw.boxChecks); if (boxChecks.length) data.boxChecks = boxChecks;
+  const browse = parseBrowse(raw.browse); if (browse) data.browse = browse;
   return data;
 }
+
 
 /* 1.0.3 optional sections. Bad rows are skipped (never fail the whole file), so old and new files both load. */
 function parseSnapshots(raw: unknown): WorthSnapshot[] {
@@ -183,4 +185,20 @@ function parseBoxChecks(raw: unknown): BoxCheck[] {
     if (r.deleted === true) box.deleted = true;
     return [box];
   });
+}
+
+const BROWSE_SORTS = new Set(['newest', 'oldest', 'az', 'most', 'least', 'value', 'opened']);
+const BROWSE_VIEWS = new Set(['grid', 'list']);
+function parseBrowse(raw: unknown): BrowsePrefs | undefined {
+  if (!isRec(raw)) return undefined;
+  const out: BrowsePrefs = {};
+  const sort = asStr(raw.sort);
+  if (BROWSE_SORTS.has(sort)) out.sort = sort as BrowseSort;
+  const view = asStr(raw.view);
+  if (BROWSE_VIEWS.has(view)) out.view = view as BrowseView;
+  if (Array.isArray(raw.pins)) out.pins = raw.pins.map((x) => asStr(x)).filter(Boolean);
+  if (Array.isArray(raw.recents)) {
+    out.recents = raw.recents.filter(isRec).map((r) => ({ id: asStr(r.id), at: asStr(r.at) })).filter((r) => r.id && r.at).slice(0, 5);
+  }
+  return out.sort || out.view || out.pins?.length || out.recents?.length ? out : undefined;
 }

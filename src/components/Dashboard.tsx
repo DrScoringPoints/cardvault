@@ -8,17 +8,25 @@ import { go } from '../lib/useHash';
 import { demoImport } from '../lib/demo';
 import { mergeImport } from '../lib/importer';
 import { CollectionTile, Ring, Stat } from './ui';
-import { inScope, isStarted, orderedCollectionGroups, readDashboardFilter, readScope, readSetSort, scopeCardCount, writeDashboardFilter, writeScope, writeSetSort, type Scope, type SetSort } from '../lib/dashboard-order';
-import type { Collection } from '../lib/types';
+import { BROWSE_SORTS, COL_GROUPS, DASH_SCROLL_KEY, ERAS, PROGRESS_FILTERS, collectionGroupId, filterBrowse, inScope, isStarted, pinThenSort, readDashboardFilter, readScope, readSetSort, scopeCardCount, writeDashboardFilter, writeScope, type ColGroupId, type EraId, type ProgressId, type Scope } from '../lib/dashboard-order';
+import type { BrowseSort, BrowseView, Collection } from '../lib/types';
 
 export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { onNew: () => void; onCheckSets: () => void; catalogBusy?: boolean; listsLeft?: number }) {
   const { state, dispatch } = useStore();
-  const { collections, trunks } = state.data;
+  const { collections } = state.data;
   const updating = usePricesUpdating();
   const [asOf, setAsOf] = useState<string | null>(null);
   useEffect(() => { void pricesAsOf().then(setAsOf); }, []);
   const [scope, setScope] = useState<Scope>(readScope);
-  const [setSort, setSetSort] = useState<SetSort>(readSetSort);
+  const browse = state.data.browse ?? {};
+  const sort: BrowseSort = browse.sort ?? 'newest';
+  const view: BrowseView = browse.view ?? 'grid';
+  const pins = browse.pins ?? [];
+  const recents = browse.recents ?? [];
+  const [group, setGroup] = useState<ColGroupId | ''>('');
+  const [era, setEra] = useState<EraId | ''>('');
+  const [progress, setProgress] = useState<ProgressId | ''>('');
+  const [showTop, setShowTop] = useState(false);
   const scoped = useMemo(() => inScope(collections, scope), [collections, scope]);
   const all = useMemo(() => {
     const s = computeStats(scoped.flatMap((c) => c.cards));
@@ -30,6 +38,22 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { 
   const worth = useMemo(() => collectionWorth(collections), [collections]);
   const [filter, setFilter] = useState(readDashboardFilter);
   useEffect(() => { writeDashboardFilter(filter); }, [filter]);
+  useEffect(() => {
+    if (browse.sort) return;
+    const old = readSetSort();
+    const map: Record<string, BrowseSort> = { value: 'value', pct: 'most', name: 'az', default: 'newest', cost: 'value' };
+    if (old && old !== 'default') dispatch({ type: 'setBrowse', patch: { sort: map[old] ?? 'newest' } });
+  }, [browse.sort, dispatch]);
+  useEffect(() => {
+    try {
+      const y = Number(sessionStorage.getItem(DASH_SCROLL_KEY) || 0);
+      if (y) requestAnimationFrame(() => window.scrollTo(0, y));
+    } catch { /* ignore */ }
+    const save = () => { try { sessionStorage.setItem(DASH_SCROLL_KEY, String(window.scrollY)); } catch { /* ignore */ } };
+    const onScroll = () => { save(); setShowTop(window.scrollY > 400); };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { save(); removeEventListener('scroll', onScroll); };
+  }, []);
 
   if (!state.loaded) return <div className="empty">Loading…</div>;
   if (!collections.length) {
@@ -52,16 +76,12 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { 
     );
   }
 
-  const statsById = new Map<string, ReturnType<typeof computeStats>>();
-  const st = (c: Collection) => { let v = statsById.get(c.id); if (!v) { v = computeStats(c.cards); statsById.set(c.id, v); } return v; };
-  const cmp: Record<SetSort, ((a: Collection, b: Collection) => number) | null> = {
-    default: null,
-    value: (a, b) => st(b).ownedValue - st(a).ownedValue,
-    cost: (a, b) => st(b).cost - st(a).cost,
-    pct: (a, b) => st(b).owned / (scopeCardCount(b) || 1) - st(a).owned / (scopeCardCount(a) || 1),
-    name: (a, b) => a.name.localeCompare(b.name),
-  };
-  const groups = orderedCollectionGroups(collections, trunks, filter).map((g) => (cmp[setSort] ? { ...g, cols: [...g.cols].sort(cmp[setSort]!) } : g));
+  const visible = pinThenSort(filterBrowse(collections, { group, era, progress, q: filter }), pins, sort, recents);
+  const recentCols = recents.map((r) => collections.find((c) => c.id === r.id)).filter((c): c is Collection => !!c);
+  const groupsPresent = COL_GROUPS.filter((g) => collections.some((c) => collectionGroupId(c) === g.id));
+  const openCol = (id: string) => { dispatch({ type: 'touchRecent', id }); go(`/c/${id}`); };
+  const setSort = (v: BrowseSort) => dispatch({ type: 'setBrowse', patch: { sort: v } });
+  const setView = (v: BrowseView) => dispatch({ type: 'setBrowse', patch: { view: v } });
 
   return (
     <>
@@ -76,21 +96,39 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { 
             </div>
             {(unloaded > 0 || listsLeft > 0) && <div className="muted small">Loading card lists for {Math.max(unloaded, listsLeft)} sets — cost to complete fills in as they load.</div>}
           </>} />
-          <Stat label="Collection worth" value={updating ? 'Updating prices…' : money(worth.value)} sub={<>{`${worth.owned.toLocaleString()} unique owned card${worth.owned === 1 ? '' : 's'}`}{worth.missing ? ` · ${worth.missing} with no price` : ''}{worth.firstFallback ? ` · ${worth.firstFallback} 1st Ed used Unlimited (no 1st price)` : ''}<div title={COLLECTION_WORTH_RULE}>{COLLECTION_WORTH_RULE}</div></>} />
-          <Stat label="Cost to complete" value={updating ? 'Updating prices…' : formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).text} sub={<>{formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).note ? <div className="muted small">{formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).note}</div> : null}{all.ownedFirstFallback ? <div className="muted small">{all.ownedFirstFallback === 1 ? '1 owned 1st Ed card has no 1st Edition price; Unlimited used' : `${all.ownedFirstFallback} owned 1st Ed cards have no 1st Edition price; Unlimited used`}</div> : null}<a href="#/needs">See what I need →</a>{asOf && <div className="muted small">{pricesAsOfText(asOf)}</div>}</>} />
+          <Stat label="Collection worth" value={money(worth.value)} sub={<>{updating && <div className="muted small">Updating prices… totals include cards already priced.</div>}{`${worth.owned.toLocaleString()} unique owned card${worth.owned === 1 ? '' : 's'}`}{worth.missing ? ` · ${worth.missing} with no price` : ''}{worth.firstFallback ? ` · ${worth.firstFallback} 1st Ed used Unlimited (no 1st price)` : ''}<div title={COLLECTION_WORTH_RULE}>{COLLECTION_WORTH_RULE}</div></>} />
+          <Stat label="Cost to complete" value={formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).text} sub={<>{updating && <div className="muted small">Updating prices…</div>}{formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).note ? <div className="muted small">{formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).note}</div> : null}{all.ownedFirstFallback ? <div className="muted small">{all.ownedFirstFallback === 1 ? '1 owned 1st Ed card has no 1st Edition price; Unlimited used' : `${all.ownedFirstFallback} owned 1st Ed cards have no 1st Edition price; Unlimited used`}</div> : null}<a href="#/needs">See what I need →</a>{asOf && <div className="muted small">{pricesAsOfText(asOf)}</div>}</>} />
         </div>
       </section>
       <div className="filters">
         <input className="input grow" type="search" placeholder="Filter collections…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter collections" />
-        <select className="input" value={setSort} onChange={(e) => { const v = e.target.value as SetSort; setSetSort(v); writeSetSort(v); }} aria-label="Sort collections">
-          <option value="default">Default order</option>
-          <option value="value">Value owned ↓</option>
-          <option value="cost">Cost to complete ↓</option>
-          <option value="pct">% complete ↓</option>
-          <option value="name">Name A–Z</option>
+        <select className="input" value={sort} onChange={(e) => setSort(e.target.value as BrowseSort)} aria-label="Sort collections">
+          {BROWSE_SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
+        <div className="seg" role="group" aria-label="Layout">
+          <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}>Grid</button>
+          <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>List</button>
+        </div>
         <button className="btn" onClick={onNew}>+ New collection</button>
         <button className="btn" onClick={onCheckSets} disabled={catalogBusy}>{catalogBusy ? 'Checking sets…' : 'Check for new sets'}</button>
+      </div>
+      <div className="chip-row" role="group" aria-label="Collection type">
+        <button className={`chip-filter ${!group ? 'on' : ''}`} onClick={() => setGroup('')}>All</button>
+        {groupsPresent.map((g) => (
+          <button key={g.id} className={`chip-filter ${group === g.id ? 'on' : ''}`} onClick={() => setGroup(g.id)}>{g.label}</button>
+        ))}
+      </div>
+      <div className="chip-row" role="group" aria-label="Progress">
+        <button className={`chip-filter ${!progress ? 'on' : ''}`} onClick={() => setProgress('')}>Any progress</button>
+        {PROGRESS_FILTERS.map((g) => (
+          <button key={g.id} className={`chip-filter ${progress === g.id ? 'on' : ''}`} onClick={() => setProgress(g.id)}>{g.label}</button>
+        ))}
+      </div>
+      <div className="chip-row" role="group" aria-label="Era">
+        <button className={`chip-filter ${!era ? 'on' : ''}`} onClick={() => setEra('')}>All eras</button>
+        {ERAS.map((g) => (
+          <button key={g.id} className={`chip-filter ${era === g.id ? 'on' : ''}`} onClick={() => setEra(g.id)}>{g.label}</button>
+        ))}
       </div>
       {state.notice && (
         <div className="notice ok" role="status">
@@ -98,15 +136,38 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { 
           <button className="btn ghost" onClick={() => dispatch({ type: 'notice', text: null })}>Dismiss</button>
         </div>
       )}
-      {groups.map((g) => (
-        <section key={g.title} className="group">
-          <h2>{g.title}</h2>
-          {g.note && <p className="muted small">{g.note}</p>}
-          <div className="grid">
-            {g.cols.map((c) => <CollectionTile key={c.id} col={c} onOpen={() => go(`/c/${c.id}`)} />)}
+      {recentCols.length > 0 && (
+        <section className="group">
+          <h2>Recently viewed</h2>
+          <div className="recent-strip">
+            {recentCols.map((c) => (
+              <button key={c.id} type="button" className="recent-chip" onClick={() => openCol(c.id)}>
+                <span className="mono">{c.setCode || '—'}</span>
+                <span className="tile-name">{c.name}</span>
+              </button>
+            ))}
           </div>
         </section>
-      ))}
+      )}
+      <section className="group">
+        <h2 className="muted">{visible.length} collection{visible.length === 1 ? '' : 's'}</h2>
+        <div className={view === 'list' ? 'grid list-grid' : 'grid'}>
+          {visible.map((c) => (
+            <CollectionTile
+              key={c.id}
+              col={c}
+              compact={view === 'list'}
+              pinned={pins.includes(c.id)}
+              onTogglePin={() => dispatch({ type: 'togglePin', id: c.id })}
+              onOpen={() => openCol(c.id)}
+            />
+          ))}
+        </div>
+        {!visible.length && <p className="empty">No collections match these filters.</p>}
+      </section>
+      {showTop && (
+        <button type="button" className="back-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>
+      )}
     </>
   );
 }

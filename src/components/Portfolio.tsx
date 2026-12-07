@@ -1,46 +1,134 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent as PE } from 'react';
 import { useStore } from '../lib/useStore';
 import { BASIS_RULE, CONDITION_RULE, COLLECTION_WORTH_RULE, collectionWorth, money } from '../lib/stats';
-import { additionDays, currentGain, gainChange, localDay, movers, recentlyAdded, topCards, tradeList, wantListText } from '../lib/portfolio';
+import { additionDays, CHART_RANGES, chartChange, chartSeries, currentGain, formatChartDate, gainChange, todayChange, localDay, movers, recentlyAdded, topCards, tradeList, wantListText, type ChartPoint, type ChartRangeId } from '../lib/portfolio';
 import { numberFor, rarityFor } from '../lib/printings';
 import { go } from '../lib/useHash';
 import type { WorthSnapshot } from '../lib/types';
 import { ShareButton } from './ShareBox';
 import { Stat } from './ui';
 
-function Chart({ snaps, mode }: { snaps: WorthSnapshot[]; mode: 'value' | 'gain' }) {
-  const rows = mode === 'gain' ? snaps.filter((s) => s.gain != null) : snaps;
-  if (rows.length < 2) return <p className="muted small">The chart starts once there are two days of history. A snapshot is saved each day you open the app.</p>;
-  const W = 640, H = 180, P = 10;
-  const val = (s: WorthSnapshot) => (mode === 'gain' ? s.gain! : s.worth);
-  const vals = rows.map(val);
-  const min = Math.min(...vals, mode === 'gain' ? 0 : Infinity), max = Math.max(...vals, mode === 'gain' ? 0 : -Infinity);
-  const span = max - min || 1;
-  const x = (i: number) => P + (i / (rows.length - 1)) * (W - 2 * P);
-  const y = (v: number) => H - P - ((v - min) / span) * (H - 2 * P);
-  const adds = additionDays(rows);
+function Delta({ c, className = '' }: { c: { diff: number; pct: number | null } | null; className?: string }) {
+  if (!c) return <span className="muted">—</span>;
+  const up = c.diff >= 0;
   return (
-    <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={mode === 'gain' ? 'Gain/loss over time' : 'Collection value over time'} preserveAspectRatio="none">
-        {mode === 'gain' && <line x1={P} x2={W - P} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,.25)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
-        <polyline points={rows.map((s, i) => `${x(i)},${y(val(s))}`).join(' ')} fill="none" stroke={mode === 'gain' ? '#34d399' : 'url(#cvg)'} strokeWidth="3" vectorEffect="non-scaling-stroke" />
-        {rows.map((s, i) => adds.has(s.date) ? <circle key={s.date} cx={x(i)} cy={y(val(s))} r="4" fill="#fbbf24"><title>{s.date}: cards added</title></circle> : null)}
-        <defs><linearGradient id="cvg" x1="0" x2="1"><stop offset="0" stopColor="#7c5cff" /><stop offset="1" stopColor="#22d3ee" /></linearGradient></defs>
-      </svg>
-      <figcaption className="muted small">{rows[0].date}: {money(val(rows[0]))} → {rows[rows.length - 1].date}: {money(val(rows[rows.length - 1]))} · <span style={{ color: '#fbbf24' }}>●</span> cards added that day{mode === 'value' ? ' (value jumps there are additions, not gains)' : ''}</figcaption>
-    </figure>
+    <span className={`${up ? 'ok' : 'down'} ${className}`}>
+      {up ? '+' : ''}{money(c.diff)}{c.pct != null ? ` (${up ? '+' : ''}${c.pct.toFixed(2)}%)` : ''}
+    </span>
   );
 }
 
-const Delta = ({ c }: { c: { diff: number; pct: number | null } | null }) => c
-  ? <span className={c.diff >= 0 ? 'ok' : 'warn'}>{c.diff >= 0 ? '+' : ''}{money(c.diff)}{c.pct != null ? ` (${c.diff >= 0 ? '+' : ''}${c.pct.toFixed(1)}%)` : ''}</span>
-  : <span className="muted">not enough history</span>;
+function HistoryChart({
+  series, mode, adds, scrub, onScrub,
+}: {
+  series: ChartPoint[]; mode: 'value' | 'gain'; adds: Set<string>;
+  scrub: number | null; onScrub: (i: number | null) => void;
+}) {
+  const W = 640, H = 200, P = 16;
+  const short = series.length < 2;
+  const start = series[0]?.value ?? 0;
+  const end = series[series.length - 1]?.value ?? start;
+  const up = end >= start;
+  const color = up ? '#34d399' : '#fb7185';
+  const vals = short ? [start, start] : series.map((p) => p.value);
+  const min = Math.min(...vals, start);
+  const max = Math.max(...vals, start);
+  const span = max - min || 1;
+  const xAt = (i: number, n: number) => {
+    if (short) return P + (0.68 + i * 0.22) * (W - 2 * P);
+    return P + (n <= 1 ? 0.5 : i / (n - 1)) * (W - 2 * P);
+  };
+  const y = (v: number) => H - P - ((v - min) / span) * (H - 2 * P);
+  const n = short ? 2 : series.length;
+  const pts = (short ? [start, start] : vals).map((v, i) => `${xAt(i, n)},${y(v)}`).join(' ');
+  const active = scrub != null ? scrub : series.length - 1;
+  const box = useRef<SVGSVGElement>(null);
+  const pick = (e: PE<SVGSVGElement>) => {
+    const el = box.current;
+    if (!el || short) return;
+    const r = el.getBoundingClientRect();
+    const t = r.width ? (e.clientX - r.left) / r.width : 0;
+    const x = t * W;
+    let best = 0, dist = Infinity;
+    for (let i = 0; i < series.length; i++) {
+      const d = Math.abs(xAt(i, series.length) - x);
+      if (d < dist) { dist = d; best = i; }
+    }
+    onScrub(best);
+  };
+  return (
+    <figure className="chart rh-chart">
+      <svg
+        ref={box}
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={mode === 'gain' ? 'Gain/loss over time' : 'Collection value over time'}
+        preserveAspectRatio="none"
+        className="rh-svg"
+        onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); pick(e); }}
+        onPointerMove={(e) => { if (e.buttons || e.pressure) pick(e); }}
+        onPointerUp={() => onScrub(null)}
+        onPointerCancel={() => onScrub(null)}
+      >
+        <line x1={P} x2={W - P} y1={y(start)} y2={y(start)} stroke="rgba(255,255,255,.35)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+        <polyline points={pts} fill="none" stroke={color} strokeWidth="3" vectorEffect="non-scaling-stroke" />
+        {!short && series.map((s, i) => adds.has(s.date) ? <circle key={s.date} cx={xAt(i, series.length)} cy={y(s.value)} r="4" fill="#fbbf24"><title>{s.date}: cards added</title></circle> : null)}
+        {!short && active >= 0 && series[active] && (
+          <circle cx={xAt(active, series.length)} cy={y(series[active].value)} r="6" fill={color} stroke="#0b0e1a" strokeWidth="2" />
+        )}
+      </svg>
+      {short
+        ? <figcaption className="muted small">History builds daily. A snapshot is saved each day you open the app or sync — no past days are filled in.</figcaption>
+        : <figcaption className="muted small">{formatChartDate(series[0].date)} {money(series[0].value)} → {formatChartDate(series[series.length - 1].date)} {money(series[series.length - 1].value)} · <span style={{ color: '#fbbf24' }}>●</span> cards added that day{mode === 'value' ? ' (value jumps there are additions, not gains)' : ''}</figcaption>}
+    </figure>
+  );
+}
 
 const monthYear = (day?: string) => {
   if (!day) return 'today';
   const [y, m] = day.split('-').map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 };
+
+
+function RhHero({ snaps, mode, setMode, live }: {
+  snaps: WorthSnapshot[]; mode: 'value' | 'gain'; setMode: (m: 'value' | 'gain') => void;
+  live: { date: string; value: number; gain: number };
+}) {
+  const [range, setRange] = useState<ChartRangeId>('All');
+  const [scrub, setScrub] = useState<number | null>(null);
+  const days = CHART_RANGES.find((r) => r.id === range)!.days;
+  const series = useMemo(() => chartSeries(snaps, mode, days, live), [snaps, mode, days, live]);
+  const adds = useMemo(() => additionDays(snaps), [snaps]);
+  const day = todayChange(snaps, live, mode);
+  const over = chartChange(series);
+  const point = scrub != null && series[scrub] ? series[scrub] : null;
+  const shown = point ? point.value : (mode === 'gain' ? live.gain : live.value);
+  const change = point && series[0] ? { diff: point.value - series[0].value, pct: series[0].value !== 0 ? ((point.value - series[0].value) / Math.abs(series[0].value)) * 100 : null } : day;
+  const up = (change?.diff ?? 0) >= 0;
+  return (
+    <div className="rh-hero">
+      <div className={`rh-total ${up ? 'up' : 'down'}`}>
+        <div className="rh-value">{money(shown)}</div>
+        <div className="rh-change">
+          <Delta c={change} />
+          <span className="muted small">{point ? formatChartDate(point.date) : (day.since ? 'today' : 'no earlier day yet')}</span>
+        </div>
+      </div>
+      <HistoryChart series={series} mode={mode} adds={adds} scrub={scrub} onScrub={setScrub} />
+      <div className="rh-ranges" role="group" aria-label="Chart range">
+        {CHART_RANGES.map((r) => (
+          <button key={r.id} className={range === r.id ? 'on' : ''} onClick={() => { setRange(r.id); setScrub(null); }}>{r.id}</button>
+        ))}
+      </div>
+      <div className="seg" role="group" aria-label="Chart">
+        <button className={mode === 'value' ? 'on' : ''} onClick={() => { setMode('value'); setScrub(null); }}>Total value</button>
+        <button className={mode === 'gain' ? 'on' : ''} onClick={() => { setMode('gain'); setScrub(null); }}>Gain/loss</button>
+      </div>
+      {over && series.length >= 2 && <p className="muted small">{range} {over.diff >= 0 ? 'up' : 'down'} {money(Math.abs(over.diff))} from {formatChartDate(over.start.date)}.</p>}
+    </div>
+  );
+}
 
 export function Portfolio() {
   const { state } = useStore();
@@ -59,6 +147,9 @@ export function Portfolio() {
   return (
     <>
       <h1 className="title">Portfolio</h1>
+      <section className="panel rh-panel">
+        <RhHero snaps={snaps} mode={mode} setMode={setMode} live={{ date: localDay(), value: worth.value, gain: g.gain }} />
+      </section>
       <section className="summary">
         <div className="stats">
           <Stat label="Collection worth" value={money(worth.value)} sub={`${worth.owned.toLocaleString()} unique cards · ${worth.copies.toLocaleString()} copies`} />
@@ -68,14 +159,6 @@ export function Portfolio() {
         </div>
       </section>
       <p className="muted small">{BASIS_RULE} {COLLECTION_WORTH_RULE} {CONDITION_RULE}</p>
-      <section className="panel">
-        <h2>History</h2>
-        <div className="seg" role="group" aria-label="Chart">
-          <button className={mode === 'value' ? 'on' : ''} onClick={() => setMode('value')}>Total value</button>
-          <button className={mode === 'gain' ? 'on' : ''} onClick={() => setMode('gain')}>Gain/loss</button>
-        </div>
-        <Chart snaps={snaps} mode={mode} />
-      </section>
 
       <section className="panel">
         <h2>Top 10 most valuable</h2>

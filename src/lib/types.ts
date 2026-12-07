@@ -78,7 +78,7 @@ export interface Collection {
   cardsLoaded?: boolean; // false: catalog placeholder, card list not fetched yet
   isNew?: boolean;
   updatedAt?: string;
-  removed?: { key: string; at: string }[]; // removed custom cards, for sync
+  removed?: { key: string; at: string }[]; // cards removed from this binder/custom list, for sync
   cards: Card[];
 }
 
@@ -105,6 +105,17 @@ export interface AppData {
   wishlist?: WishItem[];
   /** 1.0.3: "Box Check" fun page history (pull value vs price paid). Not part of worth or cost basis. */
   boxChecks?: BoxCheck[];
+  /** 1.0.4: Collections page sort, view, pins and recents (synced). */
+  browse?: BrowsePrefs;
+}
+
+export type BrowseSort = 'newest' | 'oldest' | 'az' | 'most' | 'least' | 'value' | 'opened';
+export type BrowseView = 'grid' | 'list';
+export interface BrowsePrefs {
+  sort?: BrowseSort;
+  view?: BrowseView;
+  pins?: string[];
+  recents?: { id: string; at: string }[];
 }
 
 export interface BoxPull { name: string; number: string; rarity: string; price: number | null }

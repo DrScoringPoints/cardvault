@@ -1,4 +1,5 @@
 import { parseBackup } from './backup';
+import { mergeBrowse } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { repairCollectionData } from './mojibake';
 import { OWNED_FIELDS, pickOwned, type AppData, type BoxCheck, type Card, type Collection, type PriceMark, type Trunk, type WishItem, type WorthSnapshot } from './types';
@@ -127,6 +128,7 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
     ...optional('priceMarks', mergeMarks(local.priceMarks, remote.priceMarks)),
     ...optional('wishlist', mergeById(local.wishlist, remote.wishlist)),
     ...optional('boxChecks', mergeById(local.boxChecks, remote.boxChecks)),
+    ...(mergeBrowse(local.browse, remote.browse, (local.updatedAt || '') >= (remote.updatedAt || '')) ? { browse: mergeBrowse(local.browse, remote.browse, (local.updatedAt || '') >= (remote.updatedAt || '')) } : {}),
   };
 }
 
@@ -211,7 +213,7 @@ export function syncFingerprint(data: AppData): string {
       slot: x.slot ?? null,
     })).sort((a, b) => `${a.number}|${a.name}`.localeCompare(`${b.number}|${b.name}`)),
   })).sort((a, b) => a.id.localeCompare(b.id));
-  return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [], gainsSince: d.gainsSince ?? null, snapshots: d.snapshots ?? [], priceMarks: d.priceMarks ?? [], wishlist: d.wishlist ?? [], boxChecks: d.boxChecks ?? [] });
+  return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [], gainsSince: d.gainsSince ?? null, snapshots: d.snapshots ?? [], priceMarks: d.priceMarks ?? [], wishlist: d.wishlist ?? [], boxChecks: d.boxChecks ?? [], browse: d.browse ?? null });
 }
 
 export function sameSyncContent(a: AppData, b: AppData): boolean {

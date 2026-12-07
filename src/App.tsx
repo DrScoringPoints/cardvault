@@ -120,25 +120,25 @@ export function App() {
     return () => { dead = true; };
   }, [state.loaded, dataRef, dispatch]);
 
-  // Once prices settle: give pre-1.0.3 owned cards a basis (today's market), then save today's worth snapshot.
+  // Save today's worth snapshot on launch and after a sync or edit (once per local day; same-day updates if the figure changes).
   const snapTimer = useRef<number>(0);
   const [priceTick, setPriceTick] = useState(0);
   useEffect(() => {
-    if (!state.loaded || !state.data.collections.length || listsLeft > 0) return;
-    window.clearTimeout(snapTimer.current);
-    snapTimer.current = window.setTimeout(() => {
+    if (!state.loaded || !state.data.collections.length) return;
+    const capture = () => {
       const d = dataRef.current;
-      // Basis and snapshots use market prices, so wait for the price snapshot to land on every set.
-      if (pricesBusyNow()) { setPriceTick((n) => n + 1); return; }
       if (d.collections.some((c) => c.cards.some((x) => x.owned && (x.basis == null || !x.addedAt))) || !d.gainsSince) dispatch({ type: 'seedBasis', day: localDay() });
-      window.setTimeout(() => {
-        const cur = dataRef.current;
-        const next = buildSnapshot(cur.collections, cur.snapshots, cur.priceMarks);
-        if (next) dispatch({ type: 'snapshot', ...next });
-      }, 800);
-    }, 15000);
+      const cur = dataRef.current;
+      const next = buildSnapshot(cur.collections, cur.snapshots, cur.priceMarks);
+      if (next) dispatch({ type: 'snapshot', ...next });
+    };
+    capture();
+    if (listsLeft > 0 || pricesBusyNow()) {
+      window.clearTimeout(snapTimer.current);
+      snapTimer.current = window.setTimeout(() => setPriceTick((n) => n + 1), 2000);
+    }
     return () => window.clearTimeout(snapTimer.current);
-  }, [state.loaded, state.data.collections, listsLeft, priceTick, dataRef, dispatch]);
+  }, [state.loaded, state.data.updatedAt, listsLeft, priceTick, dataRef, dispatch]);
 
   // Sticky group bars sit right under the sticky app header, whatever height it wraps to.
   const topRef = useRef<HTMLElement>(null);
@@ -177,7 +177,7 @@ export function App() {
           <a href="#/search" className={kind === 'search' || kind === 'card' ? 'on' : ''}>Search</a>
           <a href="#/data" className={kind === 'data' ? 'on' : ''}>Import</a>
         </nav>
-        <button className="btn" onClick={() => setNewOpen(true)} aria-label="New collection">+</button>
+        <button className="btn top-new" onClick={() => setNewOpen(true)} aria-label="New collection">+</button>
         <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
       </header>
       <BackupBanner />

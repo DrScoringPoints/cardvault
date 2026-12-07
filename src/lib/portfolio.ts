@@ -133,3 +133,71 @@ export function wantListText(title: string, lines: WantLine[]): string {
 export function needLines(items: { card: Collection['cards'][number]; col: Collection }[]): WantLine[] {
   return items.map(({ card, col }) => ({ name: card.name, number: numberFor(card, col) || undefined, rarity: rarityFor(card, col) || undefined }));
 }
+
+export const CHART_RANGES = [
+  { id: '1W' as const, days: 7 },
+  { id: '1M' as const, days: 30 },
+  { id: '3M' as const, days: 90 },
+  { id: '1Y' as const, days: 365 },
+  { id: 'All' as const, days: null },
+];
+export type ChartRangeId = (typeof CHART_RANGES)[number]['id'];
+
+export interface ChartPoint { date: string; value: number }
+
+/**
+ * Real snapshot points in a range, plus today's live value. Never invents earlier days.
+ * The latest point on or before the range start is kept as the baseline when we have one.
+ */
+export function chartSeries(
+  snaps: WorthSnapshot[],
+  mode: 'value' | 'gain',
+  rangeDays: number | null,
+  live: { date: string; value: number; gain: number },
+): ChartPoint[] {
+  const pick = (s: WorthSnapshot) => (mode === 'gain' ? s.gain : s.worth);
+  const rows: ChartPoint[] = [];
+  for (const s of snaps) {
+    const v = pick(s);
+    if (v == null) continue;
+    if (s.date === live.date) continue;
+    rows.push({ date: s.date, value: v });
+  }
+  rows.push({ date: live.date, value: mode === 'gain' ? live.gain : live.value });
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  if (rangeDays == null) return rows;
+  const cutoff = dayMinus(live.date, rangeDays);
+  const start = [...rows].reverse().find((p) => p.date <= cutoff);
+  const rest = rows.filter((p) => p.date > cutoff);
+  if (start) return [start, ...rest.filter((p) => p.date !== start.date)];
+  return rest.length ? rest : rows.slice(-1);
+}
+
+export function chartChange(series: ChartPoint[]): { diff: number; pct: number | null; start: ChartPoint; end: ChartPoint } | null {
+  if (!series.length) return null;
+  const start = series[0], end = series[series.length - 1];
+  const diff = end.value - start.value;
+  const pct = start.value !== 0 ? (diff / Math.abs(start.value)) * 100 : null;
+  return { diff, pct, start, end };
+}
+
+/** Today's live value vs the latest snapshot from an earlier day. No prior day → no change (not a made-up past). */
+export function todayChange(
+  snaps: WorthSnapshot[],
+  live: { date: string; value: number; gain: number },
+  mode: 'value' | 'gain',
+): { diff: number; pct: number | null; since: string | null } {
+  const prev = [...snaps].reverse().find((s) => s.date < live.date);
+  if (!prev) return { diff: 0, pct: null, since: null };
+  const base = mode === 'gain' ? prev.gain : prev.worth;
+  if (base == null) return { diff: 0, pct: null, since: null };
+  const cur = mode === 'gain' ? live.gain : live.value;
+  const diff = cur - base;
+  return { diff, pct: base !== 0 ? (diff / Math.abs(base)) * 100 : null, since: prev.date };
+}
+
+export function formatChartDate(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return day;
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}

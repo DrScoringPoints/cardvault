@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** How many price hydrations are running. Totals hold ("Updating prices…") while this is above 0. */
+/** How many price hydrations are running. The dashboard shows current totals plus "Updating prices…". */
 let busy = 0;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
