@@ -8,6 +8,7 @@ import { familyForCollection } from '../lib/reprint-editions';
 import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
 import { BinderPicker } from './BinderPicker';
 import { BinderView } from './BinderView';
+import { assignStableSlots, moveBinderSlot } from '../lib/binder-slots';
 import { PrintingPicker } from './PrintingPicker';
 import { CardTable, Empty, Progress, Rarity, Ring, Stat } from './ui';
 import { FilterBar } from './Filters';
@@ -38,6 +39,11 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
   const addBox = useStayInAddBox();
   const items = useMemo(() => (col ? itemsOf([col]) : []), [col]);
   const shown = useFiltered(items, f);
+  useEffect(() => {
+    if (!col || !binder) return;
+    const next = assignStableSlots(col.cards, col.pages, new Date().toISOString());
+    if (next !== col.cards) dispatch({ type: 'setCards', collectionId: col.id, cards: next });
+  }, [binder, col, dispatch]);
   const setCodeHits = adding.trim().length >= 3 ? matchSets(adding, state.data.collections) : [];
   // High end only on real set tiles; A-Z / binders show the low end (the priciest of everything is not useful there).
   const tileCost = (cc: CompletionCost) => (col && usesNamePrintings(col) ? lowOnly(cc) : cc);
@@ -368,7 +374,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
         <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
       </div>
-      {binder ? <BinderView key={col.id} items={shown} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} /> : <CardTable
+      {binder ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}

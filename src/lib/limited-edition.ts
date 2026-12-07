@@ -43,12 +43,29 @@ export type EditionHints = {
   priceLe?: number | null;
 };
 
+function isTinProductCode(code?: string): boolean {
+  return /^(CT\d+|TN\d+|ZTIN)$/i.test(setCodePrefix(code));
+}
+
+function isTinNamed(setName?: string): boolean {
+  const n = (setName ?? '').trim();
+  if (!n || /mega\s*packs?/i.test(n)) return false;
+  return /\bcollect(?:ors?|ible)\s+tins?\b/i.test(n) || /\btins?\b/i.test(n);
+}
+
 /** True when this printing is Limited Edition (no 1st Edition prompt). */
 export function isLimitedEditionPrinting(p: EditionHints): boolean {
-  if (p.price1st != null && p.price1st > 0) return false;
-  if (p.priceLe != null && p.priceLe > 0) return true;
   const code = p.setCode || setCodePrefix(p.number);
-  return isLimitedEditionProduct(p.setName, code);
+  if (/^MP\d+$/i.test(setCodePrefix(code)) || /mega\s*packs?/i.test(p.setName ?? '')) {
+    return p.priceLe != null && p.priceLe > 0;
+  }
+  // CT/TN/ZTIN tins are Limited even when tcgcsv lists a 1st price (ZTIN).
+  if (isTinProductCode(code)) return true;
+  if (p.priceLe != null && p.priceLe > 0) return true;
+  // Tin-named products with a 1st price (Premium Collection Tin / PRC1) are still Limited.
+  if (isTinNamed(p.setName) && p.price1st != null && p.price1st > 0) return true;
+  // Do not infer Limited from the word "tin" alone when only an Unlimited price exists (BPT 2003).
+  return false;
 }
 
 /** Edition to store when the user adds or marks this printing. */

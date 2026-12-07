@@ -18,6 +18,7 @@ function parseCard(raw: unknown, where: string): Card {
   const card: Card = { id, name, number: asStr(raw.number), rarity: asStr(raw.rarity), price: price ?? null, owned: raw.owned };
   const page = asNum(raw.page); if (page != null) card.page = page;
   const slot = asNum(raw.slot); if (slot != null) card.slot = slot;
+  const slotUpdatedAt = asStr(raw.slotUpdatedAt); if (slotUpdatedAt) card.slotUpdatedAt = slotUpdatedAt;
   const set = asStr(raw.set); if (set) card.set = set;
   const group = asStr(raw.group); if (group) card.group = group;
   const note = asStr(raw.note); if (note) card.note = note;
@@ -64,7 +65,7 @@ function parseCard(raw: unknown, where: string): Card {
   return card;
 }
 
-const KNOWN_CARD_KEYS = new Set(['id', 'name', 'number', 'rarity', 'price', 'owned', 'page', 'slot', 'set', 'group', 'note', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'printings']);
+const KNOWN_CARD_KEYS = new Set(['id', 'name', 'number', 'rarity', 'price', 'owned', 'page', 'slot', 'slotUpdatedAt', 'set', 'group', 'note', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'printings']);
 
 function parseReported(raw: unknown): SheetReported | undefined {
   if (!isRec(raw)) return undefined;

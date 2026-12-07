@@ -225,18 +225,32 @@ export function mergeImport(existing: AppData, incoming: ImportResult, keepLocal
   const byId = new Map(existing.collections.map((c) => [c.id, c]));
   for (const col of incoming.collections) {
     const old = byId.get(col.id);
-    const pool = new Map<string, { owned: boolean; ownedUpdatedAt?: string }[]>();
-    if (old && keepLocalOwned) {
-      for (const c of old.cards) { const k = keyOf(c); (pool.get(k) ?? pool.set(k, []).get(k)!).push({ owned: c.owned, ownedUpdatedAt: c.ownedUpdatedAt }); }
+    type Kept = { owned: boolean; ownedUpdatedAt?: string; page?: number; slot?: number; slotUpdatedAt?: string };
+    const pool = new Map<string, Kept[]>();
+    const slots = new Map<string, Kept[]>();
+    if (old) {
+      for (const c of old.cards) {
+        const k = keyOf(c);
+        if (keepLocalOwned) (pool.get(k) ?? pool.set(k, []).get(k)!).push({ owned: c.owned, ownedUpdatedAt: c.ownedUpdatedAt });
+        if (c.slotUpdatedAt) (slots.get(k) ?? slots.set(k, []).get(k)!).push({ owned: c.owned, page: c.page, slot: c.slot, slotUpdatedAt: c.slotUpdatedAt });
+      }
     }
     for (const c of col.cards) {
-      const q = pool.get(keyOf(c));
+      const k = keyOf(c);
+      const q = pool.get(k);
       if (q?.length) {
         const prev = q.shift()!;
         c.owned = prev.owned;
         c.ownedUpdatedAt = prev.ownedUpdatedAt ?? ts;
       } else {
         c.ownedUpdatedAt = c.ownedUpdatedAt ?? ts;
+      }
+      const moved = slots.get(k);
+      if (moved?.length) {
+        const prev = moved.shift()!;
+        if (prev.page != null) c.page = prev.page;
+        if (prev.slot != null) c.slot = prev.slot;
+        c.slotUpdatedAt = prev.slotUpdatedAt;
       }
     }
     byId.set(col.id, col);

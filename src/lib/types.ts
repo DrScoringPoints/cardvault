@@ -28,6 +28,8 @@ export interface Card {
   printings?: CardPrinting[];
   page?: number;
   slot?: number;
+  /** When page/slot last changed in the app. Last write wins on sync and reimport. */
+  slotUpdatedAt?: string;
   set?: string; // printing / pack the card is tracked under
   group?: string; // section header the row sat under in the sheet
   note?: string; // "Other printings" / "Debut printing" / "Notes" column

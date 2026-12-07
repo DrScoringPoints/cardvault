@@ -1,4 +1,5 @@
 import { parseBackup } from './backup';
+import { normalizeBinderSlots } from './binder-slots';
 import { pruneEmptyTrunks } from './binders';
 import { mergeBrowse } from './dashboard-order';
 import { stripPrintings } from './printings';
@@ -15,6 +16,13 @@ const later = (a?: string, b?: string) => (a && b ? (a >= b ? a : b) : a || b);
 
 function colTime(c: Collection): string { return c.updatedAt || ''; }
 function tickTime(c: Card): string { return c.ownedUpdatedAt || ''; }
+
+function pickSlot(a: Card, b: Card): Pick<Card, 'page' | 'slot' | 'slotUpdatedAt'> {
+  const ta = a.slotUpdatedAt || '';
+  const tb = b.slotUpdatedAt || '';
+  const win = ta && tb ? (tb > ta ? b : a) : tb ? b : ta ? a : (b.page != null ? b : a);
+  return { page: win.page, slot: win.slot, slotUpdatedAt: win.slotUpdatedAt };
+}
 
 export function mergeCards(a: Card[], b: Card[], removed: { key: string; at: string }[] = []): Card[] {
   const rem = new Map(removed.map((r) => [r.key, r.at]));
@@ -39,7 +47,7 @@ export function mergeCards(a: Card[], b: Card[], removed: { key: string; at: str
     const lose = win === prev ? c : prev;
     owned.addedAt = owned.addedAt ?? lose.addedAt;
     owned.basis = owned.basis ?? lose.basis;
-    map.set(k, { ...prev, ...c, id: prev.id, ...owned, owned: !!owned.owned });
+    map.set(k, { ...prev, ...c, id: prev.id, ...owned, ...pickSlot(prev, c), owned: !!owned.owned });
   }
   return [...map.values()].filter((c) => {
     const at = rem.get(cardKey(c));
@@ -66,7 +74,7 @@ export function mergeCollections(local: Collection, remote: Collection): Collect
     ...older,
     ...newer,
     id: local.id,
-    cards: mergeCards(local.cards, remote.cards, removed),
+    cards: normalizeBinderSlots(mergeCards(local.cards, remote.cards, removed), newer.pages || older.pages),
     removed,
     officialCount: newer.officialCount ?? older.officialCount,
     tcgDate: newer.tcgDate ?? older.tcgDate,
@@ -214,6 +222,7 @@ export function syncFingerprint(data: AppData): string {
       note: x.note ?? null,
       page: x.page ?? null,
       slot: x.slot ?? null,
+      slotUpdatedAt: x.slotUpdatedAt ?? null,
     })).sort((a, b) => `${a.number}|${a.name}`.localeCompare(`${b.number}|${b.name}`)),
   })).sort((a, b) => a.id.localeCompare(b.id));
   return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [], gainsSince: d.gainsSince ?? null, snapshots: d.snapshots ?? [], priceMarks: d.priceMarks ?? [], wishlist: d.wishlist ?? [], boxChecks: d.boxChecks ?? [], browse: d.browse ?? null });

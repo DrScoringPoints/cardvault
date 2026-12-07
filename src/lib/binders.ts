@@ -50,29 +50,18 @@ export function setIsStarted(c: Collection): boolean {
   return c.cards.some((x) => x.owned);
 }
 
-/** Sets listed for a binder: trunks.sets order, else starting page, else name. */
-export function orderSetsInBinder(cols: Collection[], trunk?: Trunk): Collection[] {
-  const byName = new Map(cols.map((c) => [c.name.toLowerCase(), c]));
-  const out: Collection[] = [];
-  const seen = new Set<string>();
-  if (trunk?.sets.length) {
-    for (const s of trunk.sets) {
-      const c = byName.get(s.name.toLowerCase());
-      if (c && !seen.has(c.id)) {
-        out.push(c);
-        seen.add(c.id);
-      }
-    }
-  }
-  const rest = cols.filter((c) => !seen.has(c.id)).sort((a, b) => {
-    const pa = pageStart(a.pages);
-    const pb = pageStart(b.pages);
-    if (pa != null && pb != null && pa !== pb) return pa - pb;
-    if (pa != null && pb == null) return -1;
-    if (pb != null && pa == null) return 1;
-    return a.name.localeCompare(b.name);
-  });
-  return [...out, ...rest];
+function byStartingPage(a: Collection, b: Collection): number {
+  const pa = pageStart(a.pages);
+  const pb = pageStart(b.pages);
+  if (pa != null && pb != null && pa !== pb) return pa - pb;
+  if (pa != null && pb == null) return -1;
+  if (pb != null && pa == null) return 1;
+  return a.name.localeCompare(b.name);
+}
+
+/** Sets listed for a binder, by starting page, then name. */
+export function orderSetsInBinder(cols: Collection[], _trunk?: Trunk): Collection[] {
+  return [...cols].sort(byStartingPage);
 }
 
 /** Unstarted official catalog sets stay hidden in "No binder" until Show all. */

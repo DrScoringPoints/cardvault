@@ -58,6 +58,31 @@ function withBasis(prev: Card, next: Card, col: Collection, ts: string): Card {
   return { ...next, basis: freshBasis(next, col) ?? prev.basis };
 }
 
+
+/** Persistable card fields, ignoring rebuildable printings. Used so hydrate/no-op setCards do not bump updatedAt. */
+export function cardsPersistEqual(a: Card[], b: Card[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i], y = b[i];
+    if (x.id !== y.id) return false;
+    const keys = new Set([...Object.keys(x), ...Object.keys(y)].filter((k) => k !== 'printings'));
+    for (const k of keys) {
+      if ((x as unknown as Record<string, unknown>)[k] !== (y as unknown as Record<string, unknown>)[k]) return false;
+    }
+  }
+  return true;
+}
+
+function cardsWithPrintingsEqual(a: Card[], b: Card[]): boolean {
+  if (a === b) return true;
+  if (!cardsPersistEqual(a, b)) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (JSON.stringify(a[i].printings ?? null) !== JSON.stringify(b[i].printings ?? null)) return false;
+  }
+  return true;
+}
+
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'load': {
@@ -208,8 +233,15 @@ export function reducer(state: State, a: Action): State {
       return { ...state, data: { ...state.data, browse, updatedAt: now() } };
     }
     case 'setCards': {
-      const collections = state.data.collections.map((c) => c.id !== a.collectionId ? c : { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined });
-      return { ...state, data: { ...state.data, collections, updatedAt: now() } };
+      const cur = state.data.collections.find((c) => c.id === a.collectionId);
+      if (!cur) return state;
+      const persistEqual = cardsPersistEqual(cur.cards, a.cards);
+      if (persistEqual && cur.cardsLoaded && !cur.isNew && cardsWithPrintingsEqual(cur.cards, a.cards)) return state;
+      const collections = state.data.collections.map((c) => {
+        if (c.id !== a.collectionId) return c;
+        return { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined, ...(persistEqual ? {} : { updatedAt: now() }) };
+      });
+      return { ...state, data: { ...state.data, collections, ...(persistEqual ? {} : { updatedAt: now() }) } };
     }
     case 'addCollection': {
       const collections = [...state.data.collections, { ...a.collection, updatedAt: a.collection.updatedAt ?? now() }];
