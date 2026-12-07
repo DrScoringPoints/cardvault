@@ -332,3 +332,22 @@ nav a { white-space: nowrap; flex: 0 0 auto; }
 @media (max-width: 720px) {
   .row-owned-print { min-height: 44px; font-size: .8rem; }
 }
+
+/* 1.0.4.1: the printing picker opens right under the row you tapped and is clearly tied to it */
+html { scroll-padding-top: calc(var(--top-h, 56px) + 12px); }
+[id], .panel, .group-head { scroll-margin-top: calc(var(--top-h, 56px) + 12px); }
+.table .row.picking { border-color: var(--accent, #7c5cff); box-shadow: 0 0 0 2px rgba(124,92,255,.45); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.inline-picker { margin: 0 0 10px; padding: 12px; border-color: var(--accent, #7c5cff); border-top-left-radius: 0; border-top-right-radius: 0; background: rgba(124,92,255,.08); }
+.inline-picker .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.inline-picker .picker-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inline-picker .table { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+
+.inline-picker .picker-set { border-bottom: 1px solid var(--line); }
+.inline-picker .picker-set:last-child { border-bottom: 0; }
+.inline-picker .set-row { align-items: center; }
+.inline-picker .picker-set.current > .set-row { background: rgba(124,92,255,.12); }
+.inline-picker .rarity-row { padding-left: 22px; background: rgba(0,0,0,.18); }
+.inline-picker .rarity-row .row-name { font-size: .92rem; }
+
+.inline-picker .row, .inline-picker .row-as-btn { grid-template-columns: minmax(0, 1fr) auto; content-visibility: visible; contain: none; }
+.inline-picker .row-main { grid-column: 1; grid-row: auto; min-height: 0; text-align: left; }

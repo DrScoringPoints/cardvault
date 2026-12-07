@@ -1,6 +1,6 @@
 import { useStore } from '../lib/useStore';
 import { CONDITIONS, type CardCondition } from '../lib/types';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
 import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, usesNamePrintings } from '../lib/printings';
@@ -93,11 +93,13 @@ export function CollectionTile({ col, onOpen, pinned, onTogglePin, compact }: {
 
 interface Entry { head?: string; item?: Item; count?: number; owned?: number }
 
-export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition, pageSize = 200 }: {
+export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition, pickingCardId, renderPicker, pageSize = 200 }: {
   items: Item[]; groupBy: FilterState['groupBy']; showCollection?: boolean;
   onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void;
   onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void;
   onSetEdition?: (it: Item, edition: '1st' | 'unl') => void; pageSize?: number;
+  /** The row whose printing picker is open, and how to draw that picker right under it. */
+  pickingCardId?: string; renderPicker?: (it: Item) => ReactNode;
 }) {
   const [shown, setShown] = useState(pageSize);
   const entries = useMemo(() => {
@@ -115,7 +117,10 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
       {slice.map((e, i) => e.head != null ? (
         <div className="group-head" key={`h${i}`}><span>{e.head}</span><span className="muted">{e.owned}/{e.count}</span></div>
       ) : (
-        <CardRow key={e.item!.card.id + (showCollection ? e.item!.col.id : '')} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} onSetPrinting={onSetPrinting} onPickOwnedPrinting={onPickOwnedPrinting} onSetEdition={onSetEdition} />
+        <Fragment key={e.item!.card.id + (showCollection ? e.item!.col.id : '')}>
+        <CardRow picking={e.item!.card.id === pickingCardId} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} onSetPrinting={onSetPrinting} onPickOwnedPrinting={onPickOwnedPrinting} onSetEdition={onSetEdition} />
+          {renderPicker?.(e.item!)}
+        </Fragment>
       ))}
       {shown < entries.length && (
         <div className="more">
@@ -127,14 +132,14 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
   );
 }
 
-function CardRow({ it, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition }: { it: Item; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void; onSetEdition?: (it: Item, edition: '1st' | 'unl') => void }) {
+function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition }: { it: Item; picking?: boolean; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void; onSetEdition?: (it: Item, edition: '1st' | 'unl') => void }) {
   const { card, col } = it;
   const printings = card.printings ?? [];
   const selected = ownedPrintingOf(card, col);
   const nameOnly = usesNamePrintings(col);
   const firstOn = ownedEditionOf(card) === '1st';
   return (
-    <div className={`row ${card.owned ? 'owned' : ''} ${nameOnly ? 'name-only' : ''}`} role="listitem">
+    <div className={`row ${card.owned ? 'owned' : ''} ${nameOnly ? 'name-only' : ''} ${picking ? 'picking' : ''}`} role="listitem">
       <button className={`check ${card.owned ? 'on' : ''}`} onClick={() => onToggle(it)} aria-pressed={card.owned} aria-label={`${card.owned ? 'Mark not owned' : 'Mark owned'}: ${card.name}`}>
         {card.owned ? '✓' : ''}
       </button>

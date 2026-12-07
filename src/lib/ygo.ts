@@ -1,4 +1,5 @@
 import { dbGet, dbGetAll, dbSet } from './db';
+import { canonicalRarity } from './rarity';
 import { getPriceIndex, snapshotPrice, type PriceIndex } from './tcgcsv';
 
 // Card text, printings, prices and image URLs come from the free YGOPRODeck API at runtime;
@@ -105,7 +106,8 @@ export function applySnapshotPrices(info: CardInfo, idx: PriceIndex | null): Car
     ...info,
     printings: info.printings.map((p) => {
       const hit = snapshotPrice(idx, p.setCode, p.rarity);
-      return hit ? { ...p, price: hit.price ?? p.price, price1st: hit.price1st ?? null } : p;
+      const rarity = canonicalRarity(p.setCode, p.rarity);
+      return hit ? { ...p, rarity, price: hit.price ?? p.price, price1st: hit.price1st ?? null } : { ...p, rarity };
     }),
   };
 }
@@ -126,7 +128,7 @@ const moneyOrNull = (v: unknown): number | null => {
 };
 
 export function parsePrinting(s: { set_name?: string; set_code?: string; set_rarity?: string; set_price?: string }): Printing {
-  return { setName: s.set_name ?? '', setCode: s.set_code ?? '', rarity: s.set_rarity ?? '', price: moneyOrNull(s.set_price) };
+  return { setName: s.set_name ?? '', setCode: s.set_code ?? '', rarity: canonicalRarity(s.set_code, s.set_rarity), price: moneyOrNull(s.set_price) };
 }
 
 function parseOne(rec: Record<string, unknown> & { card_images?: Array<{ image_url?: string }>; card_sets?: Array<{ set_name?: string; set_code?: string; set_rarity?: string; set_price?: string }>; card_prices?: Array<{ tcgplayer_price?: string }> }): CardInfo {

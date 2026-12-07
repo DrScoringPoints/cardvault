@@ -1,5 +1,6 @@
 import type { Card, CardPrinting, Collection } from './types';
 import { applyFamilyPrintings, familyForCollection } from './reprint-editions';
+import { canonicalRarity } from './rarity';
 import { printingsSignature, usesNamePrintings, ygoPrintingId } from './printings';
 import { getPriceIndex, getTcgcsvGroup, snapshotPrice, type PriceIndex, type TcgcsvPrinting } from './tcgcsv';
 import { isTcgPrinting, type CardInfo } from './ygo';
@@ -16,7 +17,7 @@ export function cardPrintingsFromYgo(info: CardInfo, tcgNames?: Set<string>): Ca
       continue;
     }
     seen.add(id);
-    out.push({ id, label: p.setName, number: p.setCode, rarity: p.rarity, price: p.price });
+    out.push({ id, label: p.setName, number: p.setCode, rarity: canonicalRarity(p.setCode, p.rarity), price: p.price });
   }
   return out;
 }
@@ -28,7 +29,7 @@ export function mergeTcgcsvPrinting(p: CardPrinting, hit?: TcgcsvPrinting): Card
     ...p,
     price: hit.price ?? p.price,
     price1st: hit.price1st ?? null,
-    rarity: p.rarity || hit.rarity,
+    rarity: canonicalRarity(p.number || hit.number, p.rarity) || hit.rarity,
     number: p.number || hit.number,
   };
 }

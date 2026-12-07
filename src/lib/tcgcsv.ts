@@ -1,4 +1,5 @@
 import { dbGet, dbSet } from './db';
+import { canonicalRarity } from './rarity';
 import { baseNormSetName, baseSetCode, numberMatchesSpec, parseSetNumber, pickByRarity, normRarity, type PrintingSpec, type TcgcsvPrinting } from './reprint-editions';
 export { pickByRarity, normRarity, type TcgcsvPrinting };
 
@@ -68,7 +69,7 @@ export function buildPriceIndex(snap: ReprintPriceSnapshot | null | undefined): 
 /** Snapshot price for an exact number + rarity, or undefined (caller keeps its own listed price). */
 export function snapshotPrice(idx: PriceIndex | null | undefined, number: string, rarity: string): TcgcsvPrinting | undefined {
   if (!idx || !number) return undefined;
-  return pickByRarity(idx.get(number.toUpperCase()), rarity);
+  return pickByRarity(idx.get(number.toUpperCase()), canonicalRarity(number, rarity));
 }
 
 let indexMem: Promise<PriceIndex | null> | undefined;

@@ -1,5 +1,6 @@
 import type { AppData, Card, CardPrinting, Collection, OwnedEdition } from './types';
 import { familyForCollection, numberMatchesSpec, type ReprintFamily } from './reprint-editions';
+import { canonicalRarity, samePrintingId } from './rarity';
 
 /** Re-export is awkward if money lives in stats — keep a local formatter to avoid a cycle. */
 function money(n: number | null | undefined): string {
@@ -21,13 +22,15 @@ export function ownedEditionOf(card: Card): OwnedEdition | undefined {
 }
 
 export function ygoPrintingId(setCode: string, rarity: string): string {
-  return `${setCode.toUpperCase()}|${rarity.toLowerCase()}`;
+  return `${setCode.toUpperCase()}|${canonicalRarity(setCode, rarity).toLowerCase()}`;
 }
 
 /** Infer the owned printing from a saved id, the card number (MRL / SRL-EN / PSV-000), or a matching YGO printing. */
 export function defaultPrintingId(card: Card, family?: ReprintFamily): string | undefined {
   if (card.ownedPrinting) {
-    if (!card.printings?.length || card.printings.some((p) => p.id === card.ownedPrinting)) return card.ownedPrinting;
+    if (!card.printings?.length) return card.ownedPrinting;
+    const same = card.printings.find((p) => p.id === card.ownedPrinting) ?? card.printings.find((p) => samePrintingId(p.id, card.ownedPrinting));
+    if (same) return same.id;
   }
   if (family) {
     const number = card.number.toUpperCase();
@@ -43,8 +46,8 @@ export function defaultPrintingId(card: Card, family?: ReprintFamily): string | 
   }
   if (card.printings?.length) {
     const num = card.number.toUpperCase();
-    const rar = (card.rarity || '').toLowerCase();
-    const exact = card.printings.find((p) => p.number.toUpperCase() === num && p.rarity.toLowerCase() === rar)
+    const rar = canonicalRarity(card.number, card.rarity).toLowerCase();
+    const exact = card.printings.find((p) => p.number.toUpperCase() === num && canonicalRarity(p.number, p.rarity).toLowerCase() === rar)
       ?? card.printings.find((p) => p.number.toUpperCase() === num)
       ?? card.printings.find((p) => p.id === ygoPrintingId(card.number, card.rarity));
     if (exact) return exact.id;
@@ -64,7 +67,7 @@ export function ownedPrintingOf(card: Card, col?: { name: string; setCode?: stri
 
 export function printingOn(card: Card, id: string | undefined): CardPrinting | undefined {
   if (!id) return undefined;
-  return card.printings?.find((p) => p.id === id);
+  return card.printings?.find((p) => p.id === id) ?? card.printings?.find((p) => samePrintingId(p.id, id));
 }
 
 /** True when 1st Ed is marked but tcgcsv has no 1st Edition price (totals may fall back to Unlimited). */
@@ -227,7 +230,7 @@ export function hitOwnsPrinting(card: Card, col: Collection, p: { setCode: strin
   const id = ownedPrintingOf(card, col);
   const mark = markIdForPrinting(col, p);
   if (id && mark) return id === mark;
-  return card.number.toUpperCase() === p.setCode.toUpperCase() && card.rarity.toLowerCase() === p.rarity.toLowerCase();
+  return card.number.toUpperCase() === p.setCode.toUpperCase() && canonicalRarity(card.number, card.rarity).toLowerCase() === canonicalRarity(p.setCode, p.rarity).toLowerCase();
 }
 
 /** Low end only. Used where the high end (priciest printing of everything) is not useful: A-Z / binders and the dashboard. */

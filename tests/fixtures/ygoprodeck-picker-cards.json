@@ -1,0 +1,278 @@
+[
+ {
+  "id": 96570609,
+  "name": "Ehther the Heavenly Monarch",
+  "card_sets": [
+   {
+    "set_name": "Emperor of Darkness Structure Deck",
+    "set_code": "SR01-EN000",
+    "set_rarity": "Ultra Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Quarter Century Stampede",
+    "set_code": "RA04-EN018",
+    "set_rarity": "Collector's Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Quarter Century Stampede",
+    "set_code": "RA04-EN018",
+    "set_rarity": "Platinum Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Quarter Century Stampede",
+    "set_code": "RA04-EN018",
+    "set_rarity": "Quarter Century Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Quarter Century Stampede",
+    "set_code": "RA04-EN018",
+    "set_rarity": "Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Quarter Century Stampede",
+    "set_code": "RA04-EN018",
+    "set_rarity": "Super Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Quarter Century Stampede",
+    "set_code": "RA04-EN018",
+    "set_rarity": "Ultimate Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Quarter Century Stampede",
+    "set_code": "RA04-EN018",
+    "set_rarity": "Ultra Rare",
+    "set_price": "0"
+   }
+  ]
+ },
+ {
+  "id": 64202399,
+  "name": "Blue-Eyes Abyss Dragon",
+  "card_sets": [
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN016",
+    "set_rarity": "Collector's Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN016",
+    "set_rarity": "Platinum Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN016",
+    "set_rarity": "Quarter Century Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN016",
+    "set_rarity": "Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN016",
+    "set_rarity": "Super Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN016",
+    "set_rarity": "Ultimate Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN016",
+    "set_rarity": "Ultra Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Legendary Duelists: Season 2",
+    "set_code": "LDS2-EN015",
+    "set_rarity": "Secret Rare",
+    "set_price": "27.36"
+   },
+   {
+    "set_name": "Magnificent Mavens",
+    "set_code": "MAMA-EN056",
+    "set_rarity": "Ultra Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Structure Deck: Blue-Eyes White Destiny",
+    "set_code": "SDWD-EN007",
+    "set_rarity": "Common",
+    "set_price": "0"
+   }
+  ]
+ },
+ {
+  "id": 62968263,
+  "name": "Galaxy-Eyes Afterglow Dragon",
+  "card_sets": [
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN017",
+    "set_rarity": "Collector's Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN017",
+    "set_rarity": "Platinum Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN017",
+    "set_rarity": "Quarter Century Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN017",
+    "set_rarity": "Secret Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN017",
+    "set_rarity": "Super Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN017",
+    "set_rarity": "Ultimate Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "25th Anniversary Rarity Collection",
+    "set_code": "RA01-EN017",
+    "set_rarity": "Ultra Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Legendary Duelists: Season 2",
+    "set_code": "LDS2-EN052",
+    "set_rarity": "Secret Rare",
+    "set_price": "18.67"
+   },
+   {
+    "set_name": "Magnificent Mavens",
+    "set_code": "MAMA-EN057",
+    "set_rarity": "Ultra Rare",
+    "set_price": "0"
+   }
+  ]
+ },
+ {
+  "id": 93920745,
+  "name": "Penguin Soldier",
+  "card_sets": [
+   {
+    "set_name": "2-Player Starter Set",
+    "set_code": "STAX-EN023",
+    "set_rarity": "Common",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Battle Pack: Epic Dawn",
+    "set_code": "BP01-EN057",
+    "set_rarity": "Common",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Battle Pack: Epic Dawn",
+    "set_code": "BP01-EN057",
+    "set_rarity": "Starfoil Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Dark Beginning 2",
+    "set_code": "DB2-EN105",
+    "set_rarity": "Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Dark Legends",
+    "set_code": "DLG1-EN090",
+    "set_rarity": "Rare",
+    "set_price": "3.67"
+   },
+   {
+    "set_name": "Duel Terminal 6b",
+    "set_code": "DT06-EN060",
+    "set_rarity": "Duel Terminal Normal Parallel Rare",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Duelist League 18 participation cards",
+    "set_code": "DL18-EN002",
+    "set_rarity": "Rare",
+    "set_price": "11.94"
+   },
+   {
+    "set_name": "Duelist League 2010 participation cards",
+    "set_code": "DL09-EN002",
+    "set_rarity": "Rare",
+    "set_price": "9.43"
+   },
+   {
+    "set_name": "OTS Tournament Pack 17",
+    "set_code": "OP17-EN013",
+    "set_rarity": "Common",
+    "set_price": "0"
+   },
+   {
+    "set_name": "OTS Tournament Pack 17 (POR)",
+    "set_code": "OP17-PT013",
+    "set_rarity": "Common",
+    "set_price": "0"
+   },
+   {
+    "set_name": "Realm of the Sea Emperor Structure Deck",
+    "set_code": "SDRE-EN018",
+    "set_rarity": "Common",
+    "set_price": "1.5"
+   },
+   {
+    "set_name": "Retro Pack",
+    "set_code": "RP01-EN089",
+    "set_rarity": "Super Rare",
+    "set_price": "46.85"
+   },
+   {
+    "set_name": "Starter Deck: Joey",
+    "set_code": "SDJ-022",
+    "set_rarity": "Super Rare",
+    "set_price": "3.89"
+   },
+   {
+    "set_name": "Starter Deck: Xyz Symphony",
+    "set_code": "YS12-EN015",
+    "set_rarity": "Common",
+    "set_price": "2.29"
+   },
+   {
+    "set_name": "Starter Deck: Yu-Gi-Oh! 5D's 2009",
+    "set_code": "5DS2-EN009",
+    "set_rarity": "Common",
+    "set_price": "0"
+   }
+  ]
+ }
+]

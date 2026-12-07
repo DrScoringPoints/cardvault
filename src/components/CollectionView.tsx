@@ -7,6 +7,7 @@ import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydra
 import { familyForCollection } from '../lib/reprint-editions';
 import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
 import { BinderView } from './BinderView';
+import { PrintingPicker } from './PrintingPicker';
 import { CardTable, Empty, Progress, Rarity, Ring, Stat } from './ui';
 import { FilterBar } from './Filters';
 import { attachSetCards, cardsFromSetInfo } from '../lib/catalog';
@@ -31,9 +32,6 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
   const [searching, setSearching] = useState(false);
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [picking, setPicking] = useState<Item | null>(null);
-  const [pickQ, setPickQ] = useState('');
-  const [pickHits, setPickHits] = useState<PrintingHit[]>([]);
-  const [pickBusy, setPickBusy] = useState(false);
   const items = useMemo(() => (col ? itemsOf([col]) : []), [col]);
   const shown = useFiltered(items, f);
   const setCodeHits = adding.trim().length >= 3 ? matchSets(adding, state.data.collections) : [];
@@ -46,20 +44,6 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
   const stats = useMemo(() => computeStats(col?.cards ?? []), [col]);
   const rar = useMemo(() => rarityBreakdown(col?.cards ?? []), [col]);
   useEffect(() => { if (col) dispatch({ type: 'touchRecent', id: col.id }); }, [col?.id, dispatch]);
-  useEffect(() => {
-    if (!picking) { setPickHits([]); return; }
-    const term = pickQ.trim() || picking.card.name;
-    if (term.length < 2) { setPickHits([]); return; }
-    let dead = false;
-    setPickBusy(true);
-    const timer = window.setTimeout(() => {
-      searchPrintings(term, [picking.col]).then((h) => { if (!dead) setPickHits(h); })
-        .catch(() => { if (!dead) setPickHits([]); })
-        .finally(() => { if (!dead) setPickBusy(false); });
-    }, 200);
-    return () => { dead = true; window.clearTimeout(timer); };
-  }, [picking, pickQ]);
-
   useEffect(() => {
     if (!col?.isNew) return;
     dispatch({ type: 'patchCollection', id: col.id, patch: { isNew: undefined } });
@@ -369,41 +353,27 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
         <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
       </div>
-      {picking && usesNamePrintings(col) && (
-        <section className="panel owned-print-picker">
-          <div className="picker-head">
-            <b>Printing of {picking.card.name}</b>
-            <button type="button" className="btn ghost" onClick={() => { setPicking(null); setPickQ(''); }}>Close</button>
-          </div>
-          <p className="muted small">Tap a printing to mark it as the one you own. Price and cost basis follow the same rules as a printing change on a set.</p>
-          <input className="input grow" type="search" value={pickQ} onChange={(e) => setPickQ(e.target.value)} placeholder="Set code or name, e.g. RA04" aria-label="Filter printings" />
-          {pickBusy && <p className="muted small">Searching…</p>}
-          <div className="table" style={{ marginTop: 8 }}>
-            {pickHits.map((h) => (
-              <button key={`${h.id}|${h.setCode}|${h.rarity}`} type="button" className="row row-as-btn" onClick={() => {
-                dispatch({
-                  type: 'setOwnedPrinting',
-                  collectionId: col.id,
-                  cardId: picking.card.id,
-                  printingId: h.id,
-                  printing: { id: h.id, label: h.setName, number: h.setCode, rarity: h.rarity, price: h.price, price1st: h.price1st ?? null },
-                });
-                setPicking(null); setPickQ('');
-              }}>
-                <div className="row-main"><span className="row-name">{h.setName}</span><span className="row-sub mono">{h.setCode} · {h.rarity}</span></div>
-                <span className="price mono">{h.price != null ? `$${h.price}` : '—'}</span>
-              </button>
-            ))}
-            {!pickBusy && !pickHits.length && <p className="muted small">No printings match.</p>}
-          </div>
-        </section>
-      )}
       {binder ? <BinderView key={col.id} items={shown} onOpen={onOpen} onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}
         onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })}
-        onPickOwnedPrinting={usesNamePrintings(col) ? (it) => { setPicking(it); setPickQ(''); } : undefined}
+        onPickOwnedPrinting={usesNamePrintings(col) ? (it) => setPicking((cur) => (cur?.card.id === it.card.id ? null : it)) : undefined}
+        pickingCardId={picking?.card.id}
+        renderPicker={(it) => it.card.id === picking?.card.id && usesNamePrintings(col) ? (
+          <PrintingPicker
+            key={it.card.id}
+            card={it.card}
+            onClose={() => setPicking(null)}
+            onPick={(h) => {
+              dispatch({
+                type: 'setOwnedPrinting', collectionId: col.id, cardId: it.card.id, printingId: h.id,
+                printing: { id: h.id, label: h.setName, number: h.setCode, rarity: h.rarity, price: h.price, price1st: h.price1st ?? null },
+              });
+              setPicking(null);
+            }}
+          />
+        ) : null}
         onSetPrinting={usesNamePrintings(col) || !familyForCollection(col) ? undefined : (it, id) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, printingId: id })}
         onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, edition })}
         onRemove={(col.kind === 'custom' || col.kind === 'binder') ? (it) => {

@@ -109,7 +109,9 @@ export interface TcgcsvPrinting {
 }
 
 export function normRarity(r: string | undefined): string {
-  return (r ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  const n = (r ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  // Short Print and Super Short Print are Commons to TCGplayer (one Common row per number).
+  return n === 'shortprint' || n === 'supershortprint' ? 'common' : n;
 }
 
 /**
