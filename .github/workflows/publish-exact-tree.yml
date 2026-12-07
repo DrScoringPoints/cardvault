@@ -1,0 +1,45 @@
+name: Publish exact tree
+on:
+  push:
+    paths:
+      - 'tmp-tree-restore/**'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Unpack exact 1.0.3 tree and push to main
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, json, pathlib, sys
+          man = json.loads(pathlib.Path('tmp-tree-restore/manifest.json').read_text())
+          raw = base64.b64decode(''.join(pathlib.Path('tmp-tree-restore', p).read_text() for p in man['parts']))
+          got = hashlib.sha256(raw).hexdigest()
+          if got != man['sha256'] or len(raw) != man['size']:
+              raise SystemExit(f"archive sha/size mismatch: got {got} {len(raw)}, want {man['sha256']} {man['size']}")
+          pathlib.Path('/tmp/cardvault-103-tree.tar.gz').write_bytes(raw)
+          print('archive ok', got, len(raw))
+          PY
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar -xzf /tmp/cardvault-103-tree.tar.gz
+          git add -A
+          TREE=$(git write-tree)
+          echo "tree $TREE"
+          test "$TREE" = "b177d350089b5092c04574064dffdf1dc42f5741"
+          git fetch origin main
+          PARENT=$(git rev-parse origin/main)
+          echo "parent $PARENT"
+          export GIT_AUTHOR_NAME='DrScoringPoints'
+          export GIT_AUTHOR_EMAIL='dhan.swift@gmail.com'
+          export GIT_COMMITTER_NAME='DrScoringPoints'
+          export GIT_COMMITTER_EMAIL='dhan.swift@gmail.com'
+          NEW=$(git commit-tree "$TREE" -p "$PARENT" -m "Publish CardVault 1.0.3 (exact tree of d8d754d)")
+          echo "new $NEW"
+          git push origin "$NEW:refs/heads/main"
+          git push origin --delete publish-1.0.3-tree || true
