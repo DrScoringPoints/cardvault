@@ -14,6 +14,17 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { runCatalogSync } from './lib/catalog';
 import { shouldAutoSync, useStore } from './lib/useStore';
 import { runAutoSync } from './components/SyncSettings';
+import { hydrateCollectionPrintings, needsPrintingHydration } from './lib/hydrate-printings';
+import { pickOwned } from './lib/types';
+import { pricesBusyNow, trackPrices } from './lib/price-status';
+import { attachSetCards, cardsFromSetInfo } from './lib/catalog';
+import { getCardsInSet } from './lib/ygo';
+import { setListNeedsReload } from './lib/stats';
+import { buildSnapshot, localDay } from './lib/portfolio';
+import { Portfolio } from './components/Portfolio';
+import { Wishlist } from './components/Wishlist';
+import { BoxCheck } from './components/BoxCheck';
+import { SetSearchBox } from './components/SetSearchBox';
 
 export function App() {
   const hash = useHash();
@@ -46,6 +57,30 @@ export function App() {
     });
   }, [state.loaded, checkSets, dataRef, dispatch]);
 
+  const hydrateKey = state.data.collections.map((c) => `${c.id}:${c.cards.length}:${c.cardsLoaded ? 1 : 0}`).join('|');
+  useEffect(() => {
+    if (!state.loaded) return;
+    let dead = false;
+    void trackPrices((async () => {
+      for (const col of dataRef.current.collections) {
+        if (dead || !needsPrintingHydration(col)) continue;
+        try {
+          const cards = await hydrateCollectionPrintings(col);
+          if (dead || !cards) continue;
+          const latest = dataRef.current.collections.find((c) => c.id === col.id);
+          if (!latest || latest.cards.length !== cards.length) continue;
+          const byId = new Map(latest.cards.map((c) => [c.id, c]));
+          const merged = cards.map((c) => {
+            const cur = byId.get(c.id);
+            return cur ? { ...c, ...pickOwned(cur) } : c;
+          });
+          dispatch({ type: 'setCards', collectionId: col.id, cards: merged });
+        } catch { /* keep listed prices until a later open */ }
+      }
+    })());
+    return () => { dead = true; };
+  }, [state.loaded, hydrateKey, dataRef, dispatch]);
+
   useEffect(() => {
     if (!state.loaded) return;
     if (skipSync.current) { skipSync.current = false; return; }
@@ -58,31 +93,101 @@ export function App() {
     return () => window.clearTimeout(syncTimer.current);
   }, [state.data.updatedAt, state.loaded, dataRef, dispatch]);
 
+  // Load every catalog set's card list in the background (cached), so totals and cost to complete cover all collections.
+  const listsOnce = useRef(false);
+  const [listsLeft, setListsLeft] = useState(0);
+  useEffect(() => {
+    if (!state.loaded || listsOnce.current) return;
+    listsOnce.current = true;
+    let dead = false;
+    void (async () => {
+      await new Promise((r) => setTimeout(r, 3000));
+      const todo = dataRef.current.collections.filter((c) => c.kind === 'set' && setListNeedsReload(c)).map((c) => c.id);
+      setListsLeft(todo.length);
+      for (const id of todo) {
+        if (dead) return;
+        const col = dataRef.current.collections.find((c) => c.id === id);
+        if (col && setListNeedsReload(col)) {
+          try {
+            const infos = await getCardsInSet(col.name);
+            const latest = dataRef.current.collections.find((c) => c.id === id);
+            if (latest && infos.length) dispatch({ type: 'setCards', collectionId: id, cards: attachSetCards(latest, cardsFromSetInfo(infos, latest.name, latest.setCode ?? '', id)).cards });
+          } catch { /* offline: try next launch */ }
+        }
+        setListsLeft((n) => Math.max(0, n - 1));
+      }
+    })();
+    return () => { dead = true; };
+  }, [state.loaded, dataRef, dispatch]);
+
+  // Once prices settle: give pre-1.0.3 owned cards a basis (today's market), then save today's worth snapshot.
+  const snapTimer = useRef<number>(0);
+  const [priceTick, setPriceTick] = useState(0);
+  useEffect(() => {
+    if (!state.loaded || !state.data.collections.length || listsLeft > 0) return;
+    window.clearTimeout(snapTimer.current);
+    snapTimer.current = window.setTimeout(() => {
+      const d = dataRef.current;
+      // Basis and snapshots use market prices, so wait for the price snapshot to land on every set.
+      if (pricesBusyNow()) { setPriceTick((n) => n + 1); return; }
+      if (d.collections.some((c) => c.cards.some((x) => x.owned && (x.basis == null || !x.addedAt))) || !d.gainsSince) dispatch({ type: 'seedBasis', day: localDay() });
+      window.setTimeout(() => {
+        const cur = dataRef.current;
+        const next = buildSnapshot(cur.collections, cur.snapshots, cur.priceMarks);
+        if (next) dispatch({ type: 'snapshot', ...next });
+      }, 800);
+    }, 15000);
+    return () => window.clearTimeout(snapTimer.current);
+  }, [state.loaded, state.data.collections, listsLeft, priceTick, dataRef, dispatch]);
+
+  // Sticky group bars sit right under the sticky app header, whatever height it wraps to.
+  const topRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = topRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // On short screens (a phone in landscape) the header is not sticky, so group bars stick to the very top.
+    const set = () => {
+      const sticky = getComputedStyle(el).position === 'sticky';
+      document.documentElement.style.setProperty('--top-h', sticky ? `${Math.ceil(el.getBoundingClientRect().height)}px` : '0px');
+    };
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    addEventListener('resize', set);
+    return () => { ro.disconnect(); removeEventListener('resize', set); };
+  }, []);
+
   const open = (it: Item) => go(`/card/${encodeURIComponent(it.card.name)}`);
-  const [, kind, ...rest] = hash.split('/');
+  const [path, qs] = hash.split('?');
+  const [, kind, ...rest] = path.split('/');
   const arg = rest.join('/');
+  const filterQ = new URLSearchParams(qs ?? '').get('q') ?? '';
   const searchQ = kind === 'search' ? decodeURIComponent(arg) : '';
   const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
 
   return (
     <div className="app">
-      <header className="top">
+      <header className="top" ref={topRef}>
         <a className="brand" href="#/"><Logo /><span>CardVault</span></a>
         <nav aria-label="Main">
           <a href="#/" className={!kind ? 'on' : ''}>Collections</a>
+          <a href="#/portfolio" className={kind === 'portfolio' ? 'on' : ''}>Portfolio</a>
+          <a href="#/wishlist" className={kind === 'wishlist' ? 'on' : ''}>Wishlist</a>
           <a href="#/needs" className={kind === 'needs' ? 'on' : ''}>Need list</a>
+          <a href="#/boxcheck" className={kind === 'boxcheck' ? 'on' : ''}>Box Check</a>
           <a href="#/search" className={kind === 'search' || kind === 'card' ? 'on' : ''}>Search</a>
           <a href="#/data" className={kind === 'data' ? 'on' : ''}>Import</a>
         </nav>
         <button className="btn" onClick={() => setNewOpen(true)} aria-label="New collection">+</button>
-        <input className="input search" type="search" placeholder="Search all cards…" aria-label="Search all cards" defaultValue={searchQ}
-          onKeyDown={(e) => { if (e.key === 'Enter') go(`/search/${encodeURIComponent((e.target as HTMLInputElement).value)}`); }} />
+        <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
       </header>
       <BackupBanner />
       <main>
         <ErrorBoundary key={hash}>
-          {!kind && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} />}
-          {kind === 'c' && <CollectionView key={arg} id={arg} onOpen={open} />}
+          {!kind && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} listsLeft={listsLeft} />}
+          {kind === 'portfolio' && <Portfolio />}
+          {kind === 'wishlist' && <Wishlist />}
+          {kind === 'boxcheck' && <BoxCheck />}
+          {kind === 'c' && <CollectionView key={`${arg}:${filterQ}`} id={arg} initialQ={filterQ} onOpen={open} />}
           {kind === 'needs' && <CrossList key="needs" mode="needs" onOpen={open} />}
           {kind === 'search' && <CardSearch key={`s${searchQ}`} initialQ={searchQ} />}
           {kind === 'card' && <CardPage key={cardName} name={cardName} />}

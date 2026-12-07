@@ -1,3 +1,16 @@
+export type OwnedEdition = '1st' | 'unl';
+
+export interface CardPrinting {
+  id: string;
+  label: string;
+  number: string;
+  rarity: string;
+  /** Unlimited (or the only) TCGplayer market price. */
+  price: number | null;
+  /** 1st Edition market price when tcgcsv lists one. Never invented. */
+  price1st?: number | null;
+}
+
 export interface Card {
   id: string;
   number: string; // set number / set code, e.g. "DEMO-EN001"
@@ -5,13 +18,40 @@ export interface Card {
   rarity: string;
   price: number | null;
   owned: boolean;
+  /** Which printing a tick refers to (family id or setCode|rarity). Inferred from the number when missing. */
+  ownedPrinting?: string;
+  /** Whether an owned card is the 1st Edition copy. Missing means Unlimited. */
+  ownedEdition?: OwnedEdition;
+  /** Rebuildable list of printings (tcgcsv or YGOPRODeck). Not persisted in backups or sync. */
+  printings?: CardPrinting[];
   page?: number;
   slot?: number;
   set?: string; // printing / pack the card is tracked under
   group?: string; // section header the row sat under in the sheet
   note?: string; // "Other printings" / "Debut printing" / "Notes" column
   ownedUpdatedAt?: string; // ISO time of the last owned tick, for sync
+  /** Condition of the owned copy. Missing means NM. Synced with the owned tick (ownedUpdatedAt). */
+  condition?: CardCondition;
+  /** Copies owned. Missing means 1. Synced with the owned tick (ownedUpdatedAt). */
+  qty?: number;
+  /** Cost basis for all owned copies (USD): what was paid, else market value when marked owned. Synced with the tick. */
+  basis?: number;
+  /** Price paid per copy, when entered. */
+  paid?: number;
+  /** When this card was marked owned (ISO). Missing for cards owned before 1.0.3. */
+  addedAt?: string;
 }
+
+/** Fields that belong to the owned copy and travel together through sync and list reloads. */
+export const OWNED_FIELDS = ['owned', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt'] as const;
+export function pickOwned(c: Card): Partial<Card> {
+  const out: Record<string, unknown> = {};
+  for (const k of OWNED_FIELDS) out[k] = c[k];
+  return out as Partial<Card>;
+}
+
+export type CardCondition = 'NM' | 'LP' | 'MP' | 'HP' | 'DMG';
+export const CONDITIONS: CardCondition[] = ['NM', 'LP', 'MP', 'HP', 'DMG'];
 
 export interface SheetReported {
   total?: number;
@@ -55,6 +95,36 @@ export interface AppData {
   updatedAt: string;
   lastExportAt?: string;
   trashed?: { id: string; at: string }[]; // deleted collections, for sync
+  /** 1.0.3: day gains tracking started; cards owned before then got today's market value as their basis. */
+  gainsSince?: string;
+  /** 1.0.3: daily collection-worth history (one row per local day). */
+  snapshots?: WorthSnapshot[];
+  /** 1.0.3: per-card owned prices captured on up to 3 recent days, for movers. */
+  priceMarks?: PriceMark[];
+  /** 1.0.3: cards wanted at a target price. Deleted rows stay as tombstones for sync. */
+  wishlist?: WishItem[];
+  /** 1.0.3: "Box Check" fun page history (pull value vs price paid). Not part of worth or cost basis. */
+  boxChecks?: BoxCheck[];
+}
+
+export interface BoxPull { name: string; number: string; rarity: string; price: number | null }
+export interface BoxCheck { id: string; setName: string; paid: number; pulls: BoxPull[]; at: string; updatedAt: string; deleted?: boolean }
+
+/** basis = total cost basis of the cards counted in worth, so gain = worth - basis (additions don't count as gains). */
+export interface WorthSnapshot { date: string; worth: number; owned: number; at: string; basis?: number; gain?: number }
+export interface PriceMark { date: string; prices: Record<string, number> }
+
+export interface WishItem {
+  id: string;
+  name: string;
+  /** Set code of the preferred printing; empty = any printing. */
+  setCode: string;
+  rarity: string;
+  edition: '1st' | 'unl' | 'any';
+  target: number;
+  addedAt: string;
+  updatedAt: string;
+  deleted?: boolean;
 }
 
 export const emptyData = (): AppData => ({ version: 1, collections: [], trunks: [], updatedAt: new Date().toISOString() });
@@ -65,5 +135,11 @@ export interface Stats {
   pct: number;
   value: number; // price of every card
   ownedValue: number;
-  cost: number; // price of cards still needed
+  cost: number; // low end (or the only figure) of cards still needed
+  costHigh: number;
+  costRanged: boolean;
+  costMissing: number;
+  costIncludesFirstEdition: boolean;
+  ownedFirstFallback: number;
 }
+

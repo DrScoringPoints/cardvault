@@ -1,6 +1,7 @@
 import { parseBackup } from './backup';
+import { stripPrintings } from './printings';
 import { repairCollectionData } from './mojibake';
-import type { AppData, Card, Collection, Trunk } from './types';
+import { OWNED_FIELDS, pickOwned, type AppData, type BoxCheck, type Card, type Collection, type PriceMark, type Trunk, type WishItem, type WorthSnapshot } from './types';
 
 export const SYNC_FILE = 'collection.json';
 export const SYNC_MESSAGE = 'cardvault sync';
@@ -21,12 +22,22 @@ export function mergeCards(a: Card[], b: Card[], removed: { key: string; at: str
     const prev = map.get(k);
     if (!prev) { map.set(k, { ...c }); continue; }
     const ta = tickTime(prev), tb = tickTime(c);
-    let owned = prev.owned, ownedUpdatedAt = prev.ownedUpdatedAt;
-    if (ta && tb) {
-      if (tb > ta) { owned = c.owned; ownedUpdatedAt = c.ownedUpdatedAt; }
-    } else if (tb && !ta) { owned = c.owned; ownedUpdatedAt = c.ownedUpdatedAt; }
-    else if (!ta && !tb) { owned = prev.owned || c.owned; }
-    map.set(k, { ...prev, ...c, id: prev.id, owned, ownedUpdatedAt });
+    // Owned tick, printing, edition, condition, qty and cost basis travel together (last ownedUpdatedAt wins).
+    let win: Card = prev;
+    if (ta && tb) { if (tb > ta) win = c; }
+    else if (tb && !ta) win = c;
+    const owned: Partial<Card> = pickOwned(win);
+    if (!ta && !tb) {
+      const a = pickOwned(prev) as Record<string, unknown>, b = pickOwned(c) as Record<string, unknown>;
+      for (const f of OWNED_FIELDS) (owned as Record<string, unknown>)[f] = a[f] || b[f];
+      owned.owned = prev.owned || c.owned;
+    }
+    // Unchecked cards keep their marks, add date and basis (a re-check restores them), so nothing is cleared here.
+    // The add date and basis are never cleared on purpose, so a winner without them (older client) keeps the other side's.
+    const lose = win === prev ? c : prev;
+    owned.addedAt = owned.addedAt ?? lose.addedAt;
+    owned.basis = owned.basis ?? lose.basis;
+    map.set(k, { ...prev, ...c, id: prev.id, ...owned, owned: !!owned.owned });
   }
   return [...map.values()].filter((c) => {
     const at = rem.get(cardKey(c));
@@ -111,7 +122,37 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
     updatedAt: later(local.updatedAt, remote.updatedAt) || new Date().toISOString(),
     trashed,
     lastExportAt: later(local.lastExportAt, remote.lastExportAt),
+    ...(local.gainsSince || remote.gainsSince ? { gainsSince: [local.gainsSince, remote.gainsSince].filter(Boolean).sort()[0] } : {}),
+    ...optional('snapshots', mergeSnapshots(local.snapshots, remote.snapshots)),
+    ...optional('priceMarks', mergeMarks(local.priceMarks, remote.priceMarks)),
+    ...optional('wishlist', mergeById(local.wishlist, remote.wishlist)),
+    ...optional('boxChecks', mergeById(local.boxChecks, remote.boxChecks)),
   };
+}
+
+function optional<K extends string, T>(key: K, list: T[]): Partial<Record<K, T[]>> {
+  return list.length ? ({ [key]: list } as Record<K, T[]>) : {};
+}
+
+/** One snapshot per day; the one recorded later in that day wins. */
+export function mergeSnapshots(a: WorthSnapshot[] = [], b: WorthSnapshot[] = []): WorthSnapshot[] {
+  const m = new Map<string, WorthSnapshot>();
+  for (const s of [...a, ...b]) { const p = m.get(s.date); if (!p || s.at > p.at) m.set(s.date, s); }
+  return [...m.values()].sort((x, y) => x.date.localeCompare(y.date));
+}
+
+export const MAX_PRICE_MARKS = 3;
+export function mergeMarks(a: PriceMark[] = [], b: PriceMark[] = []): PriceMark[] {
+  const m = new Map<string, PriceMark>();
+  for (const s of [...a, ...b]) { const p = m.get(s.date); m.set(s.date, p ? { date: s.date, prices: { ...p.prices, ...s.prices } } : s); }
+  return [...m.values()].sort((x, y) => x.date.localeCompare(y.date)).slice(-MAX_PRICE_MARKS);
+}
+
+/** Wishlist rows: last updatedAt wins; deleted rows are tombstones so a delete syncs. */
+export function mergeById<T extends WishItem | BoxCheck>(a: T[] = [], b: T[] = []): T[] {
+  const m = new Map<string, T>();
+  for (const r of [...a, ...b]) { const p = m.get(r.id); if (!p || r.updatedAt > p.updatedAt) m.set(r.id, r); }
+  return [...m.values()];
 }
 
 function isRebuildableCatalog(c: Collection): boolean {
@@ -120,9 +161,10 @@ function isRebuildableCatalog(c: Collection): boolean {
 
 /** Drop catalog card lists that can be rebuilt from the API; keep ticks and imported/custom cards. */
 export function compactForSync(data: AppData): AppData {
+  const slim = stripPrintings(data);
   return {
-    ...data,
-    collections: data.collections.map((c) => {
+    ...slim,
+    collections: slim.collections.map((c) => {
       if (!isRebuildableCatalog(c)) return c;
       const cards = c.cards.filter((x) => x.owned || x.ownedUpdatedAt);
       const incomplete = cards.length < c.cards.length || (typeof c.officialCount === 'number' && cards.length < c.officialCount);
@@ -155,6 +197,13 @@ export function syncFingerprint(data: AppData): string {
       price: x.price,
       owned: x.owned,
       ownedUpdatedAt: x.ownedUpdatedAt ?? null,
+      ownedPrinting: x.ownedPrinting ?? null,
+      ownedEdition: x.ownedEdition ?? null,
+      condition: x.condition ?? null,
+      qty: x.qty ?? null,
+      basis: x.basis ?? null,
+      paid: x.paid ?? null,
+      addedAt: x.addedAt ?? null,
       set: x.set ?? null,
       group: x.group ?? null,
       note: x.note ?? null,
@@ -162,7 +211,7 @@ export function syncFingerprint(data: AppData): string {
       slot: x.slot ?? null,
     })).sort((a, b) => `${a.number}|${a.name}`.localeCompare(`${b.number}|${b.name}`)),
   })).sort((a, b) => a.id.localeCompare(b.id));
-  return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [] });
+  return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [], gainsSince: d.gainsSince ?? null, snapshots: d.snapshots ?? [], priceMarks: d.priceMarks ?? [], wishlist: d.wishlist ?? [], boxChecks: d.boxChecks ?? [] });
 }
 
 export function sameSyncContent(a: AppData, b: AppData): boolean {

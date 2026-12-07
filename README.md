@@ -3,9 +3,10 @@
 A fast, good-looking tracker for a trading-card collection. Think "my spreadsheet, but with progress bars, a shopping list and card art." Your collection stays on this device unless you export a backup or turn on Sync.
 
 - 📚 Binders and sets from your spreadsheet, plus a built-in catalog of every TCG main (core) and side booster
-- 📊 Per-set completion bars, rarity breakdowns, value owned and cost to complete
+- ↔️ Previous and next arrows on a set or binder, in the same order as the dashboard
+- 📊 Per-set completion bars, rarity breakdowns, overall collection worth (unique owned cards), and cost to complete as a range (cheapest Unlimited to priciest printing or 1st Edition)
 - 🛒 A live **"cards I still need"** list, sortable by price, exportable to CSV
-- ➕ Custom collections you name yourself and add cards to by search
+- ➕ Custom collections you name yourself, plus quick-add in binders: type a name, set or rarity to mark a specific printing owned
 - 🔍 Search any card for its TCG printings, rarities, and prices
 - 🖼️ Card text and art on demand, fetched at runtime from the free [YGOPRODeck API](https://ygoprodeck.com/api-guide/)
 - 🔒 No backend, no sign-in, no ads, no analytics. JSON backup and optional Sync through a private GitHub repo
@@ -73,7 +74,7 @@ Press **+** (or **New collection**) to name a custom list, then add cards by sea
 
 **Search** looks up any card in the YGOPRODeck database (not only cards you already track). Click a result for:
 
-- **Printings / Sets** — each TCG printing: set name, set code, rarity, and that printing's set price
+- **Printings / Sets** — each TCG printing: set name, set code, rarity, Unlimited price, and 1st Edition price where listed. Optional marks for which printing you have and whether it's 1st Ed
 - **Rarities** — a count of which rarities exist
 - **Prices** — the card's `tcgplayer_price` plus per-printing `set_price`, labeled *via YGOPRODeck, may lag TCGplayer*, with the time the data was fetched (America/Phoenix), and a link to search the card on TCGplayer
 
@@ -109,7 +110,7 @@ Sync uses the GitHub REST contents API. `collection.json` is read with the raw m
 - Collection data: stored on this device (IndexedDB, with a small localStorage copy so a tick isn't lost on reload). Use **Import → Export backup (JSON)** to keep a copy. Nothing is uploaded unless you turn on Sync.
 - Card text, printings and prices: `https://db.ygoprodeck.com/api/v7/cardinfo.php`, serialised, cached 30 days in IndexedDB (well under their 20 req/s limit). Trailing variant suffixes such as "(extended art)" are stripped before a name lookup, with a fuzzy `fname=` fallback if the exact name misses. The set catalog comes from `cardsets.php` (cached a day).
 - Card art: when **Show card art** is on (the default, under Import → Other), the app loads one image from YGOPRODeck's image host each time you open a card. Their [API guide](https://ygoprodeck.com/api-guide/) asks that you not continually hotlink images; this app does not re-host them, and relies on the browser's HTTP cache (the host sets a 31-day max-age) for repeat views. Turn the setting off if you prefer not to load art, or re-host the images yourself if you share this app more widely.
-- Prices are whatever is in *your* sheet; CardVault never calls a price API.
+- Prices: sheet prices when you import them, plus YGOPRODeck set prices and a same-origin snapshot of tcgcsv TCGplayer market prices (`public/tcgcsv-prices.json`, Unlimited and 1st Edition where listed). The app does not call tcgcsv.com from the browser (that host has no CORS); the snapshot is refreshed in the Pages workflow.
 
 ## Tech
 

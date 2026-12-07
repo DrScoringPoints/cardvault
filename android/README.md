@@ -2,10 +2,10 @@
 
 A thin Kotlin shell around the CardVault web app. The Vite build is bundled into the APK as assets and served
 through `WebViewAssetLoader` at `https://appassets.androidplatform.net/`, so the app opens offline. Card data
-(YGOPRODeck) and sync (api.github.com) still use the network. Personal use, no ads, no sign-in, only the
+(YGOPRODeck) and sync (api.github.com) still use the network. Prices use a same-origin snapshot (`tcgcsv-prices.json`) of tcgcsv Unlimited and 1st Edition market prices, not a live tcgcsv.com call (that host has no CORS). Personal use, no ads, no sign-in, only the
 `INTERNET` permission.
 
-- Package `com.cardvault.app`, minSdk 26, targetSdk 36, version 1.0.0 (versionCode 1).
+- Package `com.cardvault.app`, minSdk 26, targetSdk 36, version 1.0.2 (versionCode 3).
 - DOM storage on: the collection lives in IndexedDB/localStorage inside the app. It is separate from the browser
   copy of the site, so move data across with a JSON backup or GitHub Sync.
 - Hardware Back walks the hash router, then leaves the app.

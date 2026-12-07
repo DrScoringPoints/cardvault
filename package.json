@@ -1,7 +1,7 @@
 {
   "name": "cardvault",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "Personal card collection tracker. Static web app, no backend, data stays in your browser.",
   "type": "module",
   "scripts": {
@@ -10,7 +10,8 @@
     "build:android": "tsc --noEmit && vite build --outDir dist-android --emptyOutDir --target chrome83",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "refresh:reprint-prices": "node scripts/refresh-reprint-prices.mjs"
   },
   "dependencies": {
     "pako": "^2.1.0",

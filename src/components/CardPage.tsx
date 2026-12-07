@@ -2,9 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { getCardInfo, getCardsets, isTcgPrinting, tcgplayerSearchUrl, type CardInfo, type TcgSet } from '../lib/ygo';
 import { getShowArt } from '../lib/settings';
-import { matchesOwnedPrinting, money } from '../lib/stats';
+import { money } from '../lib/stats';
 import { formatAz } from '../lib/format';
-import { Rarity } from './ui';
+import { OwnedMeta, Rarity } from './ui';
+import { AddToWishlist } from './Wishlist';
+import { LocalShops } from './LocalShops';
+import { numberFor, rarityFor } from '../lib/printings';
+import { shortDate } from '../lib/format';
+
+/** yyyy-mm-dd in the device's zone, for a date input. */
+function localDateInput(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+import { printingSetLabel } from '../lib/reprint-editions';
+import { hitOwnsPrinting, markIdForPrinting, ownedEditionOf, ownedPrintingOf, printingOn, sortByPriceAsc, usesNamePrintings } from '../lib/printings';
 
 export function CardPage({ name }: { name: string }) {
   const { state, dispatch } = useStore();
@@ -65,10 +77,31 @@ export function CardPage({ name }: { name: string }) {
                 <label className="check-label">
                   <button className={`check ${card.owned ? 'on' : ''}`} onClick={() => dispatch({ type: 'toggle', collectionId: col.id, cardId: card.id })} aria-pressed={card.owned}>{card.owned ? '✓' : ''}</button>
                   <a href={`#/c/${col.id}`}>{col.name}</a>
-                  <span className="mono muted">{card.number}</span>
-                  <Rarity r={card.rarity} />
-                  {card.owned ? <span className="ok">owned</span> : <span className="muted">needed</span>}
+                  {usesNamePrintings(col) ? (
+                    card.owned && ownedPrintingOf(card, col)
+                      ? <span className="muted small">{(() => { const p = printingOn(card, ownedPrintingOf(card, col)); return p ? `${printingSetLabel(p.label, p.number)} · ${p.number} · ${p.rarity}` : 'Printing marked'; })()}</span>
+                      : <span className="muted small">{card.owned ? 'Printing optional' : 'needed'}</span>
+                  ) : (
+                    <>
+                      <span className="mono muted">{card.owned ? numberFor(card, col) : card.number}</span>
+                      {card.owned && printingOn(card, ownedPrintingOf(card, col)) && <span className="muted small">{printingOn(card, ownedPrintingOf(card, col))!.label}</span>}
+                      {card.owned && card.ownedEdition === '1st' && <span className="muted small">1st Ed</span>}
+                      <Rarity r={card.owned ? rarityFor(card, col) : card.rarity} />
+                      {card.owned ? <span className="ok">owned</span> : <span className="muted">needed</span>}
+                    </>
+                  )}
                 </label>
+                {card.owned && (
+                  <div className="owned-detail">
+                    <OwnedMeta it={{ card, col, idx: 0 }} />
+                    <label className="small">Paid $<input className="input tiny" type="number" min="0" step="0.01" inputMode="decimal" defaultValue={card.paid ?? ''} placeholder="optional" aria-label={`Price paid per copy for ${card.name}`}
+                      onBlur={(e) => { const v = e.target.value.trim(); const n = v === '' ? null : parseFloat(v); if ((n ?? null) !== (card.paid ?? null) && (n == null || n >= 0)) dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, paid: n }); }} /></label>
+                    <span className="muted small">basis {money(card.basis)}{card.paid == null ? ' (market when added)' : ''}</span>
+                    <span className="small">{card.addedAt ? `Added ${shortDate(card.addedAt)}` : 'Added date not set yet'}</span>
+                    <label className="small">Edit date <input className="input tiny" type="date" aria-label={`Date added for ${card.name}`} defaultValue={card.addedAt ? localDateInput(card.addedAt) : ''} key={card.addedAt ?? ''}
+                      onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) dispatch({ type: 'setAddedAt', collectionId: col.id, cardId: card.id, addedAt: new Date(`${v}T12:00:00`).toISOString() }); }} /></label>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -85,7 +118,7 @@ export function CardPage({ name }: { name: string }) {
 
       <section className="panel">
         <h2>Prices</h2>
-        <p className="muted small">via YGOPRODeck, may lag TCGplayer{info ? ` · fetched ${formatAz(info.fetchedAt)}` : ''}</p>
+        <p className="muted small">Card-level price via YGOPRODeck, may lag TCGplayer{info ? ` · fetched ${formatAz(info.fetchedAt)}` : ''}. Printing rows below use the tcgcsv prices the rest of the app uses.</p>
         {info && (
           <div className="kv" style={{ marginTop: 10, maxWidth: 420 }}>
             <div><span>TCGplayer (market, YGOPRODeck)</span><b>{money(info.tcgplayerPrice)}</b></div>
@@ -95,21 +128,50 @@ export function CardPage({ name }: { name: string }) {
       </section>
 
       <section className="panel">
+        <h2>Wishlist</h2>
+        <AddToWishlist name={name} printings={printings.map((p) => ({ setCode: p.setCode, rarity: p.rarity, price: p.price }))} />
+      </section>
+
+      <LocalShops name={info?.name ?? name} myCodes={ownedHits.map((h) => numberFor(h.card, h.col)).filter(Boolean)} />
+
+      <section className="panel">
         <h2>Printings / Sets</h2>
-        <p className="muted small">TCG printings reported by YGOPRODeck, with each printing's set price.</p>
+        <p className="muted small">TCG printings, cheapest Unlimited first. Each row shows the Unlimited TCGplayer price and, where tcgcsv lists one, the 1st Edition price. Printings with no Unlimited price sit at the bottom and are left out of the low end of the cost-to-complete range; the high end includes 1st Edition where priced. Marking a printing or 1st Edition is optional.</p>
         <div className="table" style={{ marginTop: 10 }}>
-          {printings.map((p, i) => {
-            const listed = ownedHits.filter((h) => h.card.number.toUpperCase() === p.setCode.toUpperCase() && h.card.rarity.toLowerCase() === p.rarity.toLowerCase());
-            const mine = listed.filter((h) => matchesOwnedPrinting(h.card, p));
+          {sortByPriceAsc(printings).map((p, i) => {
+            const mine = ownedHits.filter((h) => hitOwnsPrinting(h.card, h.col, p));
+            const markable = ownedHits.filter((h) => markIdForPrinting(h.col, p));
             return (
               <div className={`row ${mine.length ? 'owned' : ''}`} key={`${p.setCode}-${p.rarity}-${i}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto auto auto' }}>
                 <div className="row-main" style={{ cursor: 'default' }}>
-                  <span className="row-name">{p.setName}</span>
+                  <span className="row-name">{printingSetLabel(p.setName, p.setCode)}</span>
                   <span className="row-sub"><span className="mono">{p.setCode}</span></span>
                 </div>
                 <Rarity r={p.rarity} />
-                <span className="price mono">{money(p.price)}</span>
-                <span className="muted small">{mine.length ? 'owned' : listed.length ? 'listed' : ''}</span>
+                <span className="price mono">{money(p.price)}{p.price1st != null && p.price1st > 0 ? ` · 1st ${money(p.price1st)}` : ''}</span>
+                <span className="printing-mark">
+                  {mine.length ? (
+                    <>
+                      <span className="ok">owned</span>
+                      {mine.map((h) => (
+                        <button
+                          key={h.col.id + '-ed'}
+                          type="button"
+                          className={`chip-print ${ownedEditionOf(h.card) === '1st' ? 'on' : ''}`}
+                          aria-pressed={ownedEditionOf(h.card) === '1st'}
+                          onClick={() => dispatch({ type: 'setOwnedEdition', collectionId: h.col.id, cardId: h.card.id, edition: ownedEditionOf(h.card) === '1st' ? 'unl' : '1st' })}
+                        >1st Ed</button>
+                      ))}
+                    </>
+                  ) : markable.map((h) => (
+                    <button
+                      key={h.col.id}
+                      type="button"
+                      className="btn ghost small"
+                      onClick={() => dispatch({ type: 'setOwnedPrinting', collectionId: h.col.id, cardId: h.card.id, printingId: markIdForPrinting(h.col, p)! })}
+                    >{markable.length === 1 ? 'I have this' : `I have this in ${h.col.name}`}</button>
+                  ))}
+                </span>
               </div>
             );
           })}

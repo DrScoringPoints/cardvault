@@ -1,27 +1,44 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { computeStats, isUpcomingDate, money, rarityBreakdown, setListNeedsReload } from '../lib/stats';
+import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, ygoPrintingId, type CompletionCost } from '../lib/printings';
+import { trackPrices } from '../lib/price-status';
+import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
+import { familyForCollection } from '../lib/reprint-editions';
 import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
+import { BinderView } from './BinderView';
 import { CardTable, Empty, Progress, Rarity, Ring, Stat } from './ui';
 import { FilterBar } from './Filters';
 import { attachSetCards, cardsFromSetInfo } from '../lib/catalog';
-import { getCardsInSet, searchCards, type CardInfo } from '../lib/ygo';
+import { getCardsInSet } from '../lib/ygo';
+import { searchPrintings, type PrintingHit } from '../lib/printing-search';
+import { matchSets, setPath } from '../lib/set-search';
 import { go } from '../lib/useHash';
+import { neighborCollections, readDashboardFilter } from '../lib/dashboard-order';
 
-export function CollectionView({ id, onOpen }: { id: string; onOpen: (it: Item) => void }) {
+export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string }) {
   const { state, dispatch } = useStore();
   const col = state.data.collections.find((c) => c.id === id);
-  const [f, set] = useFilters({ groupBy: col?.kind === 'binder' ? 'set' : 'none' });
+  const [f, set] = useFilters({ groupBy: 'none', q: initialQ });
   const [more, setMore] = useState(false);
   const [allRar, setAllRar] = useState(false);
+  const [binder, setBinder] = useState(() => { try { return localStorage.getItem('cardvault-view') === 'binder'; } catch { return false; } });
   const [loadErr, setLoadErr] = useState('');
   const [loadingSet, setLoadingSet] = useState(false);
   const [rename, setRename] = useState('');
   const [adding, setAdding] = useState('');
-  const [hits, setHits] = useState<CardInfo[]>([]);
+  const [hits, setHits] = useState<PrintingHit[]>([]);
+  const [searching, setSearching] = useState(false);
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const items = useMemo(() => (col ? itemsOf([col]) : []), [col]);
   const shown = useFiltered(items, f);
+  const setCodeHits = adding.trim().length >= 3 ? matchSets(adding, state.data.collections) : [];
+  // High end only on real set tiles; A-Z / binders show the low end (the priciest of everything is not useful there).
+  const tileCost = (cc: CompletionCost) => (col && usesNamePrintings(col) ? lowOnly(cc) : cc);
+  const viewCost = tileCost(completionCost(shown.map((x) => x.card)));
+  const viewNeed = viewCost.low > 0 || viewCost.missing
+    ? formatCostToComplete(viewCost, 'still needed in this view')
+    : { text: '', note: undefined as string | undefined };
   const stats = useMemo(() => computeStats(col?.cards ?? []), [col]);
   const rar = useMemo(() => rarityBreakdown(col?.cards ?? []), [col]);
 
@@ -48,14 +65,74 @@ export function CollectionView({ id, onOpen }: { id: string; onOpen: (it: Item) 
   }, [col?.id, col?.cardsLoaded, col?.officialCount, col?.cards.length, dispatch]);
 
   useEffect(() => {
-    const q = adding.trim();
-    if (q.length < 2) { setHits([]); return; }
+    if (!col || !col.cards.length || !needsPrintingHydration(col)) return;
     let dead = false;
+    const target = col;
+    setLoadingSet(true);
+    trackPrices(hydrateCollectionPrintings(target))
+      .then((cards) => {
+        if (dead || !cards) return;
+        dispatch({ type: 'setCards', collectionId: target.id, cards });
+      })
+      .catch((e: Error) => { if (!dead) setLoadErr(e.message); })
+      .finally(() => { if (!dead) setLoadingSet(false); });
+    return () => { dead = true; };
+  }, [col?.id, col?.cards.length, col?.cardsLoaded, dispatch]);
+
+  useEffect(() => {
+    if (!col || !usesNamePrintings(col)) return;
+    const q = adding.trim();
+    if (q.length < 2) { setHits([]); setSearching(false); return; }
+    let dead = false;
+    setSearching(true);
     const t = setTimeout(() => {
-      searchCards(q, 0, 8).then((r) => { if (!dead) setHits(r.cards); }).catch(() => { if (!dead) setHits([]); });
+      searchPrintings(q, state.data.collections, { allowNetwork: true, limit: 12 })
+        .then((r) => { if (!dead) setHits(r); })
+        .catch(() => { if (!dead) setHits([]); })
+        .finally(() => { if (!dead) setSearching(false); });
     }, 300);
     return () => { dead = true; clearTimeout(t); };
-  }, [adding]);
+  }, [adding, col?.id, state.data.collections]);
+
+
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!col) return;
+    const ignore = (el: EventTarget | null) => {
+      const n = el instanceof Element ? el : null;
+      return !!n?.closest('input, textarea, select, button, a, .table, .quick-add, .filters, .print-select');
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      const n = neighborCollections(state.data.collections, state.data.trunks, col.id, readDashboardFilter());
+      if (e.key === 'ArrowLeft' && n.prev) { e.preventDefault(); go(`/c/${n.prev.id}`); }
+      if (e.key === 'ArrowRight' && n.next) { e.preventDefault(); go(`/c/${n.next.id}`); }
+    };
+    const onStart = (e: TouchEvent) => {
+      if (ignore(e.target) || e.changedTouches.length !== 1) { swipeFrom.current = null; return; }
+      swipeFrom.current = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    };
+    const onEnd = (e: TouchEvent) => {
+      const start = swipeFrom.current;
+      swipeFrom.current = null;
+      if (!start || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - start.x;
+      const dy = e.changedTouches[0].clientY - start.y;
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const n = neighborCollections(state.data.collections, state.data.trunks, col.id, readDashboardFilter());
+      if (dx < 0 && n.next) go(`/c/${n.next.id}`);
+      if (dx > 0 && n.prev) go(`/c/${n.prev.id}`);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [col?.id, state.data.collections, state.data.trunks]);
 
   if (!col) return <Empty>Collection not found. <a href="#/">Back to dashboard</a></Empty>;
   const rep = col.reported;
@@ -68,18 +145,43 @@ export function CollectionView({ id, onOpen }: { id: string; onOpen: (it: Item) 
     return <span className="ok">✓ matches your sheet</span>;
   })();
 
-  const addInfo = (info: CardInfo) => {
-    if (col.cards.some((c) => c.name.toLowerCase() === info.name.toLowerCase())) {
-      setAddMsg({ ok: false, text: `${info.name} is already in this collection.` });
-      return;
+  const addHit = (hit: PrintingHit, edition: '1st' | 'unl' = 'unl') => {
+    const printing = { id: hit.id || ygoPrintingId(hit.setCode, hit.rarity), label: hit.setName, number: hit.setCode, rarity: hit.rarity, price: hit.price, price1st: hit.price1st ?? null };
+    const existing = col.cards.find((c) => c.name.toLowerCase() === hit.name.toLowerCase());
+    const ts = new Date().toISOString();
+    const editionNote = edition === '1st' ? ' as 1st Edition' : '';
+    if (existing) {
+      const printings = existing.printings?.some((p) => p.id === printing.id)
+        ? existing.printings
+        : [...(existing.printings ?? []), printing];
+      dispatch({
+        type: 'setCards',
+        collectionId: col.id,
+        cards: col.cards.map((c) => c.id === existing.id
+          ? { ...c, owned: true, ownedPrinting: printing.id, ownedEdition: edition, ownedUpdatedAt: ts, number: hit.setCode || c.number, rarity: hit.rarity || c.rarity, set: hit.setName || c.set, price: hit.price, printings }
+          : c),
+      });
+      setAddMsg({ ok: true, text: `Marked ${hit.name} (${hit.setCode} ${hit.rarity})${editionNote} as owned.` });
+    } else {
+      dispatch({
+        type: 'addCard',
+        collectionId: col.id,
+        card: {
+          id: `${col.id}:${Date.now()}`,
+          number: hit.setCode,
+          name: hit.name,
+          rarity: hit.rarity,
+          price: hit.price,
+          owned: true,
+          ownedPrinting: printing.id,
+          ownedEdition: edition,
+          ownedUpdatedAt: ts,
+          set: hit.setName,
+          printings: [printing],
+        },
+      });
+      setAddMsg({ ok: true, text: `Added ${hit.name} (${hit.setCode} ${hit.rarity})${editionNote} as owned.` });
     }
-    const p = info.printings[0];
-    dispatch({
-      type: 'addCard',
-      collectionId: col.id,
-      card: { id: `${col.id}:${Date.now()}`, number: p?.setCode ?? '', name: info.name, rarity: p?.rarity ?? '', price: p?.price ?? info.tcgplayerPrice, owned: false, ownedUpdatedAt: new Date().toISOString(), set: p?.setName },
-    });
-    setAddMsg({ ok: true, text: `Added ${info.name} (not marked owned).` });
     setAdding(''); setHits([]);
   };
 
@@ -89,10 +191,41 @@ export function CollectionView({ id, onOpen }: { id: string; onOpen: (it: Item) 
     go('/');
   };
 
+  const nav = neighborCollections(state.data.collections, state.data.trunks, col.id, readDashboardFilter());
+  const goPrev = () => { if (nav.prev) go(`/c/${nav.prev.id}`); };
+  const goNext = () => { if (nav.next) go(`/c/${nav.next.id}`); };
+
   return (
     <>
-      <a className="back" href="#/">← All collections</a>
-      <section className="summary">
+      <nav className="set-nav" aria-label="Nearby collections">
+        <a className="back" href="#/">← All collections</a>
+        <div className="set-nav-arrows">
+          <button
+            type="button"
+            className="set-nav-btn"
+            disabled={!nav.prev}
+            title={nav.prev ? `Previous: ${nav.prev.name}` : 'No previous collection'}
+            aria-label={nav.prev ? `Previous collection: ${nav.prev.name}` : 'No previous collection'}
+            onClick={goPrev}
+          >
+            <span aria-hidden="true">←</span>
+            <span className="set-nav-name">{nav.prev?.name ?? ''}</span>
+          </button>
+          <button
+            type="button"
+            className="set-nav-btn next"
+            disabled={!nav.next}
+            title={nav.next ? `Next: ${nav.next.name}` : 'No next collection'}
+            aria-label={nav.next ? `Next collection: ${nav.next.name}` : 'No next collection'}
+            onClick={goNext}
+          >
+            <span className="set-nav-name">{nav.next?.name ?? ''}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <span className="muted small set-nav-hint">Swipe left or right on this bar or the summary to change sets (swipes over the card list scroll instead) · ← → keys on a keyboard</span>
+      </nav>
+      <section className="summary" data-set-nav-swipe>
         <Ring pct={stats.pct} />
         <div className="grow">
           <h1 className="title">{col.name}</h1>
@@ -106,30 +239,85 @@ export function CollectionView({ id, onOpen }: { id: string; onOpen: (it: Item) 
         </div>
         <div className="stats">
           <Stat label="Owned" value={`${stats.owned} / ${stats.total || col.officialCount || 0}`} />
-          <Stat label="Value owned" value={money(stats.ownedValue)} sub={`of ${money(stats.value)}`} />
-          <Stat label="To complete" value={money(stats.cost)} sub={badge} />
+          <Stat label="Value owned" value={loadingSet ? 'Updating prices…' : money(stats.ownedValue)} sub={`of ${money(stats.value)}`} />
+          <Stat label="To complete" value={loadingSet ? 'Updating prices…' : formatCostToComplete(tileCost({ low: stats.cost, high: stats.costHigh, ranged: stats.costRanged, missing: stats.costMissing, includesFirstEdition: stats.costIncludesFirstEdition })).text} sub={<>{formatCostToComplete(tileCost({ low: stats.cost, high: stats.costHigh, ranged: stats.costRanged, missing: stats.costMissing, includesFirstEdition: stats.costIncludesFirstEdition })).note ?? badge}{stats.ownedFirstFallback ? <div className="muted small">{stats.ownedFirstFallback === 1 ? '1 owned 1st Ed card has no 1st Edition price; Unlimited used' : `${stats.ownedFirstFallback} owned 1st Ed cards have no 1st Edition price; Unlimited used`}</div> : null}</>} />
         </div>
       </section>
 
-      {loadingSet && <p className="muted">Loading the card list for this set…</p>}
+      {!usesNamePrintings(col) && stats.owned > 0 && (
+        <div className="bulk-edition muted small">
+          Edition for every owned card in this set:
+          <button className="btn small" onClick={() => { if (confirm(`Mark all ${stats.owned} owned cards in ${col.name} as 1st Edition? Cards with no 1st Edition price keep using the Unlimited price.`)) dispatch({ type: 'setEditionAll', collectionId: col.id, edition: '1st' }); }}>Mark all 1st Ed</button>
+          <button className="btn small" onClick={() => { if (confirm(`Mark all ${stats.owned} owned cards in ${col.name} as Unlimited?`)) dispatch({ type: 'setEditionAll', collectionId: col.id, edition: 'unl' }); }}>Mark all Unlimited</button>
+        </div>
+      )}
+
+      {loadingSet && <p className="muted">{col.cards.length && needsPrintingHydration(col) && !setListNeedsReload(col) ? 'Loading printing prices…' : 'Loading the card list for this set…'}</p>}
       {loadErr && <div className="notice bad">{loadErr}</div>}
 
-      {col.kind === 'custom' && (
-        <section className="panel">
-          <h2>Add a card</h2>
-          <input className="input grow" type="search" placeholder="Search the card database…" value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Add card by name" />
+      {usesNamePrintings(col) && (
+        <section className="panel quick-add">
+          <h2>Quick add</h2>
+          <p className="muted small">Type a few words — name, set or code, and rarity — then tap a printing to mark it owned in this binder.</p>
+          <input
+            className="input grow quick-add-input"
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            placeholder="e.g. jinzo psv secret or blue eyes lob ultra"
+            value={adding}
+            onChange={(e) => setAdding(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); addHit(hits[0]); } }}
+            aria-label="Search by card name, set, or rarity"
+          />
+          {searching && <p className="muted small">Searching…</p>}
           {addMsg && <div className={`notice ${addMsg.ok ? 'ok' : 'bad'}`} role="status">{addMsg.text}</div>}
-          {hits.length > 0 && (
-            <div className="table" style={{ marginTop: 8 }}>
-              {hits.map((h) => (
-                <button key={h.id} className="row row-as-btn" onClick={() => addInfo(h)}>
-                  <div className="row-main"><span className="row-name">{h.name}</span><span className="row-sub">{h.type}</span></div>
-                  <span className="muted small">Add</span>
+          {adding.trim().length >= 2 && !searching && hits.length === 0 && setCodeHits.length === 0 && (
+            <p className="muted small">No printings matched “{adding.trim()}”.</p>
+          )}
+          {setCodeHits.length > 0 && (
+            <div className="table" style={{ marginTop: 8 }} role="listbox" aria-label="Matching sets">
+              {setCodeHits.map((h) => (
+                <button type="button" className="row row-as-btn" key={h.id} onClick={() => go(setPath(h))}>
+                  <div className="row-main">
+                    <span className="row-name">{h.name}</span>
+                    <span className="row-sub"><span className="mono">{h.setCode}</span>{h.via === 'contained' ? ' · folded into this collection' : ' · open set'}</span>
+                  </div>
                 </button>
               ))}
             </div>
           )}
-          <div className="hero-actions" style={{ justifyContent: 'flex-start', marginTop: 12 }}>
+          {hits.length > 0 && (
+            <div className="table" style={{ marginTop: 8 }} role="listbox" aria-label="Matching printings">
+              {hits.map((h) => (
+                <div className="row quick-add-row" key={`${h.name}|${h.id}`} role="option">
+                  <button type="button" className="row-main" onClick={() => addHit(h)}>
+                    <span className="row-name">{h.name}</span>
+                    <span className="row-sub">
+                      <span>{h.setName}</span>
+                      <span className="mono">{h.setCode}</span>
+                    </span>
+                  </button>
+                  <Rarity r={h.rarity} />
+                  <span className="price mono">{h.price != null && h.price > 0 ? money(h.price) : '—'}{h.price1st != null && h.price1st > 0 ? ` · 1st ${money(h.price1st)}` : ''}</span>
+                  <span className="printing-mark">
+                    <button type="button" className="btn ghost small" onClick={() => addHit(h)}>Add</button>
+                    <button type="button" className="chip-print" title="Add as 1st Edition" onClick={() => addHit(h, '1st')}>1st Ed</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {col.kind === 'custom' && (
+        <section className="panel">
+          <h2>Collection</h2>
+          <div className="hero-actions" style={{ justifyContent: 'flex-start', marginTop: 4 }}>
             <input className="input" value={rename || col.name} onChange={(e) => setRename(e.target.value)} aria-label="Rename collection" />
             <button className="btn" disabled={!rename.trim() || rename.trim() === col.name} onClick={() => { dispatch({ type: 'patchCollection', id: col.id, patch: { name: rename.trim() } }); setRename(''); }}>Rename</button>
             <button className="btn danger" onClick={removeSelf}>Delete collection</button>
@@ -155,14 +343,21 @@ export function CollectionView({ id, onOpen }: { id: string; onOpen: (it: Item) 
       )}
 
       <FilterBar f={f} set={set} rarities={rar.map((r) => r.rarity)} groupOptions />
-      <div className="muted small count">{shown.length.toLocaleString()} cards · {money(shown.reduce((a, x) => a + (x.card.owned ? 0 : x.card.price ?? 0), 0))} still needed in this view</div>
-      <CardTable
+      <div className="muted small count">{shown.length.toLocaleString()} cards{viewNeed.text ? ` · ${viewNeed.text}` : ''}{viewNeed.note ? ` · ${viewNeed.note}` : ''}</div>
+      {usesNamePrintings(col) && <p className="muted small">Tap a card to compare its printings and prices, cheapest first. Marking which printing you have is optional.</p>}
+      <div className="seg" role="group" aria-label="View" style={{ margin: '6px 0' }}>
+        <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
+        <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
+      </div>
+      {binder ? <BinderView key={col.id} items={shown} onOpen={onOpen} onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}
         onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })}
+        onSetPrinting={usesNamePrintings(col) || !familyForCollection(col) ? undefined : (it, id) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, printingId: id })}
+        onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, edition })}
         onRemove={col.kind === 'custom' ? (it) => dispatch({ type: 'removeCard', collectionId: it.col.id, cardId: it.card.id }) : undefined}
-      />
+      />}
       {col.kind === 'custom' && shown.length > 0 && (
         <p className="muted small">Tip: open a card for printings and prices. Use Remove on a row to drop it from this collection.</p>
       )}

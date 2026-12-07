@@ -1,4 +1,5 @@
-import { dbGet, dbSet } from './db';
+import { dbGet, dbGetAll, dbSet } from './db';
+import { getPriceIndex, snapshotPrice, type PriceIndex } from './tcgcsv';
 
 // Card text, printings, prices and image URLs come from the free YGOPRODeck API at runtime;
 // nothing is bundled in this repo. Requests are serial and well under their 20/sec limit,
@@ -15,6 +16,8 @@ export interface Printing {
   setCode: string;
   rarity: string;
   price: number | null;
+  /** 1st Edition market from the tcgcsv snapshot, when listed. */
+  price1st?: number | null;
 }
 
 export interface CardInfo {
@@ -88,7 +91,33 @@ export function getCardInfo(name: string): Promise<CardInfo | null> {
     memo.set(key, p);
     p.catch(() => memo.delete(key));
   }
-  return p;
+  return p.then((info) => withPrices(info));
+}
+
+/**
+ * One price source: every printing takes the tcgcsv snapshot price for its exact number + rarity
+ * (the same figure set tiles, binders and totals use). A printing the snapshot does not list keeps
+ * the YGOPRODeck price. Raw YGOPRODeck data stays in the caches untouched.
+ */
+export function applySnapshotPrices(info: CardInfo, idx: PriceIndex | null): CardInfo {
+  if (!idx) return info;
+  return {
+    ...info,
+    printings: info.printings.map((p) => {
+      const hit = snapshotPrice(idx, p.setCode, p.rarity);
+      return hit ? { ...p, price: hit.price ?? p.price, price1st: hit.price1st ?? null } : p;
+    }),
+  };
+}
+
+async function withPrices(info: CardInfo | null): Promise<CardInfo | null> {
+  if (!info) return info;
+  return applySnapshotPrices(info, await getPriceIndex().catch(() => null));
+}
+
+async function withPricesAll(list: CardInfo[]): Promise<CardInfo[]> {
+  const idx = await getPriceIndex().catch(() => null);
+  return list.map((c) => applySnapshotPrices(c, idx));
 }
 
 const moneyOrNull = (v: unknown): number | null => {
@@ -173,7 +202,7 @@ export async function getCardsets(force = false): Promise<TcgSet[]> {
 export async function getCardsInSet(setName: string, force = false): Promise<CardInfo[]> {
   const key = `set:${setName.toLowerCase()}`;
   const hit = await dbGet<CachedList>('kv', key);
-  if (!force && hit && Date.now() - hit.at < TTL_MS && Array.isArray(hit.cards)) return hit.cards;
+  if (!force && hit && Date.now() - hit.at < TTL_MS && Array.isArray(hit.cards)) return withPricesAll(hit.cards);
   const cards = await throttled(async () => {
     const res = await apiGet(`${API}?cardset=${encodeURIComponent(setName)}`);
     if (res.status === 400) return [];
@@ -186,7 +215,7 @@ export async function getCardsInSet(setName: string, force = false): Promise<Car
     const k = c.name.toLowerCase();
     if (!memo.has(k)) memo.set(k, Promise.resolve(c));
   }
-  return cards;
+  return withPricesAll(cards);
 }
 
 export async function searchCards(query: string, offset = 0, num = 20): Promise<{ cards: CardInfo[]; more: boolean }> {
@@ -199,7 +228,107 @@ export async function searchCards(query: string, offset = 0, num = 20): Promise<
     const json = await res.json() as { data?: Array<Record<string, unknown>> };
     return (json.data ?? []).map((c) => parseOne(c as Parameters<typeof parseOne>[0]));
   });
-  return { cards, more: cards.length === num };
+  for (const c of cards) {
+    const k = c.name.toLowerCase();
+    if (!memo.has(k)) memo.set(k, Promise.resolve(c));
+    await dbSet('cards', k, { at: Date.now(), info: c } satisfies Cached);
+  }
+  return { cards: await withPricesAll(cards), more: cards.length === num };
+}
+
+
+/** Load many cards, using the IndexedDB cache first, then batched exact-name requests. */
+export async function getCardInfos(names: string[]): Promise<Map<string, CardInfo | null>> {
+  const out = new Map<string, CardInfo | null>();
+  const need: string[] = [];
+  const seen = new Set<string>();
+  for (const name of names) {
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (memo.has(key)) {
+      out.set(key, await memo.get(key)!);
+      continue;
+    }
+    const hit = await dbGet<Cached>('cards', key);
+    if (hit && Date.now() - hit.at < TTL_MS && (hit.info == null || Array.isArray(hit.info.printings))) {
+      memo.set(key, Promise.resolve(hit.info));
+      out.set(key, hit.info);
+      continue;
+    }
+    need.push(name);
+  }
+  const CHUNK = 8;
+  for (let i = 0; i < need.length; i += CHUNK) {
+    const chunk = need.slice(i, i + CHUNK);
+    let batch = new Map<string, CardInfo>();
+    try {
+      batch = await fetchCardBatch(chunk);
+    } catch {
+      batch = new Map();
+    }
+    for (const name of chunk) {
+      const key = name.toLowerCase();
+      const hit = batch.get(key) ?? [...batch.values()].find((c) => c.name.toLowerCase() === key);
+      if (hit) {
+        memo.set(key, Promise.resolve(hit));
+        await dbSet('cards', key, { at: Date.now(), info: hit } satisfies Cached);
+        out.set(key, hit);
+      } else {
+        out.set(key, await getCardInfo(name));
+      }
+    }
+  }
+  const idx = await getPriceIndex().catch(() => null);
+  for (const [k, v] of out) if (v) out.set(k, applySnapshotPrices(v, idx));
+  return out;
+}
+
+async function fetchCardBatch(names: string[]): Promise<Map<string, CardInfo>> {
+  return throttled(async () => {
+    const res = await apiGet(`${API}?name=${encodeURIComponent(names.join('|'))}`);
+    const map = new Map<string, CardInfo>();
+    if (res.status === 400) return map;
+    if (!res.ok) throw new Error(`YGOPRODeck error ${res.status}`);
+    const json = await res.json() as { data?: Array<Record<string, unknown>> };
+    for (const rec of json.data ?? []) {
+      const info = parseOne(rec as Parameters<typeof parseOne>[0]);
+      map.set(info.name.toLowerCase(), info);
+    }
+    return map;
+  });
+}
+
+
+interface CachedCard { at: number; info: CardInfo | null }
+
+/** Card infos already in memory or IndexedDB (including cached set lists). Does not call the API. */
+export async function listCachedCardInfos(): Promise<CardInfo[]> {
+  const out: CardInfo[] = [];
+  const seen = new Set<string>();
+  const add = (info: CardInfo | null | undefined) => {
+    if (!info?.name || !Array.isArray(info.printings)) return;
+    const k = info.name.toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(info);
+  };
+  for (const p of memo.values()) {
+    try { add(await p); } catch { /* ignore */ }
+  }
+  const rows = await dbGetAll<CachedCard>('cards');
+  for (const row of rows) {
+    if (row && Date.now() - row.at < TTL_MS) add(row.info);
+  }
+  const kv = await dbGetAll<CachedList | CachedSets | unknown>('kv');
+  for (const row of kv) {
+    if (row && typeof row === 'object' && Array.isArray((row as CachedList).cards)) {
+      if (Date.now() - ((row as CachedList).at || 0) < TTL_MS) {
+        for (const c of (row as CachedList).cards) add(c);
+      }
+    }
+  }
+  return withPricesAll(out);
 }
 
 export function isTcgPrinting(p: Printing, tcgSetNames?: Set<string>): boolean {

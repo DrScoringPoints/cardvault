@@ -1,7 +1,9 @@
+import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
 import { slug } from './importer';
 import type { AppData, Card, Collection } from './types';
 import { dbGet, dbSet } from './db';
+import { familyForCollection, isAbsorbedAlias, isAnniversarySetName, numberMatchesSpec, numberSuffix, parseSetNumber } from './reprint-editions';
 import { getCardsets, type CardInfo, type TcgSet } from './ygo';
 
 export type Series = 'main' | 'side';
@@ -29,6 +31,7 @@ const SIDE_PREFIX = /^(battles of legend|dragons of legend|ghosts from the past|
 
 /** Classify a TCG set as a main (core) booster, a side booster, or neither. Curated list first (name, not code alone), then a conservative heuristic for unknown future sets. */
 export function classifySet(set: { name: string; code: string; count: number; tcgDate?: string }): Series | null {
+  if (isAnniversarySetName(set.name) || isAbsorbedAlias(set.name, set.code)) return null;
   const n = normSetName(set.name);
   if (byName.has(n)) return byName.get(n)!;
   if (excludeNames.has(n)) return null;
@@ -43,11 +46,21 @@ export function classifySet(set: { name: string; code: string; count: number; tc
 
 /** Match an existing collection to a catalog set by name (never by set code alone — codes can be shared). */
 export function findExisting(collections: Collection[], set: { name: string; code: string }): Collection | undefined {
-  const n = normSetName(set.name);
+  const names = familyNames(set);
   return collections.find((c) => {
     if (c.kind === 'custom' || c.kind === 'binder') return false;
-    return normSetName(c.name) === n;
+    return names.has(normSetName(c.name));
   });
+}
+
+function familyNames(set: { name: string; code: string }): Set<string> {
+  const names = new Set([normSetName(set.name)]);
+  const family = familyForCollection({ name: set.name, setCode: set.code });
+  if (family) {
+    names.add(normSetName(family.tileName));
+    for (const a of family.aliasNames) names.add(normSetName(a));
+  }
+  return names;
 }
 
 const uniqueId = (id: string, used: Set<string>) => {
@@ -75,10 +88,13 @@ function hasUserTicks(c: Collection): boolean {
 
 /** Merge classified booster sets into the user's collections without duplicating or dropping ticks. */
 export function applyCatalog(data: AppData, sets: TcgSet[], opts: { badgeNew: boolean; previousCodes: string[] }): CatalogSyncResult {
-  const prev = new Set(previousCodes(opts.previousCodes));
+  const prev = new Set(opts.previousCodes);
   const next = data.collections.map((c) => ({ ...c }));
   const used = new Set(next.map((c) => c.id));
   let added = 0, newlyFlagged = 0;
+  // Fold a 1.0.1 "Magic Ruler" tile into the real "Spell Ruler" tile first, so the loop below
+  // never renames the alias tile into a second "Spell Ruler" (Beat B3).
+  const absorbed = absorbAliasCollections(next);
 
   for (const s of sets) {
     const series = classifySet(s);
@@ -87,25 +103,34 @@ export function applyCatalog(data: AppData, sets: TcgSet[], opts: { badgeNew: bo
     const isUnseen = !prev.has(codeKey) && !prev.has(`NAME:${normSetName(s.name)}`);
     const isNew = opts.badgeNew && isUnseen;
     const existing = findExisting(next, s);
+    const family = familyForCollection({ name: s.name, setCode: s.code });
+    const officialCount = family?.tcgCount ?? s.count;
+    const tileName = family?.tileName ?? s.name;
+    const tileCode = family?.tileCode ?? s.code;
     if (existing) {
       existing.series = series;
       existing.tcgDate = existing.tcgDate || s.tcgDate;
-      existing.officialCount = s.count;
-      existing.setCode = existing.setCode || s.code;
+      existing.officialCount = officialCount;
+      if (family) {
+        existing.name = tileName;
+        existing.setCode = tileCode;
+      } else {
+        existing.setCode = existing.setCode || s.code;
+      }
       if (isNew) { existing.isNew = true; newlyFlagged++; }
     } else {
-      const id = uniqueId(slug(s.name) || s.code.toLowerCase(), used);
+      const id = uniqueId(slug(tileName) || tileCode.toLowerCase(), used);
       used.add(id);
       next.push({
         id,
-        name: s.name,
+        name: tileName,
         kind: 'set',
         source: 'YGOPRODeck',
         origin: 'catalog',
         series,
-        setCode: s.code,
+        setCode: tileCode,
         tcgDate: s.tcgDate || undefined,
-        officialCount: s.count,
+        officialCount,
         isNew: isNew || undefined,
         cardsLoaded: false,
         cards: [],
@@ -115,6 +140,8 @@ export function applyCatalog(data: AppData, sets: TcgSet[], opts: { badgeNew: bo
     }
   }
 
+  absorbAliasCollections(next);
+
   const kept = next.filter((c) => {
     if (!isRebuildableCatalog(c) || hasUserTicks(c) || c.kind !== 'set') return true;
     const series = classifySet({ name: c.name, code: c.setCode ?? '', count: c.officialCount ?? 0, tcgDate: c.tcgDate });
@@ -122,7 +149,7 @@ export function applyCatalog(data: AppData, sets: TcgSet[], opts: { badgeNew: bo
   });
   const removed = kept.length !== next.length;
 
-  const reallyChanged = added > 0 || removed || kept.some((c) => {
+  const reallyChanged = absorbed || added > 0 || removed || kept.some((c) => {
     const old = data.collections.find((x) => x.id === c.id);
     if (!old) return true;
     return old.series !== c.series || old.officialCount !== c.officialCount || old.tcgDate !== c.tcgDate || old.setCode !== c.setCode || old.isNew !== c.isNew;
@@ -141,7 +168,59 @@ export function applyCatalog(data: AppData, sets: TcgSet[], opts: { badgeNew: bo
   };
 }
 
-function previousCodes(codes: string[]): string[] { return codes; }
+/** Merge an alias tile (Magic Ruler) into its family tile (Spell Ruler); its ticks become that printing. With no family tile yet, the alias tile becomes it. */
+export function absorbAliasCollections(cols: Collection[]): boolean {
+  let changed = false;
+  const aliases = cols.filter((c) => c.kind === 'set' && isAbsorbedAlias(c.name, c.setCode) && isRebuildableCatalog(c));
+  for (const alias of aliases) {
+    const family = familyForCollection(alias);
+    if (!family) continue;
+    const markAlias = (c: Card): Card => {
+      if (!c.owned || c.ownedPrinting) return c;
+      const code = parseSetNumber(c.number)?.code;
+      const spec = family.printings.find((sp) => numberMatchesSpec(c.number, sp))
+        ?? family.printings.find((sp) => code != null && sp.code.toUpperCase() === code);
+      return spec ? { ...c, ownedPrinting: spec.id } : c;
+    };
+    const canon = cols.find((c) => c !== alias && c.kind === 'set' && familyForCollection(c) === family && !isAbsorbedAlias(c.name, c.setCode));
+    if (!canon) {
+      alias.name = family.tileName;
+      alias.setCode = family.tileCode;
+      alias.cards = alias.cards.map(markAlias);
+      changed = true;
+      continue;
+    }
+    const key = (c: Card) => `${numberSuffix(c.number) ?? c.number}|${c.name}`.toLowerCase();
+    const fromAlias = new Map(alias.cards.filter((c) => c.owned || c.ownedUpdatedAt).map((c) => [key(c), markAlias(c)]));
+    if (!canon.cards.length) {
+      canon.cards = alias.cards.map(markAlias).map((c, i) => ({ ...c, id: `${canon.id}:${i}` }));
+      if (alias.cardsLoaded) canon.cardsLoaded = alias.cardsLoaded;
+    } else {
+      const absorbed = new Set<string>();
+      canon.cards = canon.cards.map((c) => {
+        const a = fromAlias.get(key(c));
+        if (!a) return c;
+        absorbed.add(key(c));
+        // Keep whichever tick is newer; an owned canonical tick is never replaced by an unowned alias one.
+        const aNewer = (a.ownedUpdatedAt ?? '') > (c.ownedUpdatedAt ?? '');
+        if (c.owned && (!a.owned || !aNewer)) return c;
+        if (!a.owned && !aNewer) return c;
+        return { ...c, ...pickOwned(a), owned: a.owned };
+      });
+      // Cards that only exist on the alias tile (MRL-E103–E130, e.g. Beaver Warrior) would otherwise
+      // vanish when the tile is removed. Keep them on the family tile as that printing.
+      for (const [k, a] of fromAlias) {
+        if (absorbed.has(k)) continue;
+        canon.cards.push({ ...a, id: `${canon.id}:alias:${a.number}` });
+      }
+    }
+    const i = cols.indexOf(alias);
+    if (i >= 0) cols.splice(i, 1);
+    changed = true;
+  }
+  return changed;
+}
+
 
 export function catalogCodesFrom(sets: TcgSet[]): string[] {
   const out: string[] = [];
@@ -157,9 +236,23 @@ export function catalogCodesFrom(sets: TcgSet[]): string[] {
 export function attachSetCards(col: Collection, incoming: Card[]): Collection {
   const byKey = new Map(col.cards.map((c) => [`${c.number}|${c.name}`.toLowerCase(), c]));
   const byName = new Map(col.cards.map((c) => [c.name.toLowerCase(), c]));
+  const bySuffix = new Map<string, Card>();
+  for (const c of col.cards) {
+    const suffix = numberSuffix(c.number);
+    if (suffix != null) bySuffix.set(`${suffix}|${c.name}`.toLowerCase(), c);
+  }
   const cards = incoming.map((c, i) => {
-    const prev = byKey.get(`${c.number}|${c.name}`.toLowerCase()) ?? byName.get(c.name.toLowerCase());
-    return { ...c, id: `${col.id}:${i}`, owned: prev?.owned ?? c.owned, ownedUpdatedAt: prev?.ownedUpdatedAt };
+    const suffix = numberSuffix(c.number);
+    const prev = byKey.get(`${c.number}|${c.name}`.toLowerCase())
+      ?? (suffix != null ? bySuffix.get(`${suffix}|${c.name}`.toLowerCase()) : undefined)
+      ?? byName.get(c.name.toLowerCase());
+    return {
+      ...c,
+      id: `${col.id}:${i}`,
+      ...(prev ? pickOwned(prev) : {}),
+      owned: prev?.owned ?? c.owned,
+      ownedUpdatedAt: prev?.ownedUpdatedAt,
+    };
   });
   return { ...col, cards, cardsLoaded: true, isNew: undefined };
 }

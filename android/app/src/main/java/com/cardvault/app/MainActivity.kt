@@ -109,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.addJavascriptInterface(DownloadBridge(this), BRIDGE_NAME)
+        webView.addJavascriptInterface(ShopBridge(this, webView), ShopBridge.NAME)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =

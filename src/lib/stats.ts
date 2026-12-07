@@ -1,14 +1,26 @@
-import type { Card, Collection, Stats } from './types';
+import type { Card, CardCondition, Collection, Stats } from './types';
+import { familyForCollection } from './reprint-editions';
+import { completionCost, formatCostToComplete, missingFirstEditionPrice, numberFor, ownedEditionOf, priceFor, rarityFor } from './printings';
 
 export function computeStats(cards: Card[]): Stats {
-  let owned = 0, value = 0, ownedValue = 0;
+  let owned = 0, value = 0, ownedValue = 0, ownedFirstFallback = 0;
   for (const c of cards) {
-    const p = c.price ?? 0;
+    const p = priceFor(c) ?? 0;
     value += p;
-    if (c.owned) { owned++; ownedValue += p; }
+    if (c.owned) {
+      owned++;
+      ownedValue += p;
+      if (missingFirstEditionPrice(c)) ownedFirstFallback++;
+    }
   }
   const total = cards.length;
-  return { total, owned, pct: total ? (owned / total) * 100 : 0, value, ownedValue, cost: value - ownedValue };
+  const cc = completionCost(cards);
+  return {
+    total, owned, pct: total ? (owned / total) * 100 : 0, value, ownedValue,
+    cost: cc.low, costHigh: cc.high, costRanged: cc.ranged, costMissing: cc.missing,
+    costIncludesFirstEdition: cc.includesFirstEdition,
+    ownedFirstFallback,
+  };
 }
 
 export const money = (n: number | null | undefined) =>
@@ -17,7 +29,7 @@ export const money = (n: number | null | undefined) =>
 export function rarityBreakdown(cards: Card[]) {
   const map = new Map<string, { rarity: string; total: number; owned: number }>();
   for (const c of cards) {
-    const key = c.rarity || 'Unknown';
+    const key = rarityFor(c) || 'Unknown';
     const e = map.get(key) ?? { rarity: key, total: 0, owned: 0 };
     e.total++;
     if (c.owned) e.owned++;
@@ -48,9 +60,10 @@ export function tileProgress(col: Collection): { owned: number; total: number | 
   const pct = total ? (s.owned / total) * 100 : 0;
   const countLabel = total != null ? `${s.owned} / ${total} cards` : '—';
   const complete = !pending && s.total > 0 && s.owned >= (official ?? s.total);
+  const finish = formatCostToComplete({ low: s.cost, high: s.costHigh, ranged: s.costRanged, missing: s.costMissing, includesFirstEdition: s.costIncludesFirstEdition }, 'to finish');
   const status = pending ? 'Open to load list'
     : complete ? 'Complete ✓'
-    : s.cost > 0 ? `${money(s.cost)} to finish`
+    : s.cost > 0 || s.costHigh > 0 || s.costMissing > 0 ? (finish.note ? `${finish.text} (${finish.note})` : finish.text)
     : s.total ? 'Prices unknown'
     : 'Empty';
   return { owned: s.owned, total, pct, pending, countLabel, status };
@@ -89,6 +102,104 @@ export function hasExportableData(cols: Collection[]): boolean {
 export function setListNeedsReload(col: Collection): boolean {
   if (col.kind === 'custom' || col.kind === 'binder') return false;
   if (col.cardsLoaded === false) return true;
-  const official = col.officialCount;
+  const family = familyForCollection(col);
+  const official = family?.tcgCount ?? col.officialCount;
   return typeof official === 'number' && official > 0 && col.cards.length < official;
+}
+
+/** One physical card: same name + set code + rarity + edition, even when listed in two collections. */
+export function ownedIdentityKey(card: Card, col?: Collection): string {
+  return [
+    card.name.trim().toLowerCase(),
+    numberFor(card, col).toUpperCase(),
+    rarityFor(card, col).toLowerCase(),
+    ownedEditionOf(card) === '1st' ? '1st' : 'unl',
+  ].join('|');
+}
+
+export const COLLECTION_WORTH_RULE = 'Same card + set code + rarity + edition in more than one collection is counted once. A 1st Edition and an Unlimited of the same printing are counted separately. Quantity and condition are applied when set.';
+
+/** Price data (TCGplayer market via YGOPRODeck / tcgcsv) has no per-condition prices, so these labeled multipliers are used. */
+export const CONDITION_MULT: Record<CardCondition, number> = { NM: 1, LP: 0.85, MP: 0.7, HP: 0.5, DMG: 0.3 };
+export const CONDITION_RULE = 'Condition values use a multiplier on the Near Mint market price (LP 85%, MP 70%, HP 50%, Damaged 30%) because the price data has no per-condition prices.';
+
+/** Market value of one copy right now (condition multiplier applied), or null when unpriced. */
+export function marketUnit(card: Card, col?: Collection): number | null {
+  const p = priceFor(card, col);
+  return p != null && p > 0 ? p * CONDITION_MULT[card.condition ?? 'NM'] : null;
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Basis from scratch: paid x qty when entered, else market x qty (undefined when unpriced). */
+export function freshBasis(card: Card, col?: Collection): number | undefined {
+  const qty = card.qty ?? 1;
+  if (card.paid != null) return r2(card.paid * qty);
+  const u = marketUnit(card, col);
+  return u == null ? undefined : r2(u * qty);
+}
+
+export const BASIS_RULE = 'Gain/loss = current value minus cost basis. Basis is what you paid when you enter it, otherwise the market value when the card was marked owned, so adding cards never shows up as a gain. Changing printing, edition or condition resets an unpaid basis to market.';
+
+export interface OwnedEntry {
+  key: string;
+  /** name-free printing key used by price marks: NUMBER|rarity|edition */
+  markKey: string;
+  card: Card;
+  col: Collection;
+  name: string;
+  number: string;
+  rarity: string;
+  edition: '1st' | 'unl';
+  unit: number | null;
+  condition: CardCondition;
+  qty: number;
+  value: number;
+  basis: number | undefined;
+  fallback: boolean;
+}
+
+/** One entry per physical printing owned (see COLLECTION_WORTH_RULE), with qty and condition applied to value. */
+export function ownedEntries(collections: Collection[]): OwnedEntry[] {
+  const best = new Map<string, OwnedEntry>();
+  for (const col of collections) {
+    for (const card of col.cards) {
+      if (!card.owned) continue;
+      const key = ownedIdentityKey(card, col);
+      const unit = priceFor(card, col);
+      const prev = best.get(key);
+      const qty = card.qty ?? 1;
+      // Same card in two collections is counted once. Qty and basis always come from the same copy
+      // (the one with more copies, then the one with a usable / higher unit price).
+      const better = !prev
+        || qty > prev.qty
+        || (qty === prev.qty && ((prev.unit == null || prev.unit <= 0) && unit != null && unit > 0
+          || (prev.unit != null && unit != null && unit > prev.unit)));
+      if (!better) continue;
+      const edition = ownedEditionOf(card) === '1st' ? '1st' : 'unl';
+      const number = numberFor(card, col).toUpperCase();
+      const rarity = rarityFor(card, col);
+      const condition = card.condition ?? prev?.condition ?? 'NM';
+      best.set(key, {
+        key, markKey: `${number}|${rarity.toLowerCase()}|${edition}`, card, col, name: card.name, number, rarity, edition,
+        unit, condition, qty, value: (unit != null && unit > 0 ? unit : 0) * CONDITION_MULT[condition] * qty,
+        basis: card.basis,
+        fallback: missingFirstEditionPrice(card, col),
+      });
+    }
+  }
+  return [...best.values()];
+}
+
+export function collectionWorth(collections: Collection[]): { value: number; owned: number; missing: number; firstFallback: number; copies: number; basis: number; tracked: number; trackedValue: number; untracked: number } {
+  let value = 0, missing = 0, firstFallback = 0, copies = 0, basis = 0, tracked = 0, trackedValue = 0, untracked = 0;
+  const entries = ownedEntries(collections);
+  for (const e of entries) {
+    if (e.unit != null && e.unit > 0) value += e.value;
+    else missing++;
+    if (e.fallback) firstFallback++;
+    copies += e.qty;
+    if (e.basis != null) { basis += e.basis; tracked++; trackedValue += e.value; } else untracked++;
+  }
+  return { value, owned: entries.length, missing, firstFallback, copies, basis, tracked, trackedValue, untracked };
 }

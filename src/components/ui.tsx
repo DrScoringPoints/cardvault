@@ -1,6 +1,10 @@
+import { useStore } from '../lib/useStore';
+import { CONDITIONS, type CardCondition } from '../lib/types';
 import { useMemo, useState, type ReactNode } from 'react';
+import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
-import { isUpcomingDate, money, rarityClass, tileProgress } from '../lib/stats';
+import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingOf, rarityFor, usesNamePrintings } from '../lib/printings';
+import { isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
 import type { FilterState, Item } from '../lib/filter';
 
 export function Logo({ size = 28 }: { size?: number }) {
@@ -67,14 +71,16 @@ export function CollectionTile({ col, onOpen }: { col: Collection; onOpen: () =>
 
 interface Entry { head?: string; item?: Item; count?: number; owned?: number }
 
-export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, pageSize = 200 }: {
+export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, onSetPrinting, onSetEdition, pageSize = 200 }: {
   items: Item[]; groupBy: FilterState['groupBy']; showCollection?: boolean;
-  onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; pageSize?: number;
+  onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void;
+  onSetPrinting?: (it: Item, printingId: string) => void;
+  onSetEdition?: (it: Item, edition: '1st' | 'unl') => void; pageSize?: number;
 }) {
   const [shown, setShown] = useState(pageSize);
   const entries = useMemo(() => {
     if (groupBy === 'none') return items.map((item): Entry => ({ item }));
-    const keyOf = (it: Item) => groupBy === 'set' ? (it.card.set ?? it.card.group ?? 'Other') : groupBy === 'rarity' ? (it.card.rarity || 'Unknown') : it.col.name;
+    const keyOf = (it: Item) => groupBy === 'set' ? (it.card.set ?? it.card.group ?? 'Other') : groupBy === 'rarity' ? (rarityFor(it.card, it.col) || 'Unknown') : it.col.name;
     const order: string[] = [];
     const map = new Map<string, Item[]>();
     for (const it of items) { const k = keyOf(it); if (!map.has(k)) { map.set(k, []); order.push(k); } map.get(k)!.push(it); }
@@ -87,7 +93,7 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
       {slice.map((e, i) => e.head != null ? (
         <div className="group-head" key={`h${i}`}><span>{e.head}</span><span className="muted">{e.owned}/{e.count}</span></div>
       ) : (
-        <CardRow key={e.item!.card.id + (showCollection ? e.item!.col.id : '')} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} />
+        <CardRow key={e.item!.card.id + (showCollection ? e.item!.col.id : '')} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} onSetPrinting={onSetPrinting} onSetEdition={onSetEdition} />
       ))}
       {shown < entries.length && (
         <div className="more">
@@ -99,25 +105,99 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
   );
 }
 
-function CardRow({ it, showCollection, hideSet, onToggle, onOpen, onRemove }: { it: Item; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void }) {
+function CardRow({ it, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onSetEdition }: { it: Item; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onSetEdition?: (it: Item, edition: '1st' | 'unl') => void }) {
   const { card, col } = it;
+  const printings = card.printings ?? [];
+  const selected = ownedPrintingOf(card, col);
+  const nameOnly = usesNamePrintings(col);
+  const firstOn = ownedEditionOf(card) === '1st';
   return (
-    <div className={`row ${card.owned ? 'owned' : ''}`} role="listitem">
+    <div className={`row ${card.owned ? 'owned' : ''} ${nameOnly ? 'name-only' : ''}`} role="listitem">
       <button className={`check ${card.owned ? 'on' : ''}`} onClick={() => onToggle(it)} aria-pressed={card.owned} aria-label={`${card.owned ? 'Mark not owned' : 'Mark owned'}: ${card.name}`}>
         {card.owned ? '✓' : ''}
       </button>
-      <button className="row-main" onClick={() => onOpen(it)}>
-        <span className="row-name">{card.name}</span>
-        <span className="row-sub">
-          <span className="mono">{card.number}</span>
-          {showCollection && <span className="chip">{col.name}</span>}
-          {!showCollection && !hideSet && card.set && <span className="chip">{card.set}</span>}
-        </span>
-      </button>
-      <Rarity r={card.rarity} />
-      <span className="price mono">{money(card.price)}</span>
-      <span className="slot mono">{card.page ? `p${card.page}${card.slot ? `·${card.slot}` : ''}` : ''}</span>
+      <div className="row-main-wrap">
+        <button className="row-main" onClick={() => onOpen(it)}>
+          <span className="row-name">{card.name}</span>
+          {!nameOnly && (
+            <span className="row-sub">
+              <span className="mono">{numberFor(card, col)}</span>
+              {showCollection && <span className="chip">{col.name}</span>}
+              {!showCollection && !hideSet && card.set && <span className="chip">{card.set}</span>}
+            </span>
+          )}
+          {nameOnly && showCollection && <span className="row-sub"><span className="chip">{col.name}</span></span>}
+          {card.owned && card.addedAt && <span className="row-added muted small">Added {shortDate(card.addedAt)}</span>}
+        </button>
+        {!nameOnly && onSetPrinting && printings.length > 1 && (
+          printings.length <= 4 ? (
+            <span className="printing-chips">
+              {printings.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`chip-print ${selected === p.id ? 'on' : ''}`}
+                  aria-pressed={selected === p.id}
+                  title={`${p.label} · ${p.number} · ${p.rarity}${p.price != null ? ` · $${p.price}` : ''}`}
+                  onClick={() => onSetPrinting(it, p.id)}
+                >{p.label}</button>
+              ))}
+            </span>
+          ) : (
+            <span className="printing-chips">
+              <select
+                className="print-select"
+                aria-label={`Printing of ${card.name}`}
+                value={selected ?? ''}
+                onChange={(e) => { const id = e.target.value; if (id) onSetPrinting(it, id); }}
+              >
+                <option value="" disabled>Choose printing</option>
+                {printings.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} · {p.number} · {p.rarity}{p.price != null ? ` · $${p.price}` : ''}
+                  </option>
+                ))}
+              </select>
+            </span>
+          )
+        )}
+        {card.owned && <OwnedMeta it={it} />}
+        {onSetEdition && card.owned && (
+          <span className="printing-chips">
+            <button
+              type="button"
+              className={`chip-print ${firstOn ? 'on' : ''}`}
+              aria-pressed={firstOn}
+              title={firstOn
+                ? (missingFirstEditionPrice(card, col) ? 'No 1st Edition price listed; Unlimited is used in totals' : 'Marked as 1st Edition')
+                : 'Mark as 1st Edition'}
+              onClick={() => onSetEdition(it, firstOn ? 'unl' : '1st')}
+            >1st Ed</button>
+          </span>
+        )}
+      </div>
+      {!nameOnly && <Rarity r={rarityFor(card, col)} />}
+      {!nameOnly && <span className="price mono">{formatCardPrice(card, col)}</span>}
+      {!nameOnly && <span className="slot mono">{card.page ? `p${card.page}${card.slot ? `·${card.slot}` : ''}` : ''}</span>}
       {onRemove && <button className="btn ghost row-remove" onClick={() => onRemove(it)} aria-label={`Remove ${card.name}`}>Remove</button>}
     </div>
+  );
+}
+
+/** Condition + quantity pickers on an owned row. */
+export function OwnedMeta({ it }: { it: Item }) {
+  const { dispatch } = useStore();
+  const { card, col } = it;
+  return (
+    <span className="printing-chips owned-meta">
+      <select className="print-select tiny-select" value={card.condition ?? 'NM'} aria-label={`Condition of ${card.name}`}
+        onChange={(e) => dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, condition: e.target.value as CardCondition })}>
+        {CONDITIONS.map((c) => <option key={c} value={c}>{c === 'DMG' ? 'Damaged' : c}</option>)}
+      </select>
+      <select className="print-select tiny-select" value={card.qty ?? 1} aria-label={`Copies of ${card.name}`}
+        onChange={(e) => dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, qty: Number(e.target.value) })}>
+        {Array.from({ length: Math.max(10, card.qty ?? 1) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>×{n}</option>)}
+      </select>
+    </span>
   );
 }

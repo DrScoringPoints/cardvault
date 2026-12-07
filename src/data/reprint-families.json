@@ -1,0 +1,157 @@
+[
+  {
+    "id": "lob",
+    "tileName": "Legend of Blue Eyes White Dragon",
+    "tileCode": "LOB",
+    "aliasNames": [],
+    "aliasCodes": [],
+    "tcgCount": 126,
+    "printings": [
+      {
+        "id": "lob",
+        "label": "Original",
+        "tcgcsvGroupId": 330,
+        "code": "LOB",
+        "region": ""
+      },
+      {
+        "id": "lob-25th",
+        "label": "25th Anniversary",
+        "tcgcsvGroupId": 23050,
+        "code": "LOB",
+        "region": "EN"
+      }
+    ]
+  },
+  {
+    "id": "mrd",
+    "tileName": "Metal Raiders",
+    "tileCode": "MRD",
+    "aliasNames": [],
+    "aliasCodes": [],
+    "tcgCount": 144,
+    "printings": [
+      {
+        "id": "mrd",
+        "label": "Original",
+        "tcgcsvGroupId": 255,
+        "code": "MRD",
+        "region": ""
+      },
+      {
+        "id": "mrd-25th",
+        "label": "25th Anniversary",
+        "tcgcsvGroupId": 23052,
+        "code": "MRD",
+        "region": "EN"
+      }
+    ]
+  },
+  {
+    "id": "srl",
+    "tileName": "Spell Ruler",
+    "tileCode": "SRL",
+    "aliasNames": [
+      "Magic Ruler"
+    ],
+    "aliasCodes": [
+      "MRL"
+    ],
+    "tcgCount": 104,
+    "printings": [
+      {
+        "id": "mrl",
+        "label": "Magic Ruler",
+        "tcgcsvGroupId": 249,
+        "code": "MRL",
+        "region": ""
+      },
+      {
+        "id": "srl",
+        "label": "Spell Ruler",
+        "tcgcsvGroupId": 1819,
+        "code": "SRL",
+        "region": ""
+      },
+      {
+        "id": "srl-25th",
+        "label": "25th Anniversary",
+        "tcgcsvGroupId": 23053,
+        "code": "SRL",
+        "region": "EN"
+      }
+    ]
+  },
+  {
+    "id": "psv",
+    "tileName": "Pharaoh's Servant",
+    "tileCode": "PSV",
+    "aliasNames": [],
+    "aliasCodes": [],
+    "tcgCount": 105,
+    "printings": [
+      {
+        "id": "psv",
+        "label": "Original",
+        "tcgcsvGroupId": 259,
+        "code": "PSV",
+        "region": ""
+      },
+      {
+        "id": "psv-25th",
+        "label": "25th Anniversary",
+        "tcgcsvGroupId": 23054,
+        "code": "PSV",
+        "region": "EN"
+      }
+    ]
+  },
+  {
+    "id": "dcr",
+    "tileName": "Dark Crisis",
+    "tileCode": "DCR",
+    "aliasNames": [],
+    "aliasCodes": [],
+    "tcgCount": 106,
+    "printings": [
+      {
+        "id": "dcr",
+        "label": "Original",
+        "tcgcsvGroupId": 165,
+        "code": "DCR",
+        "region": ""
+      },
+      {
+        "id": "dcr-25th",
+        "label": "25th Anniversary",
+        "tcgcsvGroupId": 23055,
+        "code": "DCR",
+        "region": "EN"
+      }
+    ]
+  },
+  {
+    "id": "ioc",
+    "tileName": "Invasion of Chaos",
+    "tileCode": "IOC",
+    "aliasNames": [],
+    "aliasCodes": [],
+    "tcgCount": 112,
+    "printings": [
+      {
+        "id": "ioc",
+        "label": "Original",
+        "tcgcsvGroupId": 237,
+        "code": "IOC",
+        "region": ""
+      },
+      {
+        "id": "ioc-25th",
+        "label": "25th Anniversary",
+        "tcgcsvGroupId": 23056,
+        "code": "IOC",
+        "region": "EN"
+      }
+    ]
+  }
+]

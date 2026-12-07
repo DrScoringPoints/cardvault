@@ -24,3 +24,6 @@ async function tx<T>(store: Store, mode: IDBTransactionMode, fn: (s: IDBObjectSt
 export const dbGet = <T>(store: Store, key: string) => tx<T | undefined>(store, 'readonly', (s) => s.get(key) as IDBRequest<T | undefined>).catch(() => undefined);
 export const dbSet = (store: Store, key: string, value: unknown) => tx(store, 'readwrite', (s) => s.put(value, key)).catch(() => undefined);
 export const dbClear = (store: Store) => tx(store, 'readwrite', (s) => s.clear()).catch(() => undefined);
+
+export const dbGetAll = <T>(store: Store): Promise<T[]> =>
+  tx<T[]>(store, 'readonly', (s) => s.getAll() as IDBRequest<T[]>).catch(() => [] as T[]);

@@ -6,6 +6,9 @@ import { go } from '../lib/useHash';
 import { CardTable, Empty } from './ui';
 import { FilterBar } from './Filters';
 import { Rarity } from './ui';
+import { SetHitList } from './SetSearchBox';
+import { looksLikeCardNumber, looksLikeSetCode, matchSets } from '../lib/set-search';
+import { searchPrintings } from '../lib/printing-search';
 
 export function CardSearch({ initialQ }: { initialQ: string }) {
   const { state, dispatch } = useStore();
@@ -16,36 +19,64 @@ export function CardSearch({ initialQ }: { initialQ: string }) {
   const [f, set] = useFilters({ q: initialQ, sort: 'name' });
   const local = useFiltered(useMemo(() => itemsOf(state.data.collections), [state.data.collections]), { ...f, q });
   const rarities = useMemo(() => [...new Set(local.map((i) => i.card.rarity).filter(Boolean))].sort(), [local]);
+  const setHits = useMemo(() => q.trim().length >= 3 ? matchSets(q, state.data.collections) : [], [q, state.data.collections]);
+  const [printHits, setPrintHits] = useState<Array<{ name: string; setCode: string; rarity: string; setName: string }>>([]);
 
   useEffect(() => { setQ(initialQ); }, [initialQ]);
 
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) { setApi(null); setErr(''); return; }
+    if (term.length < 2) { setApi(null); setPrintHits([]); setErr(''); return; }
     let dead = false;
     const t = setTimeout(() => {
       setBusy(true); setErr('');
-      searchCards(term).then((res) => { if (!dead) setApi(res); })
-        .catch((e: Error) => { if (!dead) { setApi(null); setErr(e.message); } })
+      const codeish = looksLikeSetCode(term) || looksLikeCardNumber(term) || term.split(/\s+/).some((w) => looksLikeCardNumber(w) || looksLikeSetCode(w));
+      const nameSearch = !looksLikeCardNumber(term) && !/^[a-z0-9]{3,6}$/i.test(term)
+        ? searchCards(term).then((res) => { if (!dead) setApi(res); })
+        : Promise.resolve().then(() => { if (!dead) setApi(null); });
+      const printSearch = codeish
+        ? searchPrintings(term, state.data.collections, { allowNetwork: true, limit: 24 }).then((hits) => { if (!dead) setPrintHits(hits); })
+        : Promise.resolve().then(() => { if (!dead) setPrintHits([]); });
+      Promise.all([nameSearch, printSearch])
+        .catch((e: Error) => { if (!dead) { setApi(null); setPrintHits([]); setErr(e.message); } })
         .finally(() => { if (!dead) setBusy(false); });
     }, 300);
     return () => { dead = true; clearTimeout(t); };
-  }, [q]);
+  }, [q, state.data.collections]);
 
   return (
     <>
       <h1 className="title">Search cards</h1>
       <p className="muted small">Search the public card database, or just the cards already in your collections.</p>
       <div className="filters">
-        <input className="input grow" type="search" placeholder="Card name…" value={q} autoFocus
+        <input className="input grow" type="search" placeholder="Card name or set code…" value={q} autoFocus
           onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(`/search/${encodeURIComponent(q.trim())}`); }} aria-label="Search all cards" />
       </div>
       {err && <div className="notice bad">{err}</div>}
 
+      <SetHitList hits={setHits} />
+
+      {printHits.length > 0 && (
+        <section className="group">
+          <h2>Printings <span className="muted small">{printHits.length}</span></h2>
+          <div className="table">
+            {printHits.map((h, i) => (
+              <button key={`${h.name}|${h.setCode}|${h.rarity}|${i}`} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(h.name)}`)}>
+                <div className="row-main">
+                  <span className="row-name">{h.name}</span>
+                  <span className="row-sub">{h.setName} · <span className="mono">{h.setCode}</span></span>
+                </div>
+                <Rarity r={h.rarity} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="group">
         <h2>All cards {busy ? <span className="muted small">Searching…</span> : api ? <span className="muted small">{api.cards.length}{api.more ? '+' : ''}</span> : null}</h2>
         {q.trim().length < 2 && <Empty>Type at least two letters to search the card database.</Empty>}
-        {api && !api.cards.length && !busy && <Empty>No cards matched “{q.trim()}”.</Empty>}
+        {q.trim().length >= 2 && !busy && !api?.cards.length && !printHits.length && !setHits.length && <Empty>No cards matched “{q.trim()}”.</Empty>}
         <div className="table">
           {api?.cards.map((c) => (
             <button key={c.id} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(c.name)}`)}>

@@ -1,0 +1,243 @@
+import type { AppData, Card, CardPrinting, Collection, OwnedEdition } from './types';
+import { familyForCollection, numberMatchesSpec, type ReprintFamily } from './reprint-editions';
+
+/** Re-export is awkward if money lives in stats — keep a local formatter to avoid a cycle. */
+function money(n: number | null | undefined): string {
+  return n == null ? '—' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+export function pricedPrintings(printings: CardPrinting[] | undefined): CardPrinting[] {
+  return (printings ?? []).filter((p) => p.price != null && Number.isFinite(p.price) && p.price > 0);
+}
+
+export function pricedFirstEdition(printings: CardPrinting[] | undefined): CardPrinting[] {
+  return (printings ?? []).filter((p) => p.price1st != null && Number.isFinite(p.price1st) && p.price1st > 0);
+}
+
+/** Owned edition mark. Missing + owned means Unlimited. */
+export function ownedEditionOf(card: Card): OwnedEdition | undefined {
+  if (!card.owned) return undefined;
+  return card.ownedEdition === '1st' ? '1st' : 'unl';
+}
+
+export function ygoPrintingId(setCode: string, rarity: string): string {
+  return `${setCode.toUpperCase()}|${rarity.toLowerCase()}`;
+}
+
+/** Infer the owned printing from a saved id, the card number (MRL / SRL-EN / PSV-000), or a matching YGO printing. */
+export function defaultPrintingId(card: Card, family?: ReprintFamily): string | undefined {
+  if (card.ownedPrinting) {
+    if (!card.printings?.length || card.printings.some((p) => p.id === card.ownedPrinting)) return card.ownedPrinting;
+  }
+  if (family) {
+    const number = card.number.toUpperCase();
+    const hit = family.printings.find((spec) => {
+      const re = spec.region
+        ? new RegExp(`^${spec.code}-${spec.region}\\d+$`, 'i')
+        : new RegExp(`^${spec.code}-\\d+$`, 'i');
+      return re.test(number);
+    });
+    if (hit) return hit.id;
+    if (card.owned) return family.printings[0]?.id;
+    return undefined;
+  }
+  if (card.printings?.length) {
+    const num = card.number.toUpperCase();
+    const rar = (card.rarity || '').toLowerCase();
+    const exact = card.printings.find((p) => p.number.toUpperCase() === num && p.rarity.toLowerCase() === rar)
+      ?? card.printings.find((p) => p.number.toUpperCase() === num)
+      ?? card.printings.find((p) => p.id === ygoPrintingId(card.number, card.rarity));
+    if (exact) return exact.id;
+  }
+  return undefined;
+}
+
+export function familyOf(col?: { name?: string; setCode?: string }): ReprintFamily | undefined {
+  return col ? familyForCollection(col) : undefined;
+}
+
+/** Which printing a tick refers to. Existing ticks with no field are inferred from the number, else the family's first (oldest) printing. */
+export function ownedPrintingOf(card: Card, col?: { name: string; setCode?: string }): string | undefined {
+  if (!card.owned) return undefined;
+  return defaultPrintingId(card, familyOf(col));
+}
+
+export function printingOn(card: Card, id: string | undefined): CardPrinting | undefined {
+  if (!id) return undefined;
+  return card.printings?.find((p) => p.id === id);
+}
+
+/** True when 1st Ed is marked but tcgcsv has no 1st Edition price (totals may fall back to Unlimited). */
+export function missingFirstEditionPrice(card: Card, col?: { name: string; setCode?: string }): boolean {
+  if (ownedEditionOf(card) !== '1st') return false;
+  const p = printingOn(card, ownedPrintingOf(card, col));
+  return !(p?.price1st != null && p.price1st > 0);
+}
+
+/**
+ * Owned: that printing's Unlimited price, or its 1st Edition price when marked and listed.
+ * If 1st Ed is marked but has no 1st price, falls back to Unlimited (never invents a 1st price).
+ * Unowned: cheapest Unlimited printing, else the card's listed price.
+ */
+export function priceFor(card: Card, col?: { name: string; setCode?: string }): number | null {
+  const ownedId = ownedPrintingOf(card, col);
+  if (card.owned) {
+    const p = ownedId ? printingOn(card, ownedId) : undefined;
+    if (ownedEditionOf(card) === '1st' && p?.price1st != null && p.price1st > 0) return p.price1st;
+    if (p) return p.price ?? null;
+    return card.price ?? null;
+  }
+  const priced = pricedPrintings(card.printings);
+  if (priced.length) return Math.min(...priced.map((p) => p.price!));
+  return card.price ?? null;
+}
+
+/** Price shown on an owned row: blank when 1st Ed is marked but has no 1st Edition price. */
+export function displayOwnedPrice(card: Card, col?: { name: string; setCode?: string }): number | null {
+  if (missingFirstEditionPrice(card, col)) return null;
+  return priceFor(card, col);
+}
+
+export function rarityFor(card: Card, col?: { name: string; setCode?: string }): string {
+  const p = printingOn(card, ownedPrintingOf(card, col));
+  return p?.rarity || card.rarity;
+}
+
+export function numberFor(card: Card, col?: { name: string; setCode?: string }): string {
+  const p = printingOn(card, ownedPrintingOf(card, col));
+  return p?.number || card.number;
+}
+
+export interface CompletionCost {
+  low: number;
+  high: number;
+  missing: number;
+  ranged: boolean;
+  /** True when at least one missing card's high end used a 1st Edition price. */
+  includesFirstEdition: boolean;
+}
+
+/**
+ * Cost to finish the missing cards.
+ * Low = cheapest Unlimited printing of each card.
+ * High = the priciest figure across all printings and editions (Unlimited and 1st Ed where listed).
+ * Printings with no price are left out of both ends. Cards with no Unlimited price increment `missing`.
+ */
+export function completionCost(cards: Card[]): CompletionCost {
+  let low = 0, high = 0, missing = 0, ranged = false, includesFirstEdition = false;
+  for (const c of cards) {
+    if (c.owned) continue;
+    const unl = pricedPrintings(c.printings).map((p) => p.price!);
+    const first = pricedFirstEdition(c.printings).map((p) => p.price1st!);
+    if (unl.length) {
+      const mn = Math.min(...unl);
+      const mxUnl = Math.max(...unl);
+      const mxFirst = first.length ? Math.max(...first) : 0;
+      const mx = Math.max(mxUnl, mxFirst);
+      low += mn;
+      high += mx;
+      if (mx !== mn) ranged = true;
+      if (mxFirst > mxUnl) includesFirstEdition = true;
+    } else if (c.price != null && c.price > 0) {
+      const mxFirst = first.length ? Math.max(...first) : 0;
+      const mx = Math.max(c.price, mxFirst);
+      low += c.price;
+      high += mx;
+      if (mx !== c.price) ranged = true;
+      if (mxFirst > c.price) includesFirstEdition = true;
+    } else if (first.length) {
+      missing++;
+      high += Math.max(...first);
+      includesFirstEdition = true;
+      ranged = true;
+    } else {
+      missing++;
+    }
+  }
+  return { low, high, missing, ranged: ranged && low !== high, includesFirstEdition: includesFirstEdition && low !== high };
+}
+
+export function missingPriceNote(missing: number): string | undefined {
+  if (missing <= 0) return undefined;
+  return `${missing} card${missing === 1 ? '' : 's'} with no price not included`;
+}
+
+export function formatCostToComplete(cc: CompletionCost, verb = 'to complete'): { text: string; note?: string } {
+  const bits = [
+    missingPriceNote(cc.missing),
+    cc.includesFirstEdition && cc.ranged ? 'high end includes 1st Edition' : undefined,
+  ].filter(Boolean) as string[];
+  const note = bits.length ? bits.join(' · ') : undefined;
+  if (cc.low === 0 && cc.high === 0) {
+    return { text: cc.missing ? 'Prices unknown' : money(0), note };
+  }
+  if (cc.ranged) return { text: `${money(cc.low)} to ${money(cc.high)} ${verb}`, note };
+  return { text: `${money(cc.low)} ${verb}`, note };
+}
+
+/** Row price: owned printing (blank if 1st Ed is marked with no 1st price), or a low–high span for unowned cards. */
+export function formatCardPrice(card: Card, col?: { name: string; setCode?: string }): string {
+  if (card.owned) return money(displayOwnedPrice(card, col));
+  const cc = completionCost([card]);
+  if (cc.ranged) return `${money(cc.low)}–${money(cc.high)}`;
+  return money(priceFor(card, col));
+}
+
+export function printingsSignature(cards: Card[]): string {
+  return cards.map((c) => (c.printings ?? []).map((p) => `${p.id}:${p.price ?? ''}:${p.price1st ?? ''}`).join(',')).join(';');
+}
+
+/** Drop rebuildable printing lists so backups, sync, and localStorage stay small. Keeps ownedPrinting. */
+export function stripPrintings(data: AppData): AppData {
+  return {
+    ...data,
+    collections: data.collections.map((c) => ({
+      ...c,
+      cards: c.cards.map((card) => {
+        if (!card.printings) return card;
+        const { printings: _drop, ...rest } = card;
+        return rest;
+      }),
+    })),
+  };
+}
+
+export function usesNamePrintings(col: Collection): boolean {
+  if (familyForCollection(col)) return false;
+  return col.kind === 'binder' || col.kind === 'custom';
+}
+
+export { money };
+
+export function sortByPriceAsc<T extends { price: number | null }>(rows: T[]): T[] {
+  const rank = (p: T) => (p.price != null && p.price > 0 ? p.price : Number.POSITIVE_INFINITY);
+  return [...rows].sort((a, b) => rank(a) - rank(b));
+}
+
+/** Printing id to store on a tick when the user picks this set printing, or undefined if this collection does not use it. */
+export function markIdForPrinting(col: Collection, p: { setCode: string; rarity: string }): string | undefined {
+  const family = familyForCollection(col);
+  if (family) return family.printings.find((spec) => numberMatchesSpec(p.setCode, spec))?.id;
+  if (usesNamePrintings(col)) return ygoPrintingId(p.setCode, p.rarity);
+  return undefined;
+}
+
+export function hitOwnsPrinting(card: Card, col: Collection, p: { setCode: string; rarity: string }): boolean {
+  if (!card.owned) return false;
+  const id = ownedPrintingOf(card, col);
+  const mark = markIdForPrinting(col, p);
+  if (id && mark) return id === mark;
+  return card.number.toUpperCase() === p.setCode.toUpperCase() && card.rarity.toLowerCase() === p.rarity.toLowerCase();
+}
+
+/** Low end only. Used where the high end (priciest printing of everything) is not useful: A-Z / binders and the dashboard. */
+export function lowOnly(cc: CompletionCost): CompletionCost {
+  return { ...cc, high: cc.low, ranged: false, includesFirstEdition: false };
+}
+
+/** "Prices as of Dec 6, 2026" for the bundled snapshot date. */
+export function pricesAsOfText(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : `Prices as of ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} (TCGplayer market via tcgcsv)`;
+}

@@ -24,6 +24,7 @@ export function FilterBar({ f, set, rarities, hideStatus, groupOptions, showColl
         <option value="number">Set number</option>
         <option value="price-desc">Price high → low</option>
         <option value="price-asc">Price low → high</option>
+        <option value="added-desc">Date added (newest)</option>
       </select>
       {groupOptions && (
         <select className="input" value={f.groupBy} onChange={(e) => set({ groupBy: e.target.value as FilterState['groupBy'] })} aria-label="Group by">

@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type Dispatch, type ReactNode } from 'react';
 import { dbClear, dbGet, dbSet } from './db';
-import { emptyData, type AppData, type Card, type Collection } from './types';
+import { emptyData, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type PriceMark, type WishItem, type WorthSnapshot } from './types';
+import { MAX_PRICE_MARKS } from './sync';
+import { freshBasis, marketUnit } from './stats';
+import { stripPrintings } from './printings';
 import { forgetSyncSecrets, getAutoSync, getSyncToken } from './settings';
 import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
@@ -17,7 +20,16 @@ type Action =
   | { type: 'removeCollection'; id: string }
   | { type: 'addCard'; collectionId: string; card: Card }
   | { type: 'removeCard'; collectionId: string; cardId: string }
-  | { type: 'notice'; text: string | null };
+  | { type: 'notice'; text: string | null }
+  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; printingId: string }
+  | { type: 'setOwnedEdition'; collectionId: string; cardId: string; edition: '1st' | 'unl' }
+  | { type: 'setEditionAll'; collectionId: string; edition: '1st' | 'unl' }
+  | { type: 'setAddedAt'; collectionId: string; cardId: string; addedAt: string }
+  | { type: 'setCardMeta'; collectionId: string; cardId: string; condition?: CardCondition; qty?: number; paid?: number | null }
+  | { type: 'seedBasis'; day: string }
+  | { type: 'putWish'; item: WishItem }
+  | { type: 'putBoxCheck'; box: BoxCheck }
+  | { type: 'snapshot'; snap: WorthSnapshot; mark?: PriceMark };
 
 interface State { data: AppData; loaded: boolean; notice: string | null }
 
@@ -27,7 +39,16 @@ function touchCol(c: Collection, patch: Partial<Collection>): Collection {
   return { ...c, ...patch, updatedAt: now() };
 }
 
-function reducer(state: State, a: Action): State {
+/** Owned-state change on one card: a newly owned card gets addedAt + basis; an unpaid basis follows printing/edition changes. */
+/** addedAt given to cards that were already owned when 1.0.3 arrived (noon Dec 6, 2026 in Phoenix). */
+export const UPGRADE_ADDED_AT = '2026-12-06T19:00:00.000Z';
+
+function withBasis(prev: Card, next: Card, col: Collection, ts: string): Card {
+  if (!prev.owned) return { ...next, addedAt: prev.addedAt ?? ts, basis: prev.basis ?? freshBasis(next, col) };
+  return { ...next, basis: freshBasis(next, col) ?? prev.basis };
+}
+
+export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'load': return { ...state, data: a.data, loaded: true };
     case 'replace': return { ...state, data: { ...a.data, updatedAt: now() }, loaded: true };
@@ -43,9 +64,111 @@ function reducer(state: State, a: Action): State {
         c.id !== a.collectionId ? c : {
           ...c,
           updatedAt: ts,
-          cards: c.cards.map((x) => x.id === a.cardId ? { ...x, owned: !x.owned, ownedUpdatedAt: ts } : x),
+          cards: c.cards.map((x) => {
+            if (x.id !== a.cardId) return x;
+            const owned = !x.owned;
+            // Unchecking keeps the add date, basis, printing and the rest, so an accidental uncheck
+            // followed by a re-check brings back the first date and the original basis (gains don't reset).
+            if (!owned) return { ...x, owned, ownedUpdatedAt: ts };
+            const next: Card = { ...x, owned, ownedUpdatedAt: ts, addedAt: x.addedAt ?? ts };
+            return { ...next, basis: x.basis ?? freshBasis(next, c) };
+          }),
         });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'setOwnedPrinting': {
+      const ts = now();
+      const collections = state.data.collections.map((c) =>
+        c.id !== a.collectionId ? c : {
+          ...c,
+          updatedAt: ts,
+          cards: c.cards.map((x) => x.id === a.cardId ? withBasis(x, { ...x, owned: true, ownedPrinting: a.printingId, ownedUpdatedAt: ts }, c, ts) : x),
+        });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'setOwnedEdition': {
+      const ts = now();
+      const collections = state.data.collections.map((c) =>
+        c.id !== a.collectionId ? c : {
+          ...c,
+          updatedAt: ts,
+          cards: c.cards.map((x) => x.id === a.cardId ? withBasis(x, { ...x, owned: true, ownedEdition: a.edition, ownedUpdatedAt: ts }, c, ts) : x),
+        });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'setAddedAt': {
+      const ts = now();
+      const collections = state.data.collections.map((c) =>
+        c.id !== a.collectionId ? c : { ...c, updatedAt: ts, cards: c.cards.map((x) => x.id === a.cardId ? { ...x, addedAt: a.addedAt, ownedUpdatedAt: ts } : x) });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'setEditionAll': {
+      const ts = now();
+      const collections = state.data.collections.map((c) =>
+        c.id !== a.collectionId ? c : {
+          ...c,
+          updatedAt: ts,
+          cards: c.cards.map((x) => x.owned && (x.ownedEdition ?? 'unl') !== a.edition ? withBasis(x, { ...x, ownedEdition: a.edition, ownedUpdatedAt: ts }, c, ts) : x),
+        });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'setCardMeta': {
+      const ts = now();
+      const collections = state.data.collections.map((c) =>
+        c.id !== a.collectionId ? c : {
+          ...c,
+          updatedAt: ts,
+          cards: c.cards.map((x) => {
+            if (x.id !== a.cardId) return x;
+            const next: Card = { ...x, owned: true, ownedUpdatedAt: ts };
+            if ('condition' in a) next.condition = a.condition === 'NM' ? undefined : a.condition;
+            if ('qty' in a) next.qty = a.qty && a.qty > 1 ? Math.floor(a.qty) : undefined;
+            if ('paid' in a) next.paid = a.paid != null && a.paid >= 0 ? Math.round(a.paid * 100) / 100 : undefined;
+            if (!x.owned) return { ...next, addedAt: x.addedAt ?? ts, basis: x.basis ?? freshBasis(next, c) };
+            if ('paid' in a || 'condition' in a || next.paid != null) return { ...next, basis: freshBasis(next, c) ?? x.basis };
+            // qty change with no paid price: new copies at today's market, removed copies take their share of basis
+            const oldQ = x.qty ?? 1, newQ = next.qty ?? 1;
+            if (x.basis == null) return { ...next, basis: freshBasis(next, c) };
+            const u = marketUnit(next, c) ?? 0;
+            const basis = newQ >= oldQ ? x.basis + (newQ - oldQ) * u : x.basis * (newQ / oldQ);
+            return { ...next, basis: Math.round(basis * 100) / 100 };
+          }),
+        });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'seedBasis': {
+      let changed = false;
+      const collections = state.data.collections.map((c) => {
+        let touched = false;
+        const cards = c.cards.map((x) => {
+          if (!x.owned || (x.basis != null && x.addedAt)) return x;
+          // Cards already owned on or before the 1.0.3 upgrade get Dec 6, 2026. A later tick
+          // from a 1.0.1/1.0.2 client that then syncs uses that tick (or sync) date, not Dec 6.
+          const addedAt = x.addedAt ?? (x.ownedUpdatedAt && x.ownedUpdatedAt > UPGRADE_ADDED_AT ? x.ownedUpdatedAt : UPGRADE_ADDED_AT);
+          const basis = x.basis ?? freshBasis(x, c);
+          touched = true;
+          return basis == null ? { ...x, addedAt } : { ...x, addedAt, basis };
+        });
+        if (!touched) return c;
+        changed = true;
+        return { ...c, cards };
+      });
+      if (!changed && state.data.gainsSince) return state;
+      return { ...state, data: { ...state.data, collections, gainsSince: state.data.gainsSince ?? a.day, updatedAt: now() } };
+    }
+    case 'putBoxCheck': {
+      const boxChecks = [...(state.data.boxChecks ?? []).filter((b) => b.id !== a.box.id), a.box];
+      return { ...state, data: { ...state.data, boxChecks, updatedAt: now() } };
+    }
+    case 'putWish': {
+      const wishlist = [...(state.data.wishlist ?? []).filter((w) => w.id !== a.item.id), a.item];
+      return { ...state, data: { ...state.data, wishlist, updatedAt: now() } };
+    }
+    case 'snapshot': {
+      const snapshots = [...(state.data.snapshots ?? []).filter((s) => s.date !== a.snap.date), a.snap].sort((x, y) => x.date.localeCompare(y.date));
+      let priceMarks = state.data.priceMarks;
+      if (a.mark) priceMarks = [...(priceMarks ?? []).filter((m) => m.date !== a.mark!.date), a.mark].sort((x, y) => x.date.localeCompare(y.date)).slice(-MAX_PRICE_MARKS);
+      return { ...state, data: { ...state.data, snapshots, priceMarks, updatedAt: now() } };
     }
     case 'setCards': {
       const collections = state.data.collections.map((c) => c.id !== a.collectionId ? c : { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined });
@@ -120,8 +243,9 @@ function writeLocal(data: AppData) {
 }
 
 function persist(data: AppData) {
-  writeLocal(data);
-  return data.collections.length ? dbSet('kv', KEY, data) : dbClear('kv');
+  const slim = stripPrintings(data);
+  writeLocal(slim);
+  return slim.collections.length ? dbSet('kv', KEY, slim) : dbClear('kv');
 }
 
 /** Remove collection data, the cached card-text store, and the GitHub Sync token saved on this device. */
