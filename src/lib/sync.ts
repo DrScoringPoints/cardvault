@@ -1,4 +1,5 @@
 import { parseBackup } from './backup';
+import { normalizeBinderSlots } from './binder-slots';
 import { pruneEmptyTrunks } from './binders';
 import { mergeBrowse } from './dashboard-order';
 import { stripPrintings } from './printings';
@@ -73,7 +74,7 @@ export function mergeCollections(local: Collection, remote: Collection): Collect
     ...older,
     ...newer,
     id: local.id,
-    cards: mergeCards(local.cards, remote.cards, removed),
+    cards: normalizeBinderSlots(mergeCards(local.cards, remote.cards, removed), newer.pages || older.pages),
     removed,
     officialCount: newer.officialCount ?? older.officialCount,
     tcgDate: newer.tcgDate ?? older.tcgDate,

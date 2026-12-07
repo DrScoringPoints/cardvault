@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackup, backupDocument } from '../src/lib/backup';
-import { buildBinderPages, clampMoveTo, maxMovePage, moveBinderSlot, parsePageRange } from '../src/lib/binder-slots';
+import { assignStableSlots, buildBinderPages, clampMoveTo, maxMovePage, moveBinderSlot, normalizeBinderSlots, parseMoveTo, parsePageRange } from '../src/lib/binder-slots';
 import { groupSetsByBinder, orderSetsInBinder } from '../src/lib/binders';
 import { mergeImport, type ImportResult } from '../src/lib/importer';
 import { matchPrintings, type SearchCard } from '../src/lib/printing-search';
 import { compactForSync, mergeAppData, mergeCards } from '../src/lib/sync';
+import { applyFilters, itemsOf } from '../src/lib/filter';
 import { cardsPersistEqual, reducer } from '../src/lib/useStore';
 import { pickUnlimitedMarket } from '../src/lib/tcgcsv';
 import {
@@ -78,15 +79,16 @@ describe('moveBinderSlot inserts like a real binder', () => {
     expect(pages.find((p) => p.page === 2)?.pockets[0]?.card.id).toBe('i');
   });
 
-  it('grows a new page when a card is moved to last page + 1', () => {
+  it('grows a new page when a card is moved to last page + 1 on an unranged binder', () => {
     const p1 = Array.from({ length: 9 }, (_, i) => named(String.fromCharCode(97 + i), 1, i + 1));
     expect(maxMovePage(p1.map((c) => ({ page: c.page! })))).toBe(2);
-    const next = moveBinderSlot(p1, { page: 1, slot: 9 }, { page: 99, slot: 1 }, at);
+    const next = moveBinderSlot(p1, { page: 1, slot: 9 }, { page: 2, slot: 1 }, at);
     expect(next.find((x) => x.id === 'i')).toMatchObject({ page: 2, slot: 1, slotUpdatedAt: at });
     expect(next.find((x) => x.page === 1 && x.slot === 9)).toBeUndefined();
     const pages = buildBinderPages(next.map((x) => item(x)));
     expect(pages.map((p) => p.page)).toEqual([1, 2]);
     expect(pages.find((p) => p.page === 2)?.pockets[0]?.card.id).toBe('i');
+    expect(moveBinderSlot(p1, { page: 1, slot: 9 }, { page: 99, slot: 1 }, at)).toBe(p1);
   });
 
   it('stops the ripple at the first empty slot instead of shifting the whole binder', () => {
@@ -125,12 +127,17 @@ describe('moveBinderSlot inserts like a real binder', () => {
     expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 1, slot: 2, slotUpdatedAt: at });
   });
 
-  it('clamps a Move past the last page to last page + 1 (or one past the set range)', () => {
-    expect(maxMovePage([{ page: 1 }, { page: 12 }], '1-12')).toBe(13);
-    expect(clampMoveTo({ page: 99, slot: 1 }, 13)).toEqual({ page: 13, slot: 1 });
-    expect(clampMoveTo({ page: 0, slot: 1 }, 13)).toBeNull();
-    const next = moveBinderSlot([a, b, c], { page: 1, slot: 1 }, { page: 99, slot: 1 }, at, undefined, '1-12');
-    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 13, slot: 1, slotUpdatedAt: at });
+  it('keeps a ranged set inside its own pages and rejects a Move past the cap', () => {
+    expect(maxMovePage([{ page: 1 }, { page: 12 }], '1-12')).toBe(12);
+    expect(clampMoveTo({ page: 99, slot: 1 }, 12)).toBeNull();
+    expect(clampMoveTo({ page: 1.5, slot: 1 }, 12)).toBeNull();
+    expect(clampMoveTo({ page: 0, slot: 1 }, 12)).toBeNull();
+    expect(clampMoveTo({ page: 12, slot: 1 }, 12)).toEqual({ page: 12, slot: 1 });
+    const cards = [a, b, c];
+    expect(moveBinderSlot(cards, { page: 1, slot: 1 }, { page: 99, slot: 1 }, at, undefined, '1-12')).toBe(cards);
+    const next = moveBinderSlot(cards, { page: 1, slot: 1 }, { page: 12, slot: 1 }, at, undefined, '1-12');
+    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 12, slot: 1, slotUpdatedAt: at });
+    expect(next.every((x) => (x.page ?? 0) <= 12)).toBe(true);
   });
 
   it('is a no-op when the destination is the same pocket and keeps the same array', () => {
@@ -303,5 +310,128 @@ describe('setCards does not bump updatedAt on no-op or printings-only writes', (
     expect(next.data.updatedAt).not.toBe('2026-12-07T08:00:00.000Z');
     expect(next.data.collections[0].updatedAt).not.toBe('2026-12-07T08:00:00.000Z');
     expect(next.data.collections[0].cards[0].page).toBe(2);
+  });
+});
+
+
+describe('Move dialog page input', () => {
+  it('accepts whole numbers in range and explains anything else', () => {
+    expect(parseMoveTo('12', '1', 12)).toEqual({ ok: { page: 12, slot: 1 } });
+    expect(parseMoveTo('1', '9', 12)).toEqual({ ok: { page: 1, slot: 9 } });
+    expect(parseMoveTo('99', '1', 12)).toEqual({ error: 'Page must be between 1 and 12.' });
+    expect(parseMoveTo('1.5', '1', 12)).toEqual({ error: 'Enter a whole page number from 1 to 12.' });
+    expect(parseMoveTo('0', '1', 12)).toEqual({ error: 'Page must be between 1 and 12.' });
+    expect(parseMoveTo('', '1', 12)).toEqual({ error: 'Enter a whole page number from 1 to 12.' });
+  });
+});
+
+describe('filtered Move uses the full card list (Trickstar / Code of the Duelist repro)', () => {
+  const at = '2026-12-07T10:00:00.000Z';
+  const page1 = [
+    ['vendread', 'Vendread Houndhorde', 'COTD-EN000'],
+    ['wizard', 'Cyberse Wizard', 'COTD-EN001'],
+    ['backup', 'Backup Secretary', 'COTD-EN002'],
+    ['stack', 'Stack Reviver', 'COTD-EN003'],
+    ['launcher', 'Launcher Commander', 'COTD-EN004'],
+    ['salvagent', 'Salvagent Driver', 'COTD-EN005'],
+    ['lilybell', 'Trickstar Lilybell', 'COTD-EN006'],
+    ['lycoris', 'Trickstar Lycoris', 'COTD-EN007'],
+    ['candina', 'Trickstar Candina', 'COTD-EN008'],
+  ].map(([id, name, number], i) => card({ id, name, number, page: 1, slot: i + 1, owned: i >= 3 && i <= 7 }));
+
+  it('moves Trickstar Candina to p1 s1 without sharing the slot with the hidden card', () => {
+    const collection = col({
+      id: 'cotd', name: 'Code of the Duelist', setCode: 'COTD', pages: '1-12', cards: page1, trunk: 'Trunk Vol. 1',
+    });
+    const all = itemsOf([collection]);
+    const shown = applyFilters(all, { q: 'Trickstar', status: 'all', rarity: '', sort: 'sheet', groupBy: 'none' });
+    expect(shown.map((s) => s.card.name)).toEqual(['Trickstar Lilybell', 'Trickstar Lycoris', 'Trickstar Candina']);
+    const next = moveBinderSlot(collection.cards, { page: 1, slot: 9 }, { page: 1, slot: 1 }, at, buildBinderPages(all, '1-12'), '1-12');
+    const keys = next.map((c) => `${c.page}-${c.slot}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(next.find((c) => c.id === 'candina')).toMatchObject({ page: 1, slot: 1, slotUpdatedAt: at });
+    expect(next.find((c) => c.id === 'vendread')).toMatchObject({ page: 1, slot: 2, slotUpdatedAt: at });
+    expect(next.find((c) => c.id === 'lilybell')).toMatchObject({ page: 1, slot: 8 });
+    expect(next.find((c) => c.page === 1 && c.slot === 9)?.id).toBe('lycoris');
+    expect(next).toHaveLength(9);
+  });
+});
+
+describe('normalizeBinderSlots after a sync merge', () => {
+  it('lets the later slotUpdatedAt keep the pocket and shifts the other card', () => {
+    const early = card({ id: 'early', name: 'Early', page: 1, slot: 1, slotUpdatedAt: '2026-12-07T09:00:00.000Z' });
+    const late = card({ id: 'late', name: 'Late', page: 1, slot: 1, slotUpdatedAt: '2026-12-07T11:00:00.000Z' });
+    const other = card({ id: 'other', name: 'Other', page: 1, slot: 3 });
+    const next = normalizeBinderSlots([early, late, other], '1-12');
+    expect(next.find((c) => c.id === 'late')).toMatchObject({ page: 1, slot: 1, slotUpdatedAt: '2026-12-07T11:00:00.000Z' });
+    expect(next.find((c) => c.id === 'early')).toMatchObject({ page: 1, slot: 2, slotUpdatedAt: '2026-12-07T09:00:00.000Z' });
+    expect(next.find((c) => c.id === 'other')).toMatchObject({ page: 1, slot: 3 });
+    const keys = next.map((c) => `${c.page}-${c.slot}`);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('repairs a duplicate slot produced by merging two devices', () => {
+    const local = doc({
+      collections: [col({
+        id: 'cotd', name: 'Code of the Duelist', pages: '1-12',
+        cards: [
+          card({ id: 'a', name: 'A', number: 'COTD-EN001', page: 1, slot: 1, slotUpdatedAt: '2026-12-07T11:00:00.000Z' }),
+          card({ id: 'b', name: 'B', number: 'COTD-EN002', page: 1, slot: 2, slotUpdatedAt: '2026-12-07T08:00:00.000Z' }),
+        ],
+        updatedAt: '2026-12-07T11:00:00.000Z',
+      })],
+      updatedAt: '2026-12-07T11:00:00.000Z',
+    });
+    const remote = doc({
+      collections: [col({
+        id: 'cotd', name: 'Code of the Duelist', pages: '1-12',
+        cards: [
+          card({ id: 'a', name: 'A', number: 'COTD-EN001', page: 1, slot: 3, slotUpdatedAt: '2026-12-07T08:00:00.000Z' }),
+          card({ id: 'b', name: 'B', number: 'COTD-EN002', page: 1, slot: 1, slotUpdatedAt: '2026-12-07T10:00:00.000Z' }),
+        ],
+        updatedAt: '2026-12-07T10:00:00.000Z',
+      })],
+      updatedAt: '2026-12-07T10:00:00.000Z',
+    });
+    const merged = mergeAppData(local, remote);
+    const cards = merged.collections[0].cards;
+    const a = cards.find((c) => c.id === 'a')!;
+    const b = cards.find((c) => c.id === 'b')!;
+    // A has the later stamp at 1-1; B also wanted 1-1 from the remote move. A wins, B shifts.
+    expect(a).toMatchObject({ page: 1, slot: 1, slotUpdatedAt: '2026-12-07T11:00:00.000Z' });
+    expect(`${b.page}-${b.slot}`).not.toBe('1-1');
+    expect(new Set(cards.map((c) => `${c.page}-${c.slot}`)).size).toBe(cards.length);
+  });
+});
+
+describe('assignStableSlots pins loose cards inside the page range once', () => {
+  const at = '2026-12-07T10:00:00.000Z';
+
+  it('fills the first empty pockets in the range in list order and is a no-op the second time', () => {
+    const pinned = card({ id: 'a', name: 'A', page: 1, slot: 2 });
+    const looseB = card({ id: 'b', name: 'B' });
+    const looseC = card({ id: 'c', name: 'C' });
+    const cards = [pinned, looseB, looseC];
+    const first = assignStableSlots(cards, '1-2', at);
+    expect(first.find((c) => c.id === 'b')).toMatchObject({ page: 1, slot: 1, slotUpdatedAt: at });
+    expect(first.find((c) => c.id === 'c')).toMatchObject({ page: 1, slot: 3, slotUpdatedAt: at });
+    expect(first.find((c) => c.id === 'a')).toMatchObject({ page: 1, slot: 2 });
+    expect(first.find((c) => c.id === 'a')?.slotUpdatedAt).toBeUndefined();
+    expect(assignStableSlots(first, '1-2', '2026-12-07T12:00:00.000Z')).toBe(first);
+    const layout = buildBinderPages(first.map((c) => item(c)), '1-2');
+    expect(layout.map((p) => p.page)).toEqual([1, 2]);
+    expect(layout[0].pockets[0]?.card.id).toBe('b');
+    expect(layout[0].pockets[1]?.card.id).toBe('a');
+    expect(layout[0].pockets[2]?.card.id).toBe('c');
+    expect(layout[1].pockets.every((x) => x == null)).toBe(true);
+  });
+
+  it('lays unpinned cards inside the range instead of after it, even before they are stamped', () => {
+    const pinned = card({ id: 'a', name: 'A', page: 1, slot: 1 });
+    const loose = card({ id: 'loose', name: 'Loose' });
+    const pages = buildBinderPages([item(pinned), item(loose)], '1-2');
+    expect(pages.map((p) => p.page)).toEqual([1, 2]);
+    expect(pages[0].pockets[1]?.card.id).toBe('loose');
+    expect(pages.every((p) => p.page <= 2)).toBe(true);
   });
 });

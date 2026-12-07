@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildBinderPages, clampMoveTo, maxMovePage, type BinderPage, type SlotPos } from '../lib/binder-slots';
+import { buildBinderPages, maxMovePage, parseMoveTo, type BinderPage, type SlotPos } from '../lib/binder-slots';
 import type { Item } from '../lib/filter';
 import { formatCardPrice, numberFor, rarityFor } from '../lib/printings';
 import { rarityClass } from '../lib/stats';
@@ -8,15 +8,18 @@ const scrollY = () => (typeof window === 'undefined' ? 0 : window.scrollY);
 
 /** 9-pocket binder pages. Drag a card to another pocket on this page, or Move it to a page and slot. */
 export function BinderView({
-  items, pagesSpec, onToggle, onOpen, onMove,
+  items, allItems, pagesSpec, onToggle, onOpen, onMove,
 }: {
   items: Item[];
+  allItems?: Item[];
   pagesSpec?: string | null;
   onToggle: (it: Item) => void;
   onOpen: (it: Item) => void;
   onMove: (from: SlotPos, to: SlotPos, layout: BinderPage[]) => void;
 }) {
-  const pages = useMemo(() => buildBinderPages(items, pagesSpec), [items, pagesSpec]);
+  const layoutItems = allItems ?? items;
+  const pages = useMemo(() => buildBinderPages(layoutItems, pagesSpec), [layoutItems, pagesSpec]);
+  const visible = useMemo(() => new Set(items.map((it) => it.card.id)), [items]);
   const cap = maxMovePage(pages, pagesSpec);
   const [page, setPage] = useState(() => pages[0]?.page ?? 1);
   const [drag, setDrag] = useState<{ from: SlotPos; x: number; y: number; name: string } | null>(null);
@@ -34,9 +37,11 @@ export function BinderView({
   if (!pages.length) return <div className="empty">No cards in this view.</div>;
   const idx = Math.max(0, pages.findIndex((p) => p.page === page));
   const cur = pages[idx] ?? pages[0];
-  const owned = cur.pockets.filter((x) => x?.card.owned).length, filled = cur.pockets.filter(Boolean).length;
+  const visiblePockets = cur.pockets.filter((x) => x && visible.has(x.card.id));
+  const owned = visiblePockets.filter((x) => x?.card.owned).length, filled = visiblePockets.length;
   const prev = pages[idx - 1];
   const next = pages[idx + 1];
+  const dest = parseMoveTo(destPage, destSlot, cap);
 
   const posAtPoint = (x: number, y: number): SlotPos | null => {
     const el = document.elementFromPoint(x, y)?.closest('[data-slot]') as HTMLElement | null;
@@ -49,9 +54,13 @@ export function BinderView({
     if (e.button != null && e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+    const handle = e.currentTarget as HTMLElement;
+    const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 56;
+    const top = handle.getBoundingClientRect().top;
+    if (top < headerH + 8) window.scrollBy(0, top - headerH - 8);
     holdY.current = scrollY();
     dragFrom.current = from;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    handle.setPointerCapture(e.pointerId);
     document.body.classList.add('binder-dragging');
     setDrag({ from, x: e.clientX, y: e.clientY, name });
     setOver(from);
@@ -82,11 +91,9 @@ export function BinderView({
     setDestSlot(String(from.slot));
   };
   const confirmMove = () => {
-    if (!moving) return;
-    const to = clampMoveTo({ page: Number(destPage), slot: Number(destSlot) }, cap);
-    if (!to) return;
-    onMove(moving.from, to, pages);
-    setPage(to.page);
+    if (!moving || !('ok' in dest)) return;
+    onMove(moving.from, dest.ok, pages);
+    setPage(dest.ok.page);
     setMoving(null);
   };
 
@@ -103,31 +110,36 @@ export function BinderView({
           const pos = { page: cur.page, slot };
           const isOver = over?.page === cur.page && over?.slot === slot;
           const isSource = drag && drag.from.page === cur.page && drag.from.slot === slot;
-          return it ? (
-            <div
-              key={it.card.id}
-              className={`pocket ${it.card.owned ? 'owned' : ''} ${rarityClass(rarityFor(it.card, it.col))}${isOver ? ' drop-target' : ''}${isSource ? ' drag-source' : ''}`}
-              data-page={cur.page}
-              data-slot={slot}
-            >
-              <button type="button" className="pocket-handle" aria-label={`Drag ${it.card.name} to another slot on this page`} onPointerDown={(e) => startDrag(e, pos, it.card.name)}>⠿</button>
-              <button type="button" className="pocket-main" onClick={() => onToggle(it)} aria-pressed={it.card.owned} aria-label={`${it.card.owned ? 'Mark not owned' : 'Mark owned'}: ${it.card.name}`}>
-                <span className="pocket-name">{it.card.name}</span>
-                <span className="pocket-sub mono">{numberFor(it.card, it.col)}</span>
-                <span className="pocket-sub">{rarityFor(it.card, it.col)}</span>
-                <span className="pocket-price mono">{formatCardPrice(it.card, it.col)}</span>
-                {it.card.owned && <span className="pocket-check">✓</span>}
-              </button>
-              <button type="button" className="pocket-move" onClick={() => openMove(it, pos)}>Move</button>
-              <button type="button" className="pocket-info" onClick={() => onOpen(it)} aria-label={`Open ${it.card.name}`}>i</button>
-            </div>
-          ) : (
+          const shown = it && visible.has(it.card.id) ? it : null;
+          const hidden = Boolean(it && !shown);
+          if (shown) {
+            return (
+              <div
+                key={shown.card.id}
+                className={`pocket ${shown.card.owned ? 'owned' : ''} ${rarityClass(rarityFor(shown.card, shown.col))}${isOver ? ' drop-target' : ''}${isSource ? ' drag-source' : ''}`}
+                data-page={cur.page}
+                data-slot={slot}
+              >
+                <button type="button" className="pocket-handle" aria-label={`Drag ${shown.card.name} to another slot on this page`} onPointerDown={(e) => startDrag(e, pos, shown.card.name)}>⠿</button>
+                <button type="button" className="pocket-main" onClick={() => onToggle(shown)} aria-pressed={shown.card.owned} aria-label={`${shown.card.owned ? 'Mark not owned' : 'Mark owned'}: ${shown.card.name}`}>
+                  <span className="pocket-name">{shown.card.name}</span>
+                  <span className="pocket-sub mono">{numberFor(shown.card, shown.col)}</span>
+                  <span className="pocket-sub">{rarityFor(shown.card, shown.col)}</span>
+                  <span className="pocket-price mono">{formatCardPrice(shown.card, shown.col)}</span>
+                  {shown.card.owned && <span className="pocket-check">✓</span>}
+                </button>
+                <button type="button" className="pocket-move" onClick={() => openMove(shown, pos)}>Move</button>
+                <button type="button" className="pocket-info" onClick={() => onOpen(shown)} aria-label={`Open ${shown.card.name}`}>i</button>
+              </div>
+            );
+          }
+          return (
             <div
               key={`empty-${cur.page}-${slot}`}
-              className={`pocket empty-pocket${isOver ? ' drop-target' : ''}`}
+              className={`pocket empty-pocket${hidden ? ' hidden-pocket' : ''}${isOver ? ' drop-target' : ''}`}
               data-page={cur.page}
               data-slot={slot}
-              aria-label={`Empty slot ${slot} on page ${cur.page}`}
+              aria-label={hidden ? `Occupied slot ${slot} on page ${cur.page}, hidden by filter` : `Empty slot ${slot} on page ${cur.page}`}
             />
           );
         })}
@@ -141,10 +153,21 @@ export function BinderView({
         <div className="binder-move" role="dialog" aria-modal="true" aria-labelledby="binder-move-title">
           <div className="binder-move-card">
             <h2 id="binder-move-title">Move {moving.item.card.name}</h2>
-            <p className="muted small">Now on page {moving.from.page}, slot {moving.from.slot}. Pick a page and slot — including several pages away, up to page {cap}.</p>
+            <p className="muted small">Now on page {moving.from.page}, slot {moving.from.slot}. Pick a whole page number from 1 to {cap} and a slot. Pages in this set go up to page {cap}.</p>
             <label className="binder-move-field">
               Page
-              <input className="input" type="number" min={1} max={cap} inputMode="numeric" value={destPage} onChange={(e) => setDestPage(e.target.value)} aria-label="Target page" />
+              <input
+                className="input"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                value={destPage}
+                onChange={(e) => setDestPage(e.target.value)}
+                aria-label="Target page"
+                aria-invalid={'error' in dest}
+                aria-describedby={'error' in dest ? 'binder-move-error' : undefined}
+              />
             </label>
             <label className="binder-move-field">
               Slot
@@ -152,9 +175,10 @@ export function BinderView({
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
+            {'error' in dest ? <p id="binder-move-error" className="binder-move-error" role="alert">{dest.error}</p> : null}
             <div className="hero-actions" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
               <button type="button" className="btn" onClick={() => setMoving(null)}>Cancel</button>
-              <button type="button" className="btn primary" onClick={confirmMove} disabled={!clampMoveTo({ page: Number(destPage), slot: Number(destSlot) }, cap)}>Move</button>
+              <button type="button" className="btn primary" onClick={confirmMove} disabled={!('ok' in dest)}>Move</button>
             </div>
           </div>
         </div>
