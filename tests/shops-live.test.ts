@@ -3,7 +3,7 @@ import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { SHOPS, queryShop, shopsWithin, type Http } from '../src/lib/shops';
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const UA = 'CardVault/1.0.5 (personal card tracker; +https://drscoringpoints.github.io/cardvault/)'; // the honest agent the app uses; never swap in a browser UA
 const memo = new Map<string, Promise<{ status: number; text: string }>>();
 const http: Http = (r) => {
   const k = `${r.method} ${r.url} ${r.body ?? ''}`;
@@ -25,6 +25,6 @@ describe.runIf(process.env.LIVE_SHOPS === '1')('live shops', () => {
       }
       report[card] = rows;
     }
-    writeFileSync('/workspace/cardvault-103-notes/live-shops.json', JSON.stringify(report, null, 2));
+    writeFileSync('/workspace/cardvault-105-notes/live-shops.json', JSON.stringify(report, null, 2));
   }, 180000);
 });

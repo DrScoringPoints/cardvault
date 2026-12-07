@@ -4,7 +4,7 @@ import { canonicalRarity } from '../src/lib/rarity';
 import { pickerChoices, PICKER_HEAD_PX, pickerScrollDelta, pickerSetLabel, pickerSets } from '../src/lib/printing-picker';
 import { setRowMatchesQuery } from '../src/lib/printing-search';
 import { buildPriceIndex, type ReprintPriceSnapshot } from '../src/lib/tcgcsv';
-import { parsePrinting, type CardInfo } from '../src/lib/ygo';
+import { isTcgPrinting, parsePrinting, type CardInfo } from '../src/lib/ygo';
 import type { Card } from '../src/lib/types';
 
 const idx = buildPriceIndex(JSON.parse(readFileSync('public/tcgcsv-prices.json', 'utf8')) as ReprintPriceSnapshot);
@@ -51,10 +51,11 @@ describe('the printing picker lists every printing of the card', () => {
     for (const r of raw) {
       const info = infoOf(r.name);
       const hs = pickerChoices({ info, card: row(r.name, '', ''), idx });
-      for (const p of info.printings) {
+      const tcg = info.printings.filter((p) => isTcgPrinting(p));
+      for (const p of tcg) {
         expect(hs.some((h) => h.setCode === p.setCode && h.rarity === canonicalRarity(p.setCode, p.rarity)), `${r.name} ${p.setCode} ${p.rarity}`).toBe(true);
       }
-      expect(hs.length).toBeGreaterThanOrEqual(info.printings.length);
+      expect(hs.length).toBeGreaterThanOrEqual(tcg.length);
     }
   });
 
@@ -108,6 +109,8 @@ describe('the picker is two levels: sets, then rarities', () => {
     const bp = sets.find((s) => s.setCode === 'BP01-EN057')!;
     expect(bp.rarities.map((r) => r.rarity).sort()).toEqual(['Common', 'Starfoil Rare']);
     expect(pickerSetLabel(bp)).toBe('BP01-EN057 · Battle Pack: Epic Dawn · 2 rarities');
+    expect(sets.some((s) => /PT/.test(s.setCode))).toBe(false);
+    expect(sets.some((s) => s.setCode === 'OP17-EN013')).toBe(true);
   });
 
   it('typing joey or SDJ narrows straight to Starter Deck: Joey (set name words, not just the code)', () => {
@@ -164,5 +167,17 @@ describe('picker scroll on open', () => {
   });
   it('brings a row hidden under the header back into view', () => {
     expect(pickerScrollDelta({ ...base, rowTop: 100, panelTop: 160, panelBottom: 300 })).toBe(100 - 180);
+  });
+});
+
+describe('non-English region codes', () => {
+  const p = (setCode: string, setName = 'Set') => ({ setName, setCode, rarity: 'Common', price: null as number | null });
+  it('treats -PT codes as non-English, same as JP / KR / TC / SC', () => {
+    expect(isTcgPrinting(p('OP17-PT013', 'OTS Tournament Pack 17 (POR)'))).toBe(false);
+    expect(isTcgPrinting(p('OP17-EN013', 'OTS Tournament Pack 17'))).toBe(true);
+    expect(isTcgPrinting(p('SDJ-022', 'Starter Deck: Joey'))).toBe(true);
+    expect(isTcgPrinting(p('LOB-JP001'))).toBe(false);
+    // A set name in the TCG list still does not make a Portuguese number a TCG printing.
+    expect(isTcgPrinting(p('OP17-PT013', 'ots tournament pack 17 (por)'), new Set(['ots tournament pack 17 (por)']))).toBe(false);
   });
 });

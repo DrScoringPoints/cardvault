@@ -138,8 +138,8 @@ describe('local shops', () => {
 
 describe('TCGplayer Pro storefront query', () => {
   it('returns in-stock English SKUs for the exact card only', async () => {
-    const { queryShop, SHOPS: shops } = await import('../src/lib/shops');
-    const shop = shops.find((s) => s.id === 'play-or-draw-avondale')!;
+    const { queryShop } = await import('../src/lib/shops');
+    const shop = { id: 'play-or-draw-avondale', name: 'Play or Draw', city: 'Avondale', address: '', lat: 0, lng: 0, searchUrl: '', query: { kind: 'tcgpro' as const, base: 'https://playordraw.tcgplayerpro.com' } };
     const http = async (r: { url: string }) => r.url.includes('/api/catalog/search')
       ? { status: 200, text: JSON.stringify({ products: { items: [
         { id: 1, name: 'Ash Blossom & Joyous Spring', rarityName: 'Prismatic Secret Rare', setName: "2022 Tin of the Pharaoh's Gods", setUrlName: 't', productUrlName: 'ash', productLineUrlName: 'yugioh' },

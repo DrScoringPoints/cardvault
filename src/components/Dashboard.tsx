@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { COLLECTION_WORTH_RULE, collectionWorth, computeStats, money } from '../lib/stats';
 import { formatCostToComplete, lowOnly, pricesAsOfText } from '../lib/printings';
@@ -8,7 +8,7 @@ import { go } from '../lib/useHash';
 import { demoImport } from '../lib/demo';
 import { mergeImport } from '../lib/importer';
 import { CollectionTile, Ring, Stat } from './ui';
-import { BROWSE_SORTS, COL_GROUPS, DASH_SCROLL_KEY, ERAS, PROGRESS_FILTERS, collectionGroupId, filterBrowse, inScope, isStarted, pinThenSort, readDashboardFilter, readScope, readSetSort, scopeCardCount, writeDashboardFilter, writeScope, type ColGroupId, type EraId, type ProgressId, type Scope } from '../lib/dashboard-order';
+import { BROWSE_SORTS, COL_GROUPS, createScrollMemory, ERAS, PROGRESS_FILTERS, collectionGroupId, filterBrowse, inScope, isStarted, pinThenSort, readDashboardFilter, readScope, readSetSort, scopeCardCount, writeDashboardFilter, writeScope, type ColGroupId, type EraId, type ProgressId, type Scope } from '../lib/dashboard-order';
 import type { BrowseSort, BrowseView, Collection } from '../lib/types';
 
 export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { onNew: () => void; onCheckSets: () => void; catalogBusy?: boolean; listsLeft?: number }) {
@@ -44,15 +44,17 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { 
     const map: Record<string, BrowseSort> = { value: 'value', pct: 'most', name: 'az', default: 'newest', cost: 'value' };
     if (old && old !== 'default') dispatch({ type: 'setBrowse', patch: { sort: map[old] ?? 'newest' } });
   }, [browse.sort, dispatch]);
+  const scrollMem = useRef<ReturnType<typeof createScrollMemory> | undefined>(undefined);
+  if (!scrollMem.current) scrollMem.current = createScrollMemory(sessionStorage);
   useEffect(() => {
-    try {
-      const y = Number(sessionStorage.getItem(DASH_SCROLL_KEY) || 0);
-      if (y) requestAnimationFrame(() => window.scrollTo(0, y));
-    } catch { /* ignore */ }
-    const save = () => { try { sessionStorage.setItem(DASH_SCROLL_KEY, String(window.scrollY)); } catch { /* ignore */ } };
-    const onScroll = () => { save(); setShowTop(window.scrollY > 400); };
+    const mem = scrollMem.current!;
+    const y = mem.read();
+    if (y) requestAnimationFrame(() => window.scrollTo(0, y));
+    const onScroll = () => { mem.track(window.scrollY); setShowTop(window.scrollY > 400); };
+    const onLeave = () => mem.leave(window.scrollY);
     addEventListener('scroll', onScroll, { passive: true });
-    return () => { save(); removeEventListener('scroll', onScroll); };
+    addEventListener('hashchange', onLeave);
+    return () => { removeEventListener('scroll', onScroll); removeEventListener('hashchange', onLeave); };
   }, []);
 
   if (!state.loaded) return <div className="empty">Loading…</div>;
@@ -79,7 +81,7 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { 
   const visible = pinThenSort(filterBrowse(collections, { group, era, progress, q: filter }), pins, sort, recents);
   const recentCols = recents.map((r) => collections.find((c) => c.id === r.id)).filter((c): c is Collection => !!c);
   const groupsPresent = COL_GROUPS.filter((g) => collections.some((c) => collectionGroupId(c) === g.id));
-  const openCol = (id: string) => { dispatch({ type: 'touchRecent', id }); go(`/c/${id}`); };
+  const openCol = (id: string) => { scrollMem.current?.leave(window.scrollY); dispatch({ type: 'touchRecent', id }); go(`/c/${id}`); };
   const setSort = (v: BrowseSort) => dispatch({ type: 'setBrowse', patch: { sort: v } });
   const setView = (v: BrowseView) => dispatch({ type: 'setBrowse', patch: { view: v } });
 

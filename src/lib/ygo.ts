@@ -335,8 +335,9 @@ export async function listCachedCardInfos(): Promise<CardInfo[]> {
 
 export function isTcgPrinting(p: Printing, tcgSetNames?: Set<string>): boolean {
   const code = p.setCode.toUpperCase();
+  // Non-English region codes (JP, KR, Traditional/Simplified Chinese, Portuguese, …) are not TCG printings.
+  if (/[-_]?(JP|JA|KR|TC|SC|PT)\d/.test(code) || /-(JP|JA|KR|TC|SC|PT)\b/.test(code)) return false;
   if (tcgSetNames?.has(p.setName.toLowerCase())) return true;
-  if (/[-_]?(JP|JA|KR|TC|SC)\d/.test(code) || /-(JP|JA|KR|TC|SC)\b/.test(code)) return false;
   if (/-EN\d|\bEN\d/.test(code) || code.includes('-EN')) return true;
   return !/[A-Z]{2,}-[A-Z]{2}/.test(code);
 }

@@ -232,3 +232,20 @@ export function mergeBrowse(local?: BrowsePrefs, remote?: BrowsePrefs, localNewe
 }
 
 export const DASH_SCROLL_KEY = 'cardvault-dash-scroll';
+
+/**
+ * Remembered Collections scroll. The position is saved while the page is still on screen and frozen the moment the
+ * user leaves (hash change or tile click), so the next page shrinking the document, or the router's scroll-to-top,
+ * can't overwrite it with a clamped value.
+ */
+export function createScrollMemory(storage: Pick<Storage, 'getItem' | 'setItem'>, key = DASH_SCROLL_KEY) {
+  let left = false;
+  const write = (y: number) => { try { storage.setItem(key, String(Math.max(0, Math.round(y)))); } catch { /* ignore */ } };
+  return {
+    /** Call from scroll events. Ignored once the user has left. */
+    track(y: number) { if (!left) write(y); },
+    /** Call before navigating away (click or hashchange) with the position still on screen. Later calls are ignored. */
+    leave(y: number) { if (left) return; write(y); left = true; },
+    read(): number { try { const n = Number(storage.getItem(key) || 0); return n > 0 ? n : 0; } catch { return 0; } },
+  };
+}

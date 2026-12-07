@@ -1,5 +1,10 @@
 # CardVault release notes
 
+## 1.0.5 (versionCode 10)
+- Beat's two nits from 1.0.4: the remembered Collections scroll is saved while the page is still on screen and frozen when you tap a tile or leave (no more clamped position), and in-page jumps and focus stop below the sticky header (the 172 px phone header no longer covers them).
+- `-PT` set codes (for example OP17-PT013) are treated as non-English, same as JP / JA / KR / TC / SC, so they no longer show up in the printing picker.
+- Local shop stock, honest edition. CardVault asks shops only as itself (user agent `CardVault/1.0.5`), never as a browser. Amazing Discoveries (Glendale, Chandler, Gilbert) and Sun Valley Gaming are checked when you tap Check; answers are kept for 6 hours and shown with their age. Next Level Gaming, both Play or Draw locations, J and J Gaming Factory, and every other shop are clearly labeled links (TCGplayer Pro answers 403 to CardVault; J and J's public search lists boxes and decks only, no singles).
+
 ## 1.0.4.1 (versionCode 9)
 - The printing picker is two levels. Level 1 is one row per set (for example "RA01-EN016 · 25th Anniversary Rarity Collection · 7 rarities", or "SDJ-022 · Starter Deck: Joey · 1 rarity"). The set you already own is marked "yours" and listed first; the rest are in set-code order. Tap a set with one rarity to pick it immediately. Tap a set with several to expand its rarities in place (one set open at a time), each with its price. Typing filters by set code or set name, so "Joey" or "SDJ" jumps straight to Starter Deck: Joey on Penguin Soldier.
 - The picker lists every printing of the card: all of its card-data printings (for example Blue-Eyes Abyss Dragon's RA01-EN016 in all seven rarities, LDS2-EN015, MAMA-EN056, SDWD-EN007; Galaxy-Eyes Afterglow Dragon's RA01-EN017, LDS2-EN052, MAMA-EN057; Penguin Soldier's many sets including SDJ-022) plus any rarity tcgcsv lists at those numbers. It used to search whatever was cached, so a printing the cache hadn't seen (RA01 for these cards) was missing and typing RA01 said "No printings match". Typing now just narrows the card's own list.

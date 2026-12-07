@@ -132,7 +132,7 @@ export function CardPage({ name }: { name: string }) {
         <AddToWishlist name={name} printings={printings.map((p) => ({ setCode: p.setCode, rarity: p.rarity, price: p.price }))} />
       </section>
 
-      <LocalShops name={info?.name ?? name} myCodes={ownedHits.map((h) => numberFor(h.card, h.col)).filter(Boolean)} />
+      <LocalShops key={info?.name ?? name} name={info?.name ?? name} myCodes={ownedHits.map((h) => numberFor(h.card, h.col)).filter(Boolean)} />
 
       <section className="panel">
         <h2>Printings / Sets</h2>
