@@ -19,6 +19,30 @@ export interface BinderPage<T = Item> {
   pockets: (T | null)[];
 }
 
+export interface SlotPos { page: number; slot: number }
+
+export function slotIndex(pos: SlotPos): number {
+  return (pos.page - 1) * SLOTS_PER_PAGE + (pos.slot - 1);
+}
+
+export function posFromIndex(i: number): SlotPos {
+  return { page: Math.floor(i / SLOTS_PER_PAGE) + 1, slot: (i % SLOTS_PER_PAGE) + 1 };
+}
+
+/** Highest page a Move may target: one past the last built page or the set's page range. */
+export function maxMovePage(pages: { page: number }[], pagesSpec?: string | null): number {
+  const range = parsePageRange(pagesSpec);
+  const last = Math.max(range?.end ?? 0, ...pages.map((p) => p.page), 1);
+  return last + 1;
+}
+
+export function clampMoveTo(to: SlotPos, maxPage: number): SlotPos | null {
+  const page = Math.floor(Number(to.page));
+  const slot = Math.floor(Number(to.slot));
+  if (!Number.isFinite(page) || page < 1 || !isValidSlot(1, slot)) return null;
+  return { page: Math.min(page, maxPage), slot };
+}
+
 function firstEmptyAfter(pages: BinderPage[], afterPage: number): { page: number; slot: number } {
   for (const p of pages) {
     if (p.page < afterPage) continue;
@@ -35,6 +59,7 @@ function firstEmptyAfter(pages: BinderPage[], afterPage: number): { page: number
  * a set's page range stay visible so a card can be moved onto them.
  */
 export function buildBinderPages(items: Item[], pagesSpec?: string | null): BinderPage[] {
+  if (!items.length && !parsePageRange(pagesSpec)) return [];
   const placed = new Map<number, (Item | null)[]>();
   const loose: Item[] = [];
   const takePage = (page: number) => {
@@ -68,26 +93,82 @@ export function buildBinderPages(items: Item[], pagesSpec?: string | null): Bind
   return pages;
 }
 
-export interface SlotPos { page: number; slot: number }
-
-/** Swap or move the card in `from` into `to`. Occupied targets swap; empty targets leave a hole. */
-export function moveBinderSlot(cards: Card[], from: SlotPos, to: SlotPos, at: string, layout?: BinderPage[]): Card[] {
-  if (!isValidSlot(from.page, from.slot) || !isValidSlot(to.page, to.slot)) return cards;
-  if (from.page === to.page && from.slot === to.slot) return cards;
-  const occupant = (pos: SlotPos): Card | undefined => {
-    if (layout) {
-      const row = layout.find((p) => p.page === pos.page);
-      const it = row?.pockets[pos.slot - 1];
-      if (it) return cards.find((c) => c.id === it.card.id);
-    }
-    return cards.find((c) => c.page === pos.page && c.slot === pos.slot);
+function occupancy(cards: Card[], layout: BinderPage[] | undefined, minLen: number): (Card | null)[] {
+  const cells: (Card | null)[] = Array(Math.max(minLen, 0)).fill(null);
+  const put = (page: number, slot: number, card: Card) => {
+    const i = slotIndex({ page, slot });
+    while (cells.length <= i) cells.push(null);
+    if (!cells[i]) cells[i] = card;
   };
-  const a = occupant(from);
-  if (!a) return cards;
-  const b = occupant(to);
-  return cards.map((c) => {
-    if (c.id === a.id) return { ...c, page: to.page, slot: to.slot, slotUpdatedAt: at };
-    if (b && c.id === b.id) return { ...c, page: from.page, slot: from.slot, slotUpdatedAt: at };
-    return c;
+  if (layout?.length) {
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    for (const p of layout) {
+      p.pockets.forEach((it, i) => {
+        if (!it) return;
+        const card = byId.get(it.card.id);
+        if (card) put(p.page, i + 1, card);
+      });
+    }
+    return cells;
+  }
+  for (const c of cards) {
+    const page = c.page, slot = c.slot;
+    if (typeof page === 'number' && typeof slot === 'number' && isValidSlot(page, slot)) put(page, slot, c);
+  }
+  return cells;
+}
+
+/**
+ * Insert the card in `from` at `to` like a real binder. Occupied targets push later
+ * cards down one slot (page 1 slot 9 rolls to page 2 slot 1). The vacated slot
+ * closes up. An empty pocket absorbs the ripple, so a gap stops the shift. Moving
+ * onto an empty pocket just places the card there (and still closes the hole).
+ * The target page is clamped to last page + 1 (or one past the set's page range).
+ */
+export function moveBinderSlot(cards: Card[], from: SlotPos, to: SlotPos, at: string, layout?: BinderPage[], pagesSpec?: string | null): Card[] {
+  if (!isValidSlot(from.page, from.slot)) return cards;
+  const pages = layout?.length ? layout : undefined;
+  const cap = maxMovePage(pages ?? cards.filter((c) => isValidSlot(c.page, c.slot)).map((c) => ({ page: c.page! })), pagesSpec);
+  const dest = clampMoveTo(to, cap);
+  if (!dest) return cards;
+  if (from.page === dest.page && from.slot === dest.slot) return cards;
+
+  const fromI = slotIndex(from);
+  const toI = slotIndex(dest);
+  const cells = occupancy(cards, pages, Math.max(fromI, toI) + 1);
+  const moving = cells[fromI];
+  if (!moving) return cards;
+  cells[fromI] = null;
+
+  if (fromI < toI) {
+    for (let i = fromI; i < toI; i++) cells[i] = cells[i + 1] ?? null;
+    cells[toI] = moving;
+  } else {
+    let empty = -1;
+    for (let i = toI; i < cells.length; i++) {
+      if (cells[i] == null) { empty = i; break; }
+    }
+    if (empty < 0) {
+      empty = cells.length;
+      cells.push(null);
+    }
+    if (empty === toI) {
+      cells[toI] = moving;
+    } else {
+      for (let i = empty; i > toI; i--) cells[i] = cells[i - 1];
+      cells[toI] = moving;
+    }
+  }
+
+  const placed = new Map<string, SlotPos>();
+  cells.forEach((c, i) => { if (c) placed.set(c.id, posFromIndex(i)); });
+  let changed = false;
+  const next = cards.map((c) => {
+    const pos = placed.get(c.id);
+    if (!pos) return c;
+    if (c.page === pos.page && c.slot === pos.slot) return c;
+    changed = true;
+    return { ...c, page: pos.page, slot: pos.slot, slotUpdatedAt: at };
   });
+  return changed ? next : cards;
 }

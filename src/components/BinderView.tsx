@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildBinderPages, type BinderPage, type SlotPos } from '../lib/binder-slots';
+import { buildBinderPages, clampMoveTo, maxMovePage, type BinderPage, type SlotPos } from '../lib/binder-slots';
 import type { Item } from '../lib/filter';
 import { formatCardPrice, numberFor, rarityFor } from '../lib/printings';
 import { rarityClass } from '../lib/stats';
@@ -17,6 +17,7 @@ export function BinderView({
   onMove: (from: SlotPos, to: SlotPos, layout: BinderPage[]) => void;
 }) {
   const pages = useMemo(() => buildBinderPages(items, pagesSpec), [items, pagesSpec]);
+  const cap = maxMovePage(pages, pagesSpec);
   const [page, setPage] = useState(() => pages[0]?.page ?? 1);
   const [drag, setDrag] = useState<{ from: SlotPos; x: number; y: number; name: string } | null>(null);
   const [over, setOver] = useState<SlotPos | null>(null);
@@ -82,9 +83,10 @@ export function BinderView({
   };
   const confirmMove = () => {
     if (!moving) return;
-    const to = { page: Number(destPage), slot: Number(destSlot) };
+    const to = clampMoveTo({ page: Number(destPage), slot: Number(destSlot) }, cap);
+    if (!to) return;
     onMove(moving.from, to, pages);
-    if (to.page >= 1) setPage(to.page);
+    setPage(to.page);
     setMoving(null);
   };
 
@@ -139,10 +141,10 @@ export function BinderView({
         <div className="binder-move" role="dialog" aria-modal="true" aria-labelledby="binder-move-title">
           <div className="binder-move-card">
             <h2 id="binder-move-title">Move {moving.item.card.name}</h2>
-            <p className="muted small">Now on page {moving.from.page}, slot {moving.from.slot}. Pick a page and slot — including several pages away.</p>
+            <p className="muted small">Now on page {moving.from.page}, slot {moving.from.slot}. Pick a page and slot — including several pages away, up to page {cap}.</p>
             <label className="binder-move-field">
               Page
-              <input className="input" type="number" min={1} inputMode="numeric" value={destPage} onChange={(e) => setDestPage(e.target.value)} aria-label="Target page" />
+              <input className="input" type="number" min={1} max={cap} inputMode="numeric" value={destPage} onChange={(e) => setDestPage(e.target.value)} aria-label="Target page" />
             </label>
             <label className="binder-move-field">
               Slot
@@ -152,7 +154,7 @@ export function BinderView({
             </label>
             <div className="hero-actions" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
               <button type="button" className="btn" onClick={() => setMoving(null)}>Cancel</button>
-              <button type="button" className="btn primary" onClick={confirmMove} disabled={!Number(destPage) || Number(destPage) < 1}>Move</button>
+              <button type="button" className="btn primary" onClick={confirmMove} disabled={!clampMoveTo({ page: Number(destPage), slot: Number(destSlot) }, cap)}>Move</button>
             </div>
           </div>
         </div>

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackup, backupDocument } from '../src/lib/backup';
-import { buildBinderPages, moveBinderSlot, parsePageRange } from '../src/lib/binder-slots';
+import { buildBinderPages, clampMoveTo, maxMovePage, moveBinderSlot, parsePageRange } from '../src/lib/binder-slots';
 import { groupSetsByBinder, orderSetsInBinder } from '../src/lib/binders';
 import { mergeImport, type ImportResult } from '../src/lib/importer';
 import { matchPrintings, type SearchCard } from '../src/lib/printing-search';
 import { compactForSync, mergeAppData, mergeCards } from '../src/lib/sync';
+import { cardsPersistEqual, reducer } from '../src/lib/useStore';
 import { pickUnlimitedMarket } from '../src/lib/tcgcsv';
 import {
   isLimitedEditionPrinting,
@@ -38,30 +39,103 @@ describe('parsePageRange and buildBinderPages', () => {
   });
 });
 
-describe('moveBinderSlot', () => {
-  const a = card({ id: 'a', name: 'A', page: 1, slot: 1 });
-  const b = card({ id: 'b', name: 'B', page: 1, slot: 2 });
-  const c = card({ id: 'c', name: 'C', page: 1, slot: 3 });
+function named(id: string, page: number, slot: number): Card {
+  return card({ id, name: id.toUpperCase(), page, slot });
+}
 
-  it('swaps two slots on the same page and stamps slotUpdatedAt', () => {
-    const next = moveBinderSlot([a, b, c], { page: 1, slot: 1 }, { page: 1, slot: 3 }, '2026-12-07T10:00:00.000Z');
-    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 1, slot: 3, slotUpdatedAt: '2026-12-07T10:00:00.000Z' });
-    expect(next.find((x) => x.id === 'c')).toMatchObject({ page: 1, slot: 1, slotUpdatedAt: '2026-12-07T10:00:00.000Z' });
-    expect(next.find((x) => x.id === 'b')).toMatchObject({ page: 1, slot: 2 });
-    expect(next.find((x) => x.id === 'b')?.slotUpdatedAt).toBeUndefined();
+describe('moveBinderSlot inserts like a real binder', () => {
+  const at = '2026-12-07T10:00:00.000Z';
+  const a = named('a', 1, 1);
+  const b = named('b', 1, 2);
+  const c = named('c', 1, 3);
+  const d = named('d', 1, 4);
+
+  it('moves a card forward on the same page and closes the hole (A onto C: B, C, A, D)', () => {
+    const next = moveBinderSlot([a, b, c, d], { page: 1, slot: 1 }, { page: 1, slot: 3 }, at);
+    expect(next.map((x) => `${x.id}@${x.page}-${x.slot}`).sort()).toEqual(['a@1-3', 'b@1-1', 'c@1-2', 'd@1-4'].sort());
+    expect(next.find((x) => x.id === 'a')?.slotUpdatedAt).toBe(at);
+    expect(next.find((x) => x.id === 'b')?.slotUpdatedAt).toBe(at);
+    expect(next.find((x) => x.id === 'c')?.slotUpdatedAt).toBe(at);
+    expect(next.find((x) => x.id === 'd')?.slotUpdatedAt).toBeUndefined();
   });
 
-  it('moves a card several pages away into an empty slot and leaves a hole', () => {
-    const next = moveBinderSlot([a, b, c], { page: 1, slot: 2 }, { page: 5, slot: 9 }, '2026-12-07T10:00:01.000Z');
-    expect(next.find((x) => x.id === 'b')).toMatchObject({ page: 5, slot: 9 });
-    expect(next.filter((x) => x.page === 1 && x.slot === 2)).toEqual([]);
+  it('moves a card backward on the same page and pushes later cards down (D onto A: D, A, B, C)', () => {
+    const next = moveBinderSlot([a, b, c, d], { page: 1, slot: 4 }, { page: 1, slot: 1 }, at);
+    expect(next.find((x) => x.id === 'd')).toMatchObject({ page: 1, slot: 1, slotUpdatedAt: at });
+    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 1, slot: 2, slotUpdatedAt: at });
+    expect(next.find((x) => x.id === 'b')).toMatchObject({ page: 1, slot: 3, slotUpdatedAt: at });
+    expect(next.find((x) => x.id === 'c')).toMatchObject({ page: 1, slot: 4, slotUpdatedAt: at });
+  });
+
+  it('rolls slot 9 onto page 2 slot 1 when inserting onto a full page 1', () => {
+    const p1 = Array.from({ length: 9 }, (_, i) => named(String.fromCharCode(97 + i), 1, i + 1));
+    const later = named('j', 3, 1);
+    const next = moveBinderSlot([...p1, later], { page: 3, slot: 1 }, { page: 1, slot: 1 }, at);
+    expect(next.find((x) => x.id === 'j')).toMatchObject({ page: 1, slot: 1 });
+    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 1, slot: 2 });
+    expect(next.find((x) => x.id === 'i')).toMatchObject({ page: 2, slot: 1, slotUpdatedAt: at });
+    const pages = buildBinderPages(next.map((x) => item(x)), '1-3');
+    expect(pages.find((p) => p.page === 2)?.pockets[0]?.card.id).toBe('i');
+  });
+
+  it('grows a new page when a card is moved to last page + 1', () => {
+    const p1 = Array.from({ length: 9 }, (_, i) => named(String.fromCharCode(97 + i), 1, i + 1));
+    expect(maxMovePage(p1.map((c) => ({ page: c.page! })))).toBe(2);
+    const next = moveBinderSlot(p1, { page: 1, slot: 9 }, { page: 99, slot: 1 }, at);
+    expect(next.find((x) => x.id === 'i')).toMatchObject({ page: 2, slot: 1, slotUpdatedAt: at });
+    expect(next.find((x) => x.page === 1 && x.slot === 9)).toBeUndefined();
+    const pages = buildBinderPages(next.map((x) => item(x)));
+    expect(pages.map((p) => p.page)).toEqual([1, 2]);
+    expect(pages.find((p) => p.page === 2)?.pockets[0]?.card.id).toBe('i');
+  });
+
+  it('stops the ripple at the first empty slot instead of shifting the whole binder', () => {
+    const p1 = Array.from({ length: 9 }, (_, i) => named(String.fromCharCode(97 + i), 1, i + 1));
+    const k = named('k', 2, 3);
+    const next = moveBinderSlot([...p1, k], { page: 2, slot: 3 }, { page: 1, slot: 1 }, at);
+    expect(next.find((x) => x.id === 'k')).toMatchObject({ page: 1, slot: 1 });
+    expect(next.find((x) => x.id === 'i')).toMatchObject({ page: 2, slot: 1 });
+    // page 2 slot 1 was empty and absorbs i; k's old slot is vacated and nothing after the empty moves (k was picked up)
+    expect(next.find((x) => x.page === 2 && x.slot === 3)).toBeUndefined();
+  });
+
+  it('places a card in an empty slot and closes the vacated hole', () => {
+    const next = moveBinderSlot([a, b, c], { page: 1, slot: 2 }, { page: 5, slot: 9 }, at, undefined, '1-5');
+    expect(next.find((x) => x.id === 'b')).toMatchObject({ page: 5, slot: 9, slotUpdatedAt: at });
+    expect(next.find((x) => x.id === 'c')).toMatchObject({ page: 1, slot: 2, slotUpdatedAt: at });
+    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 1, slot: 1 });
     const pages = buildBinderPages(next.map((x) => item(x)), '1-5');
     expect(pages.find((p) => p.page === 5)?.pockets[8]?.card.id).toBe('b');
-    expect(pages.find((p) => p.page === 1)?.pockets[1]).toBeNull();
+    expect(pages.find((p) => p.page === 1)?.pockets[1]?.card.id).toBe('c');
   });
 
-  it('is a no-op when the destination is the same pocket', () => {
-    expect(moveBinderSlot([a], { page: 1, slot: 1 }, { page: 1, slot: 1 }, 't')).toEqual([a]);
+  it('pins previously loose cards that shift and stamps slotUpdatedAt on each', () => {
+    const loose = card({ id: 'loose', name: 'Loose' }); // no page/slot yet
+    const pinned = named('a', 1, 1);
+    const col = { id: 'set', name: 'Set', kind: 'set' as const, source: 'test', pages: '1-2', cards: [pinned, loose] };
+    const items = [item(pinned, col), item(loose, col)];
+    const layout = buildBinderPages(items, '1-2');
+    let from = { page: 0, slot: 0 };
+    for (const p of layout) {
+      p.pockets.forEach((it, i) => { if (it?.card.id === 'loose') from = { page: p.page, slot: i + 1 }; });
+    }
+    expect(from.page).toBeGreaterThan(0);
+    const next = moveBinderSlot([pinned, loose], from, { page: 1, slot: 1 }, at, layout, '1-2');
+    expect(next.find((x) => x.id === 'loose')).toMatchObject({ page: 1, slot: 1, slotUpdatedAt: at });
+    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 1, slot: 2, slotUpdatedAt: at });
+  });
+
+  it('clamps a Move past the last page to last page + 1 (or one past the set range)', () => {
+    expect(maxMovePage([{ page: 1 }, { page: 12 }], '1-12')).toBe(13);
+    expect(clampMoveTo({ page: 99, slot: 1 }, 13)).toEqual({ page: 13, slot: 1 });
+    expect(clampMoveTo({ page: 0, slot: 1 }, 13)).toBeNull();
+    const next = moveBinderSlot([a, b, c], { page: 1, slot: 1 }, { page: 99, slot: 1 }, at, undefined, '1-12');
+    expect(next.find((x) => x.id === 'a')).toMatchObject({ page: 13, slot: 1, slotUpdatedAt: at });
+  });
+
+  it('is a no-op when the destination is the same pocket and keeps the same array', () => {
+    const cards = [a];
+    expect(moveBinderSlot(cards, { page: 1, slot: 1 }, { page: 1, slot: 1 }, at)).toBe(cards);
   });
 });
 
@@ -148,16 +222,14 @@ describe('binder set order defaults to starting page (nit 3)', () => {
     expect(groupSetsByBinder(collections, trunks)[0].cols.map((c) => c.setCode)).toEqual(['COTD', 'MAMS', 'BETB']);
   });
 
-  it('uses a user-set manual order when that is stored', () => {
-    const trunk: Trunk = {
+  it('ignores the trunks.sets Order column and does not keep a manual trunk.order field', () => {
+    expect(orderSetsInBinder(collections, {
       name: 'Trunk Vol. 1',
-      order: 'manual',
       sets: [
         { name: 'Beyond the Brave', code: 'BETB', pages: '27-38' },
         { name: 'Code of the Duelist', code: 'COTD', pages: '1-12' },
       ],
-    };
-    expect(orderSetsInBinder(collections, trunk).map((c) => c.setCode)).toEqual(['BETB', 'COTD', 'MAMS']);
+    }).map((c) => c.setCode)).toEqual(['COTD', 'MAMS', 'BETB']);
   });
 });
 
@@ -198,5 +270,38 @@ describe('Limited Edition tin nits 4 and 5, and 1st-Edition-only snapshot prices
       { productId: 2, marketPrice: 12.69, subTypeName: 'Limited' },
       { productId: 2, marketPrice: 80, subTypeName: 'Normal' },
     ])).toBeNull();
+  });
+});
+
+describe('setCards does not bump updatedAt on no-op or printings-only writes', () => {
+  const cards: Card[] = [card({ id: 'a', name: 'A', page: 1, slot: 1, slotUpdatedAt: '2026-12-07T08:00:00.000Z' })];
+  const collection = col({
+    id: 'cotd', name: 'Code of the Duelist', cards, cardsLoaded: true, updatedAt: '2026-12-07T08:00:00.000Z',
+  });
+  const data = doc({ collections: [collection], updatedAt: '2026-12-07T08:00:00.000Z' });
+  const st = { data, loaded: true, notice: null };
+
+  it('returns the same state when the cards are unchanged', () => {
+    const next = reducer(st, { type: 'setCards', collectionId: 'cotd', cards: [...cards] });
+    expect(next).toBe(st);
+    expect(next.data.updatedAt).toBe('2026-12-07T08:00:00.000Z');
+    expect(next.data.collections[0].updatedAt).toBe('2026-12-07T08:00:00.000Z');
+  });
+
+  it('updates printings without bumping collection or document updatedAt', () => {
+    const withPrint = [{ ...cards[0], printings: [{ id: 'x', label: 'LOB', number: 'LOB-001', rarity: 'Ultra Rare', price: 1 }] }];
+    expect(cardsPersistEqual(cards, withPrint)).toBe(true);
+    const next = reducer(st, { type: 'setCards', collectionId: 'cotd', cards: withPrint });
+    expect(next.data.updatedAt).toBe('2026-12-07T08:00:00.000Z');
+    expect(next.data.collections[0].updatedAt).toBe('2026-12-07T08:00:00.000Z');
+    expect(next.data.collections[0].cards[0].printings?.[0].id).toBe('x');
+  });
+
+  it('bumps updatedAt when a slot actually changes', () => {
+    const moved = [{ ...cards[0], page: 2, slot: 1, slotUpdatedAt: '2026-12-07T12:00:00.000Z' }];
+    const next = reducer(st, { type: 'setCards', collectionId: 'cotd', cards: moved });
+    expect(next.data.updatedAt).not.toBe('2026-12-07T08:00:00.000Z');
+    expect(next.data.collections[0].updatedAt).not.toBe('2026-12-07T08:00:00.000Z');
+    expect(next.data.collections[0].cards[0].page).toBe(2);
   });
 });

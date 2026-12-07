@@ -369,7 +369,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
         <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
       </div>
-      {binder ? <BinderView key={col.id} items={shown} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout) }); }} /> : <CardTable
+      {binder ? <BinderView key={col.id} items={shown} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}

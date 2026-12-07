@@ -90,8 +90,6 @@ export interface Trunk {
   name: string;
   description?: string;
   sets: { name: string; code?: string; pages?: string }[];
-  /** Default is starting page. 'manual' keeps the sets list order the user set. */
-  order?: 'pages' | 'manual';
 }
 
 export interface AppData {

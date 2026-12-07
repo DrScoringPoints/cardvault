@@ -59,21 +59,8 @@ function byStartingPage(a: Collection, b: Collection): number {
   return a.name.localeCompare(b.name);
 }
 
-/** Sets listed for a binder: starting page by default; a user-set (manual) order wins. */
-export function orderSetsInBinder(cols: Collection[], trunk?: Trunk): Collection[] {
-  if (trunk?.order === 'manual' && trunk.sets.length) {
-    const byName = new Map(cols.map((c) => [c.name.toLowerCase(), c]));
-    const out: Collection[] = [];
-    const seen = new Set<string>();
-    for (const s of trunk.sets) {
-      const c = byName.get(s.name.toLowerCase());
-      if (c && !seen.has(c.id)) {
-        out.push(c);
-        seen.add(c.id);
-      }
-    }
-    return [...out, ...cols.filter((c) => !seen.has(c.id)).sort(byStartingPage)];
-  }
+/** Sets listed for a binder, by starting page, then name. */
+export function orderSetsInBinder(cols: Collection[], _trunk?: Trunk): Collection[] {
   return [...cols].sort(byStartingPage);
 }
 

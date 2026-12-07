@@ -118,7 +118,6 @@ function parseTrunk(raw: unknown, index: number): Trunk {
     : [];
   const t: Trunk = { name, sets };
   const description = asStr(raw.description); if (description) t.description = description;
-  if (raw.order === 'manual' || raw.order === 'pages') t.order = raw.order;
   return t;
 }
 
