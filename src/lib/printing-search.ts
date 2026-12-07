@@ -1,5 +1,5 @@
 import type { CardInfo, Printing } from './ygo';
-import { foldedContains } from './name-search';
+import { foldName, foldedContains } from './name-search';
 import { getCardsInSet, getCardsets, listCachedCardInfos, searchCards } from './ygo';
 import { ygoPrintingId } from './printings';
 import { canonicalRarity } from './rarity';
@@ -112,6 +112,16 @@ function scoreHit(name: string, setName: string, setCode: string, rarity: string
   return score;
 }
 
+/** 0 = folded official name equals the query, then prefix, then shorter superstring matches. */
+function nameCloseness(name: string, query: string): number {
+  const q = foldName(query);
+  const n = foldName(name);
+  if (!q) return 3;
+  if (n === q) return 0;
+  if (n.startsWith(q)) return 1;
+  return 2;
+}
+
 /** Match specific printings. Every query word must hit the card name, set name or code, or rarity. */
 export function matchPrintings(cards: SearchCard[], query: string, limit = 12): PrintingHit[] {
   const tokens = tokenizeQuery(query);
@@ -134,7 +144,7 @@ export function matchPrintings(cards: SearchCard[], query: string, limit = 12): 
       });
     }
   }
-  hits.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.setCode.localeCompare(b.setCode) || a.rarity.localeCompare(b.rarity));
+  hits.sort((a, b) => nameCloseness(a.name, query) - nameCloseness(b.name, query) || b.score - a.score || a.name.length - b.name.length || a.name.localeCompare(b.name) || a.setCode.localeCompare(b.setCode) || a.rarity.localeCompare(b.rarity));
   const seen = new Set<string>();
   const out: PrintingHit[] = [];
   for (const h of hits) {

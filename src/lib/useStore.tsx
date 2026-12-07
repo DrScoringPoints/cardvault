@@ -208,7 +208,7 @@ export function reducer(state: State, a: Action): State {
       return { ...state, data: { ...state.data, browse, updatedAt: now() } };
     }
     case 'setCards': {
-      const collections = state.data.collections.map((c) => c.id !== a.collectionId ? c : { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined });
+      const collections = state.data.collections.map((c) => c.id !== a.collectionId ? c : { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined, updatedAt: now() });
       return { ...state, data: { ...state.data, collections, updatedAt: now() } };
     }
     case 'addCollection': {

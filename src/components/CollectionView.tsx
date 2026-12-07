@@ -8,6 +8,7 @@ import { familyForCollection } from '../lib/reprint-editions';
 import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
 import { BinderPicker } from './BinderPicker';
 import { BinderView } from './BinderView';
+import { moveBinderSlot } from '../lib/binder-slots';
 import { PrintingPicker } from './PrintingPicker';
 import { CardTable, Empty, Progress, Rarity, Ring, Stat } from './ui';
 import { FilterBar } from './Filters';
@@ -368,7 +369,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
         <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
       </div>
-      {binder ? <BinderView key={col.id} items={shown} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} /> : <CardTable
+      {binder ? <BinderView key={col.id} items={shown} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout) }); }} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}

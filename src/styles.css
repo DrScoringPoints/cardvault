@@ -370,3 +370,19 @@ html { scroll-padding-top: calc(var(--top-h, 56px) + 12px); }
 }
 .binder-group .binder-set-row .row-main { grid-column: 1; text-align: left; }
 .binder-set-stat { justify-self: end; white-space: nowrap; }
+
+
+/* 1.0.5.2: drag a pocket on the same page, or Move to a page and slot */
+.pocket-main { padding: 36px 8px 32px; }
+.pocket-handle, .pocket-move { position: absolute; z-index: 1; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.55); color: inherit; }
+.pocket-handle { top: 4px; left: 4px; width: 32px; height: 32px; border-radius: 8px; font-size: .9rem; line-height: 1; cursor: grab; touch-action: none; }
+.pocket-move { bottom: 4px; left: 4px; min-height: 26px; padding: 2px 7px; border-radius: 999px; font: inherit; font-size: .65rem; font-weight: 700; }
+.pocket.drop-target { outline: 2px solid var(--accent2, #22d3ee); outline-offset: -2px; }
+.pocket.drag-source { opacity: .45; }
+.pocket-ghost { position: fixed; transform: translate(-50%, -50%); pointer-events: none; z-index: 80; max-width: 140px; padding: 8px 10px; border-radius: 8px; background: var(--bg2, #161a2b); border: 1px solid var(--line); font-weight: 700; font-size: .78rem; box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+body.binder-dragging, .binder.is-dragging, .binder.is-dragging .binder-grid { overscroll-behavior: none; touch-action: none; }
+.binder-move { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.binder-move-card { width: 100%; max-width: 420px; background: var(--bg2, #161a2b); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.binder-move-card h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.binder-move-field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-weight: 600; }
+@media (min-width: 500px) { .binder-move { align-items: center; } }
