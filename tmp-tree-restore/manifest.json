@@ -5,5 +5,6 @@
   "size": 629939,
   "parts": [
     "tree.tar.gz.b64"
-  ]
+  ],
+  "retry": "keep-pages-yml-from-main"
 }

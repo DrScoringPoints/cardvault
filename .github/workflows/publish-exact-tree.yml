@@ -13,7 +13,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: true
-      - name: Unpack exact 1.0.3 tree and push to main
+      - name: Unpack 1.0.3 tree and push to main
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -28,18 +28,19 @@ jobs:
           PY
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           tar -xzf /tmp/cardvault-103-tree.tar.gz
+          git fetch origin main
+          # GITHUB_TOKEN cannot create or update workflow files. Keep main's pages.yml
+          # so this push is allowed; pages.yml is updated afterward as the user.
+          git checkout origin/main -- .github/workflows/pages.yml
           git add -A
           TREE=$(git write-tree)
           echo "tree $TREE"
-          test "$TREE" = "b177d350089b5092c04574064dffdf1dc42f5741"
-          git fetch origin main
           PARENT=$(git rev-parse origin/main)
           echo "parent $PARENT"
           export GIT_AUTHOR_NAME='DrScoringPoints'
           export GIT_AUTHOR_EMAIL='dhan.swift@gmail.com'
           export GIT_COMMITTER_NAME='DrScoringPoints'
           export GIT_COMMITTER_EMAIL='dhan.swift@gmail.com'
-          NEW=$(git commit-tree "$TREE" -p "$PARENT" -m "Publish CardVault 1.0.3 (exact tree of d8d754d)")
+          NEW=$(git commit-tree "$TREE" -p "$PARENT" -m "Publish CardVault 1.0.3 (tree of d8d754d; pages.yml unchanged for token permissions)")
           echo "new $NEW"
           git push origin "$NEW:refs/heads/main"
-          git push origin --delete publish-1.0.3-tree || true
