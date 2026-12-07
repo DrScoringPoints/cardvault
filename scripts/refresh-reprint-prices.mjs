@@ -50,7 +50,9 @@ function pickUnlimitedMarket(rows) {
   if (rows.some((r) => isLimitedSubtype(r.subTypeName))) return null;
   const playable = rows.filter((r) => !/1st edition/i.test(r.subTypeName ?? ''));
   const normal = playable.find((r) => (r.subTypeName ?? '').trim().toLowerCase() === 'normal');
-  const row = playable.length === 1 ? playable[0] : normal;
+  // Modern TCG rows are often 1st Edition only. A lone 1st Edition market is the card's
+  // listed price (also stored as price1st). Do not drop it.
+  const row = playable.length === 1 ? playable[0] : normal ?? (rows.length === 1 ? rows[0] : undefined);
   return market(row);
 }
 
