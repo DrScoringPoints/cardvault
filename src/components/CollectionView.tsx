@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { computeStats, freshBasis, isUpcomingDate, money, rarityBreakdown, setListNeedsReload } from '../lib/stats';
-import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, ygoPrintingId, type CompletionCost } from '../lib/printings';
+import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, usesSetRarityChoice, ygoPrintingId, type CompletionCost } from '../lib/printings';
 import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
@@ -395,6 +395,9 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
             }}
           />
         ) : null}
+        onPickSetRarity={usesSetRarityChoice(col) ? (it, p) => dispatch({
+          type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, printingId: p.id, printing: p,
+        }) : undefined}
         onSetPrinting={usesNamePrintings(col) || !familyForCollection(col) ? undefined : (it, id) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, printingId: id })}
         onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, edition })}
         onRemove={(col.kind === 'custom' || col.kind === 'binder') ? (it) => {

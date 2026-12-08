@@ -46,6 +46,8 @@ export function defaultPrintingId(card: Card, family?: ReprintFamily): string | 
     if (!card.printings?.length) return card.ownedPrinting;
     const same = card.printings.find((p) => p.id === card.ownedPrinting) ?? card.printings.find((p) => samePrintingId(p.id, card.ownedPrinting));
     if (same) return same.id;
+    // A saved setCode|rarity mark stays that printing even if the rebuilt list does not have it yet.
+    if (card.ownedPrinting.includes('|')) return card.ownedPrinting;
   }
   if (family) {
     const number = card.number.toUpperCase();
@@ -74,10 +76,17 @@ export function familyOf(col?: { name?: string; setCode?: string }): ReprintFami
   return col ? familyForCollection(col) : undefined;
 }
 
+type ColRef = { name: string; setCode?: string; kind?: Collection['kind'] };
+
 /** Which printing a tick refers to. Existing ticks with no field are inferred from the number, else the family's first (oldest) printing. */
-export function ownedPrintingOf(card: Card, col?: { name: string; setCode?: string }): string | undefined {
+export function ownedPrintingOf(card: Card, col?: ColRef): string | undefined {
   if (!card.owned) return undefined;
-  return defaultPrintingId(card, familyOf(col));
+  const family = familyOf(col);
+  if (!family && col?.kind === 'set' && !usesNamePrintings(col as Collection)) {
+    const v = setOwnedVariant(card);
+    if (v) return v.id;
+  }
+  return defaultPrintingId(card, family);
 }
 
 export function printingOn(card: Card, id: string | undefined): CardPrinting | undefined {
@@ -86,7 +95,7 @@ export function printingOn(card: Card, id: string | undefined): CardPrinting | u
 }
 
 /** True when 1st Ed is marked but tcgcsv has no 1st Edition price (totals may fall back to Unlimited). */
-export function missingFirstEditionPrice(card: Card, col?: { name: string; setCode?: string }): boolean {
+export function missingFirstEditionPrice(card: Card, col?: ColRef): boolean {
   if (ownedEditionOf(card) !== '1st') return false;
   const p = printingOn(card, ownedPrintingOf(card, col));
   return !(p?.price1st != null && p.price1st > 0);
@@ -97,7 +106,7 @@ export function missingFirstEditionPrice(card: Card, col?: { name: string; setCo
  * If 1st Ed is marked but has no 1st price, falls back to Unlimited (never invents a 1st price).
  * Unowned: cheapest Unlimited printing, else the card's listed price.
  */
-export function priceFor(card: Card, col?: { name: string; setCode?: string }): number | null {
+export function priceFor(card: Card, col?: ColRef): number | null {
   const ownedId = ownedPrintingOf(card, col);
   if (card.owned) {
     const p = ownedId ? printingOn(card, ownedId) : undefined;
@@ -115,17 +124,17 @@ export function priceFor(card: Card, col?: { name: string; setCode?: string }): 
 }
 
 /** Price shown on an owned row: blank when 1st Ed is marked but has no 1st Edition price. */
-export function displayOwnedPrice(card: Card, col?: { name: string; setCode?: string }): number | null {
+export function displayOwnedPrice(card: Card, col?: ColRef): number | null {
   if (missingFirstEditionPrice(card, col)) return null;
   return priceFor(card, col);
 }
 
-export function rarityFor(card: Card, col?: { name: string; setCode?: string }): string {
+export function rarityFor(card: Card, col?: ColRef): string {
   const p = printingOn(card, ownedPrintingOf(card, col));
   return p?.rarity || card.rarity;
 }
 
-export function numberFor(card: Card, col?: { name: string; setCode?: string }): string {
+export function numberFor(card: Card, col?: ColRef): string {
   const p = printingOn(card, ownedPrintingOf(card, col));
   return p?.number || card.number;
 }
@@ -206,7 +215,7 @@ export function formatCostToComplete(cc: CompletionCost, verb = 'to complete'): 
 }
 
 /** Row price: owned printing (blank if 1st Ed is marked with no 1st price), or a low–high span for unowned cards. */
-export function formatCardPrice(card: Card, col?: { name: string; setCode?: string }): string {
+export function formatCardPrice(card: Card, col?: ColRef): string {
   if (card.owned) return money(displayOwnedPrice(card, col));
   const cc = completionCost([card]);
   if (cc.ranged) return `${money(cc.low)}–${money(cc.high)}`;
@@ -276,7 +285,7 @@ export function pricesAsOfText(iso: string | null | undefined): string {
 }
 
 /** Label for the printing you own, e.g. "SR01-EN000 · Ultra Rare · 1st Ed". */
-export function ownedPrintingLabel(card: Card, col?: { name: string; setCode?: string }): string {
+export function ownedPrintingLabel(card: Card, col?: ColRef): string {
   const num = numberFor(card, col);
   const rar = rarityFor(card, col);
   const parts = [num, rar].filter(Boolean);
@@ -306,5 +315,105 @@ export function backfillCollectionPrintings<T extends { collections: Collection[
     return { ...c, cards };
   });
   const next = changed ? { ...data, collections } : data;
-  return migrateLimitedEditionMarks(next);
+  return migrateSetRarityMarks(migrateLimitedEditionMarks(next));
+}
+
+/**
+ * Printings that share this row's own set code but differ in rarity (MZMU-EN020 Collector's Rare and Super Rare).
+ * Only for plain set collections: binders / custom lists use the printing picker, reprint families use their edition chips.
+ */
+export function usesSetRarityChoice(col: Collection): boolean {
+  return col.kind === 'set' && !usesNamePrintings(col) && !familyForCollection(col);
+}
+
+const rarityKeyOf = (number: string, rarity: string) => canonicalRarity(number, rarity).toLowerCase();
+
+/**
+ * The row's own-code printings, one per rarity, in list order. The row's own rarity and a saved setCode|rarity mark are
+ * always included (from the stored number + rarity when the printing list is not loaded), so a mark never disappears.
+ */
+export function setRarityVariants(card: Card): CardPrinting[] {
+  const num = (card.number || '').toUpperCase();
+  if (!num) return [];
+  const out: CardPrinting[] = [];
+  const seen = new Set<string>();
+  const add = (p: CardPrinting) => {
+    const k = rarityKeyOf(p.number, p.rarity);
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    out.push(p);
+  };
+  for (const p of card.printings ?? []) if ((p.number || '').toUpperCase() === num) add(p);
+  if (card.rarity) add({ id: ygoPrintingId(num, card.rarity), label: card.set ?? '', number: card.number, rarity: canonicalRarity(num, card.rarity), price: card.price ?? null });
+  const saved = (card.ownedPrinting ?? '').trim();
+  const i = saved.indexOf('|');
+  if (i > 0 && saved.slice(0, i).toUpperCase() === num) {
+    const rar = saved.slice(i + 1);
+    add({ id: ygoPrintingId(num, rar), label: card.set ?? '', number: card.number, rarity: canonicalRarity(num, rar), price: null });
+  }
+  return out;
+}
+
+/** The ownedPrinting saved before 1.0.5.3 on a plain set row (none, or the bare set code) — the old key. */
+function isLegacySetMark(card: Card): boolean {
+  const id = (card.ownedPrinting ?? '').trim();
+  if (!id) return true;
+  return !id.includes('|') && id.toUpperCase() === (card.number || '').toUpperCase();
+}
+
+/**
+ * Which own-code printing a tick on a plain set row points to.
+ * A saved setCode|rarity mark wins. An old mark (none or bare set code) points to the rarity stored on the row,
+ * which is what the row showed before, unless that rarity is no longer one of the row's printings and there is only one.
+ */
+export function setOwnedVariant(card: Card, variants: CardPrinting[] = setRarityVariants(card)): CardPrinting | undefined {
+  if (!variants.length) return undefined;
+  const num = (card.number || '').toUpperCase();
+  if (!isLegacySetMark(card)) {
+    const saved = variants.find((p) => samePrintingId(p.id, card.ownedPrinting));
+    if (saved) return saved;
+  }
+  const rowRar = rarityKeyOf(num, card.rarity || '');
+  return variants.find((p) => rarityKeyOf(p.number, p.rarity) === rowRar) ?? variants[0];
+}
+
+/**
+ * Old marks on plain set rows become setCode|rarity, pointing at the rarity they pointed to before.
+ * Owned and unowned (previously ticked) rows alike; nothing else on the card changes, and no timestamp moves.
+ */
+export function migrateSetRarityMarks<T extends { collections: Collection[] }>(data: T): T {
+  let changed = false;
+  const collections = data.collections.map((c) => {
+    if (!usesSetRarityChoice(c)) return c;
+    let any = false;
+    const cards = c.cards.map((card) => {
+      if (!(card.owned || card.ownedUpdatedAt) || !card.number || !isLegacySetMark(card)) return card;
+      const next = ygoPrintingId(card.number, card.rarity || '');
+      if (!next.split('|')[1]) return card;
+      any = true;
+      return { ...card, ownedPrinting: next };
+    });
+    if (!any) return c;
+    changed = true;
+    return { ...c, cards };
+  });
+  return changed ? { ...data, collections } : data;
+}
+
+/** Card page "I have this": may this collection's row for the card be marked as printing p? */
+export function canMarkPrintingOn(col: Collection, card: Card, p: { setCode: string; rarity: string }): boolean {
+  if (familyForCollection(col) || usesNamePrintings(col)) return markIdForPrinting(col, p) != null;
+  if (!usesSetRarityChoice(col)) return false;
+  return !!card.number && card.number.toUpperCase() === p.setCode.toUpperCase();
+}
+
+/** True when the collection's row is owned as exactly this printing (set code + rarity). */
+export function rowOwnsPrinting(col: Collection, card: Card, p: { setCode: string; rarity: string }): boolean {
+  if (!card.owned) return false;
+  if (familyForCollection(col) || usesNamePrintings(col)) return hitOwnsPrinting(card, col, p);
+  if (!usesSetRarityChoice(col)) return false;
+  if (card.number.toUpperCase() !== p.setCode.toUpperCase()) return false;
+  const v = setOwnedVariant(card);
+  const ownedRar = v ? rarityKeyOf(v.number, v.rarity) : rarityKeyOf(card.number, card.rarity || '');
+  return ownedRar === rarityKeyOf(p.setCode, p.rarity);
 }
