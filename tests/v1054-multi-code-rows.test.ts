@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { attachSetCards, cardsFromSetInfo } from '../src/lib/catalog';
+import { attachSetCards, cardsFromSetInfo, dropTypoPrefixRows } from '../src/lib/catalog';
 import { applySetGroupPrintings } from '../src/lib/hydrate-printings';
 import { setRarityVariants, ygoPrintingId } from '../src/lib/printings';
 import { buildPriceIndex, type ReprintPriceSnapshot } from '../src/lib/tcgcsv';
@@ -75,5 +75,88 @@ describe('one row per distinct set code (Uria in Maze of Muertos: MZMU-EN000 Sta
       mk(2, 'Advanced Crystal Beast Sapphire Pegasus', ['BLCR-EN015', 'BLCR-EN016']),
     ], 'Battles of Legend: Crystal Revenge', 'BLCR', 'blcr');
     expect(rows).toHaveLength(2);
+  });
+});
+
+describe('extra rows keep the set\'s own code prefix (GFP2 vs YGOPRODeck typo GTP2)', () => {
+  type Raw = { id: number; name: string; type: string; card_sets: { set_name: string; set_code: string; set_rarity: string }[] };
+  const gfp2 = JSON.parse(readFileSync('tests/fixtures/ygoprodeck-gfp2-gtp2-typos.json', 'utf8')) as Raw[];
+  const infos: CardInfo[] = gfp2.map((f) => ({
+    id: f.id, name: f.name, type: f.type, desc: '', imageUrl: '',
+    printings: f.card_sets.map((x) => ({ setName: x.set_name, setCode: x.set_code, rarity: x.set_rarity, price: null })),
+  }) as CardInfo);
+
+  it('the four cards with a GTP2 typo code get one row each, with their real GFP2 code', () => {
+    const rows = cardsFromSetInfo(infos, 'Ghosts From the Past: The 2nd Haunting', 'GFP2', 'gfp2');
+    expect(rows).toHaveLength(4);
+    expect(rows.map((r) => `${r.name} ${r.number}`).sort()).toEqual([
+      'Dark Armed Dragon GFP2-EN179',
+      'Dark Magician Girl GFP2-EN177',
+      'Red Dragon Archfiend GFP2-EN182',
+      'Red-Eyes Black Dragon GFP2-EN176',
+    ]);
+    expect(rows.some((r) => r.number.toUpperCase().startsWith('GTP2'))).toBe(false);
+  });
+
+  it('with no stored set code, the prefix most cards use is the set prefix', () => {
+    const rows = cardsFromSetInfo(infos, 'Ghosts From the Past: The 2nd Haunting', '', 'gfp2');
+    expect(rows.some((r) => r.number.toUpperCase().startsWith('GTP2'))).toBe(false);
+  });
+
+  it('tcgcsv lists GFP2 only (183 numbers), no GTP2', () => {
+    const groups = (snapshot as unknown as { index: { id: number; name: string }[]; groups: Record<string, { printings: [number, { number: string }][] }> });
+    const g = groups.index.find((x) => x.name === 'Ghosts From the Past: The 2nd Haunting');
+    const nums = new Set(groups.groups[String(g!.id)].printings.map(([, p]) => p.number.toUpperCase()));
+    expect([...nums].filter((n) => n.startsWith('GFP2'))).toHaveLength(183);
+    expect([...nums].filter((n) => n.startsWith('GTP2'))).toHaveLength(0);
+  });
+
+  it('real extra rows with the set\'s own prefix are still added (Uria MZMU-EN074)', () => {
+    const rows = cardsFromSetInfo([info('Uria, Lord of Searing Flames')], 'Maze of Muertos', 'MZMU', 'maze-of-muertos');
+    expect(rows.map((r) => r.number)).toEqual(['MZMU-EN000', 'MZMU-EN074']);
+  });
+});
+
+describe('saved vc18 GTP2 rows are cleaned up without losing marks', () => {
+  const row = (id: string, number: string, name: string, p: Partial<Card> = {}): Card => ({ id, number, name, rarity: 'Ghost Rare', price: null, owned: false, ...p });
+  const gfp2 = (cards: Card[]): Collection => ({ id: 'gfp2', name: 'Ghosts From the Past: The 2nd Haunting', kind: 'set', source: 'YGOPRODeck', origin: 'catalog', setCode: 'GFP2', cardsLoaded: true, cards });
+
+  it('drops unowned typo rows that duplicate a real GFP2 row of the same card', () => {
+    const col = gfp2([
+      row('g:0', 'GFP2-EN176', 'Red-Eyes Black Dragon'), row('g:1', 'GTP2-EN176', 'Red-Eyes Black Dragon'),
+      row('g:2', 'GFP2-EN177', 'Dark Magician Girl'), row('g:3', 'GTP2-EN177', 'Dark Magician Girl'),
+    ]);
+    expect(dropTypoPrefixRows(col).cards.map((c) => c.number)).toEqual(['GFP2-EN176', 'GFP2-EN177']);
+  });
+
+  it('moves a mark from the typo row to the real row when the real row is unmarked', () => {
+    const col = gfp2([
+      row('g:0', 'GFP2-EN176', 'Red-Eyes Black Dragon'),
+      row('g:1', 'GTP2-EN176', 'Red-Eyes Black Dragon', { owned: true, ownedUpdatedAt: '2026-12-08T03:00:00.000Z', ownedPrinting: 'GTP2-EN176|ghost rare' }),
+    ]);
+    const out = dropTypoPrefixRows(col).cards;
+    expect(out).toHaveLength(1);
+    expect(out[0].number).toBe('GFP2-EN176');
+    expect(out[0].owned).toBe(true);
+    expect(out[0].ownedUpdatedAt).toBe('2026-12-08T03:00:00.000Z');
+    expect(out[0].ownedPrinting).toBe('GFP2-EN176|ghost rare');
+  });
+
+  it('keeps the typo row when both rows carry a mark', () => {
+    const col = gfp2([
+      row('g:0', 'GFP2-EN176', 'Red-Eyes Black Dragon', { owned: true, ownedUpdatedAt: '2026-12-08T01:00:00.000Z' }),
+      row('g:1', 'GTP2-EN176', 'Red-Eyes Black Dragon', { owned: true, ownedUpdatedAt: '2026-12-08T03:00:00.000Z' }),
+    ]);
+    expect(dropTypoPrefixRows(col).cards).toHaveLength(2);
+  });
+
+  it('leaves a card alone when its only row has another prefix (Battle of Chaos Dark Magician 25TH-EN001)', () => {
+    const col: Collection = { id: 'bach', name: 'Battle of Chaos', kind: 'set', source: 'YGOPRODeck', origin: 'catalog', setCode: 'BACH', cards: [row('b:0', 'BACH-EN001', 'Albion'), row('b:1', '25TH-EN001', 'Dark Magician')] };
+    expect(dropTypoPrefixRows(col)).toBe(col);
+  });
+
+  it('does not touch Uria\'s two MZMU rows', () => {
+    const col: Collection = { id: 'maze-of-muertos', name: 'Maze of Muertos', kind: 'set', source: 'YGOPRODeck', origin: 'catalog', setCode: 'MZMU', cards: [row('m:0', 'MZMU-EN000', 'Uria, Lord of Searing Flames'), row('m:1', 'MZMU-EN074', 'Uria, Lord of Searing Flames')] };
+    expect(dropTypoPrefixRows(col)).toBe(col);
   });
 });

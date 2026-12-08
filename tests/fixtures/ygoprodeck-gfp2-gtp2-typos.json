@@ -1,0 +1,70 @@
+[
+ {
+  "id": 65192027,
+  "name": "Dark Armed Dragon",
+  "type": "Effect Monster",
+  "card_sets": [
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GFP2-EN179",
+    "set_rarity": "Ghost Rare"
+   },
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GTP2-EN178",
+    "set_rarity": "Ghost Rare"
+   }
+  ]
+ },
+ {
+  "id": 38033121,
+  "name": "Dark Magician Girl",
+  "type": "Effect Monster",
+  "card_sets": [
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GFP2-EN177",
+    "set_rarity": "Ghost Rare"
+   },
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GTP2-EN177",
+    "set_rarity": "Ghost Rare"
+   }
+  ]
+ },
+ {
+  "id": 70902743,
+  "name": "Red Dragon Archfiend",
+  "type": "Synchro Monster",
+  "card_sets": [
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GFP2-EN182",
+    "set_rarity": "Ghost Rare"
+   },
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GTP2-EN182",
+    "set_rarity": "Ghost Rare"
+   }
+  ]
+ },
+ {
+  "id": 74677427,
+  "name": "Red-Eyes Black Dragon",
+  "type": "Normal Monster",
+  "card_sets": [
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GFP2-EN176",
+    "set_rarity": "Ghost Rare"
+   },
+   {
+    "set_name": "Ghosts From the Past: The 2nd Haunting",
+    "set_code": "GTP2-EN176",
+    "set_rarity": "Ghost Rare"
+   }
+  ]
+ }
+]

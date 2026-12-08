@@ -12,6 +12,7 @@ import { forgetSyncSecrets, getAutoSync, getSyncToken } from './settings';
 import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
 import { assignBinder, renameBinder } from './binders';
+import { dropTypoPrefixRowsInData } from './catalog';
 
 type Action =
   | { type: 'load'; data: AppData }
@@ -86,15 +87,15 @@ function cardsWithPrintingsEqual(a: Card[], b: Card[]): boolean {
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'load': {
-      const data = backfillCollectionPrintings(a.data);
+      const data = dropTypoPrefixRowsInData(backfillCollectionPrintings(a.data));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections) }, loaded: true };
     }
     case 'replace': {
-      const data = backfillCollectionPrintings(a.data);
+      const data = dropTypoPrefixRowsInData(backfillCollectionPrintings(a.data));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), updatedAt: now() }, loaded: true };
     }
     case 'applyRemote': {
-      const merged = migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data)));
+      const merged = dropTypoPrefixRowsInData(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data))));
       return { ...state, data: { ...merged, trunks: pruneEmptyTrunks(merged.trunks, merged.collections), updatedAt: state.data.updatedAt }, loaded: true };
     }
     case 'clear': return { ...state, data: emptyData(), loaded: true };
