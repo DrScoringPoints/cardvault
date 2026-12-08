@@ -4,6 +4,7 @@ import { pruneEmptyTrunks } from './binders';
 import { mergeBrowse } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { repairCollectionData } from './mojibake';
+import { dropTypoPrefixRows, guardCollectionRows } from './catalog';
 import { OWNED_FIELDS, pickOwned, type AppData, type BoxCheck, type Card, type Collection, type PriceMark, type Trunk, type WishItem, type WorthSnapshot } from './types';
 
 export const SYNC_FILE = 'collection.json';
@@ -120,7 +121,9 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
   const collections: Collection[] = [];
   for (const id of ids) {
     const l = local.collections.find((c) => c.id === id);
-    const r = remote.collections.find((c) => c.id === id);
+    const remoteCol = remote.collections.find((c) => c.id === id);
+    // Remote side guard: a copy written by 1.0.5.4 vc18 can still hold YGOPRODeck typo rows (GTP2 in GFP2).
+    const r = remoteCol ? dropTypoPrefixRows(remoteCol) : undefined;
     const merged = l && r ? mergeCollections(l, r) : (l || r)!;
     const dead = trashAt.get(id);
     if (dead && (colTime(merged) <= dead || !colTime(merged))) continue;
@@ -328,11 +331,46 @@ export function decodeUtf8Bytes(buf: ArrayBuffer): string {
   return new TextDecoder('utf-8').decode(buf);
 }
 
-function parseCollectionText(text: string): AppData {
+/**
+ * GitHub's own JSON for a file (contents/blob metadata), not the file. For files over 1 MB the contents API
+ * answers 200 with this envelope and an empty `content` (encoding "none"), even when the raw media type was asked for.
+ */
+export function isGithubFileEnvelope(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const o = raw as Record<string, unknown>;
+  if (Array.isArray(o.collections) || 'version' in o) return false;
+  return typeof o.sha === 'string' && typeof o.encoding === 'string' && ('content' in o || '_links' in o || 'download_url' in o || 'git_url' in o);
+}
+
+type TextResult = { kind: 'ok'; data: AppData } | { kind: 'envelope' } | { kind: 'invalid'; error: Error };
+
+/** Parse downloaded text as a CardVault document; report GitHub metadata envelopes separately so the next source is tried. */
+function readCollectionText(text: string): TextResult {
   let raw: unknown;
-  try { raw = JSON.parse(text); } catch { throw new Error('The collection.json on GitHub is not valid JSON.'); }
-  const { data } = repairCollectionData(parseBackup(raw));
-  return data;
+  try { raw = JSON.parse(text); } catch { return { kind: 'invalid', error: new Error('The collection.json on GitHub is not valid JSON.') }; }
+  if (isGithubFileEnvelope(raw)) {
+    const o = raw as Record<string, unknown>;
+    const content = typeof o.content === 'string' ? o.content.replace(/\s+/g, '') : '';
+    if (o.encoding === 'base64' && content) {
+      try { raw = JSON.parse(decodeBase64(content)); } catch { return { kind: 'invalid', error: new Error('The collection.json on GitHub is not valid JSON.') }; }
+      if (isGithubFileEnvelope(raw)) return { kind: 'envelope' };
+    } else {
+      return { kind: 'envelope' };
+    }
+  }
+  try {
+    const { data } = repairCollectionData(parseBackup(raw));
+    return { kind: 'ok', data };
+  } catch (e) {
+    return { kind: 'invalid', error: e instanceof Error ? e : new Error(String(e)) };
+  }
+}
+
+function parseCollectionText(text: string): AppData {
+  const r = readCollectionText(text);
+  if (r.kind === 'ok') return r.data;
+  if (r.kind === 'envelope') throw new Error(TOO_LARGE_MESSAGE);
+  throw r.error;
 }
 
 async function shaForSyncFile(opts: GitHubClientOptions): Promise<string | undefined> {
@@ -353,33 +391,68 @@ async function shaForSyncFile(opts: GitHubClientOptions): Promise<string | undef
   return entries.find((e) => e.path === SYNC_FILE)?.sha;
 }
 
+/**
+ * Read a sync file the contents API would not inline (over 1 MB). Tries, in order:
+ * 1. the Git Data blob API with the raw media type (serves blobs up to 100 MB, no envelope),
+ * 2. the contents API with the raw media type,
+ * 3. the blob API's base64 JSON,
+ * 4. download_url (raw.githubusercontent.com refuses the CORS preflight that the Authorization header triggers,
+ *    so a failure here just moves on).
+ * A response that is GitHub's metadata envelope is never parsed as the collection; the next source is tried.
+ */
 async function pullLargeFile(opts: GitHubClientOptions, sha?: string, downloadUrl?: string): Promise<{ data: AppData; sha?: string; rawLength?: number } | null> {
   const { owner, repo } = opts;
-  const path = `/repos/${owner}/${repo}/contents/${SYNC_FILE}`;
-  const raw = await ghText(opts, path, 'application/vnd.github.raw');
-  if (raw.status === 200 && raw.text) {
-    return { data: parseCollectionText(raw.text), sha: sha || await shaForSyncFile(opts), rawLength: raw.text.length };
-  }
-  if (downloadUrl) {
-    const f = opts.fetch ?? fetch;
-    try {
-      const res = await f(downloadUrl, { method: 'GET', headers: ghHeaders(opts.token) });
-      if (res.ok) {
-        const text = decodeUtf8Bytes(await res.arrayBuffer());
-        return { data: parseCollectionText(text), sha: sha || await shaForSyncFile(opts), rawLength: text.length };
-      }
-    } catch (e) { throw redact(e); }
-  }
+  let invalid: Error | null = null;
+  const accept = (text: string, useSha?: string): { data: AppData; sha?: string; rawLength?: number } | null => {
+    const r = readCollectionText(text);
+    if (r.kind === 'ok') return { data: r.data, sha: useSha, rawLength: text.length };
+    if (r.kind === 'invalid') invalid = r.error;
+    return null;
+  };
+
   const useSha = sha || await shaForSyncFile(opts);
+  if (useSha) {
+    const rawBlob = await ghText(opts, `/repos/${owner}/${repo}/git/blobs/${useSha}`, 'application/vnd.github.raw');
+    if (rawBlob.status === 200 && rawBlob.text) {
+      const got = accept(rawBlob.text, useSha);
+      if (got) return got;
+    }
+  }
+
+  const raw = await ghText(opts, `/repos/${owner}/${repo}/contents/${SYNC_FILE}`, 'application/vnd.github.raw');
+  if (raw.status === 200 && raw.text) {
+    const got = accept(raw.text, useSha);
+    if (got) return got;
+  }
+
   if (useSha) {
     const blob = await gh(opts, 'GET', `/repos/${owner}/${repo}/git/blobs/${useSha}`);
     if (blob.status < 400) {
       const content = String(blob.json.content ?? '');
       const encoding = String(blob.json.encoding ?? 'base64');
       const text = encoding === 'base64' ? decodeBase64(content) : content;
-      return { data: parseCollectionText(text), sha: useSha, rawLength: text.length };
+      if (text) {
+        const got = accept(text, useSha);
+        if (got) return got;
+      }
     }
   }
+
+  if (downloadUrl) {
+    const f = opts.fetch ?? fetch;
+    for (const headers of [undefined, ghHeaders(opts.token)]) {
+      try {
+        const res = await f(downloadUrl, headers ? { method: 'GET', headers } : { method: 'GET' });
+        if (res.ok) {
+          const text = decodeUtf8Bytes(await res.arrayBuffer());
+          const got = accept(text, useSha);
+          if (got) return got;
+        }
+      } catch { /* CORS or network: try the next form */ }
+    }
+  }
+
+  if (invalid) throw invalid;
   return null;
 }
 
@@ -439,7 +512,7 @@ export async function syncWithGithub(localOrGet: AppData | (() => AppData), opts
   const once = async (pre?: { data: AppData | null; sha?: string; fileMissing: boolean; rawLength?: number }): Promise<SyncResult> => {
     const pulled = pre ?? await pullCollection(opts);
     const local = getLocal();
-    const merged = pulled.data ? mergeAppData(local, pulled.data) : local;
+    const merged = pulled.data ? guardCollectionRows(mergeAppData(local, pulled.data)) : local;
     const outgoing = compactForSync(merged);
     if (pulled.data && sameSyncContent(outgoing, pulled.data) && !hasRebuildableCardLists(pulled.data)) {
       const outgoingLen = JSON.stringify(outgoing).length;

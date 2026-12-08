@@ -12,10 +12,12 @@ import { forgetSyncSecrets, getAutoSync, getSyncToken } from './settings';
 import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
 import { assignBinder, renameBinder } from './binders';
+import { guardCollectionRows } from './catalog';
+import { targetRowIndex } from './row-identity';
 
 type Action =
   | { type: 'load'; data: AppData }
-  | { type: 'toggle'; collectionId: string; cardId: string }
+  | { type: 'toggle'; collectionId: string; cardId: string; rowKey?: string }
   | { type: 'applyRemote'; data: AppData }
   | { type: 'replace'; data: AppData }
   | { type: 'clear' }
@@ -24,13 +26,13 @@ type Action =
   | { type: 'patchCollection'; id: string; patch: Partial<Collection> }
   | { type: 'removeCollection'; id: string }
   | { type: 'addCard'; collectionId: string; card: Card }
-  | { type: 'removeCard'; collectionId: string; cardId: string }
+  | { type: 'removeCard'; collectionId: string; cardId: string; rowKey?: string }
   | { type: 'notice'; text: string | null }
-  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; printingId: string; printing?: CardPrinting }
-  | { type: 'setOwnedEdition'; collectionId: string; cardId: string; edition: '1st' | 'unl' | 'le' }
+  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting }
+  | { type: 'setOwnedEdition'; collectionId: string; cardId: string; rowKey?: string; edition: '1st' | 'unl' | 'le' }
   | { type: 'setEditionAll'; collectionId: string; edition: '1st' | 'unl' | 'le' }
-  | { type: 'setAddedAt'; collectionId: string; cardId: string; addedAt: string }
-  | { type: 'setCardMeta'; collectionId: string; cardId: string; condition?: CardCondition; qty?: number; paid?: number | null }
+  | { type: 'setAddedAt'; collectionId: string; cardId: string; rowKey?: string; addedAt: string }
+  | { type: 'setCardMeta'; collectionId: string; cardId: string; rowKey?: string; condition?: CardCondition; qty?: number; paid?: number | null }
   | { type: 'seedBasis'; day: string }
   | { type: 'putWish'; item: WishItem }
   | { type: 'putBoxCheck'; box: BoxCheck }
@@ -83,30 +85,41 @@ function cardsWithPrintingsEqual(a: Card[], b: Card[]): boolean {
   return true;
 }
 
+/**
+ * The one row a card action targets. Id when it names exactly one row; with duplicate ids, the stable key
+ * (set code + name) the UI passed; otherwise none, so a mark never lands on a different row.
+ */
+function targetCard(c: Collection, a: { collectionId: string; cardId: string; rowKey?: string }): Card | undefined {
+  if (c.id !== a.collectionId) return undefined;
+  const i = targetRowIndex(c.cards, a.cardId, a.rowKey);
+  return i < 0 ? undefined : c.cards[i];
+}
+
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'load': {
-      const data = backfillCollectionPrintings(a.data);
+      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections) }, loaded: true };
     }
     case 'replace': {
-      const data = backfillCollectionPrintings(a.data);
+      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), updatedAt: now() }, loaded: true };
     }
     case 'applyRemote': {
-      const merged = migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data)));
+      const merged = guardCollectionRows(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data))));
       return { ...state, data: { ...merged, trunks: pruneEmptyTrunks(merged.trunks, merged.collections), updatedAt: state.data.updatedAt }, loaded: true };
     }
     case 'clear': return { ...state, data: emptyData(), loaded: true };
     case 'notice': return { ...state, notice: a.text };
     case 'toggle': {
       const ts = now();
-      const collections = state.data.collections.map((c) =>
-        c.id !== a.collectionId ? c : {
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        return !target ? c : {
           ...c,
           updatedAt: ts,
           cards: c.cards.map((x) => {
-            if (x.id !== a.cardId) return x;
+            if (x !== target) return x;
             const owned = !x.owned;
             // Unchecking keeps the add date, basis, printing and the rest, so an accidental uncheck
             // followed by a re-check brings back the first date and the original basis (gains don't reset).
@@ -114,17 +127,19 @@ export function reducer(state: State, a: Action): State {
             const next: Card = { ...x, owned, ownedUpdatedAt: ts, addedAt: x.addedAt ?? ts, ownedEdition: editionForPrinting({ ...x, owned: true }, c) };
             return { ...next, basis: x.basis ?? freshBasis(next, c) };
           }),
-        });
+        };
+      });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
     case 'setOwnedPrinting': {
       const ts = now();
-      const collections = state.data.collections.map((c) =>
-        c.id !== a.collectionId ? c : {
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        return !target ? c : {
           ...c,
           updatedAt: ts,
           cards: c.cards.map((x) => {
-            if (x.id !== a.cardId) return x;
+            if (x !== target) return x;
             const p = a.printing;
             const printings = p ? [...(x.printings ?? []).filter((q) => q.id !== p.id), p] : x.printings;
             const next = p
@@ -133,23 +148,28 @@ export function reducer(state: State, a: Action): State {
             const marked = { ...next, ownedEdition: editionForPrinting(next, c) };
             return withBasis(x, marked, c, ts);
           }),
-        });
+        };
+      });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
     case 'setOwnedEdition': {
       const ts = now();
-      const collections = state.data.collections.map((c) =>
-        c.id !== a.collectionId ? c : {
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        return !target ? c : {
           ...c,
           updatedAt: ts,
-          cards: c.cards.map((x) => x.id === a.cardId ? withBasis(x, { ...x, owned: true, ownedEdition: a.edition, ownedUpdatedAt: ts }, c, ts) : x),
-        });
+          cards: c.cards.map((x) => x === target ? withBasis(x, { ...x, owned: true, ownedEdition: a.edition, ownedUpdatedAt: ts }, c, ts) : x),
+        };
+      });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
     case 'setAddedAt': {
       const ts = now();
-      const collections = state.data.collections.map((c) =>
-        c.id !== a.collectionId ? c : { ...c, updatedAt: ts, cards: c.cards.map((x) => x.id === a.cardId ? { ...x, addedAt: a.addedAt, ownedUpdatedAt: ts } : x) });
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        return !target ? c : { ...c, updatedAt: ts, cards: c.cards.map((x) => x === target ? { ...x, addedAt: a.addedAt, ownedUpdatedAt: ts } : x) };
+      });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
     case 'setEditionAll': {
@@ -164,12 +184,13 @@ export function reducer(state: State, a: Action): State {
     }
     case 'setCardMeta': {
       const ts = now();
-      const collections = state.data.collections.map((c) =>
-        c.id !== a.collectionId ? c : {
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        return !target ? c : {
           ...c,
           updatedAt: ts,
           cards: c.cards.map((x) => {
-            if (x.id !== a.cardId) return x;
+            if (x !== target) return x;
             const next: Card = { ...x, owned: true, ownedUpdatedAt: ts };
             if ('condition' in a) next.condition = a.condition === 'NM' ? undefined : a.condition;
             if ('qty' in a) next.qty = a.qty && a.qty > 1 ? Math.floor(a.qty) : undefined;
@@ -183,7 +204,8 @@ export function reducer(state: State, a: Action): State {
             const basis = newQ >= oldQ ? x.basis + (newQ - oldQ) * u : x.basis * (newQ / oldQ);
             return { ...next, basis: Math.round(basis * 100) / 100 };
           }),
-        });
+        };
+      });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
     case 'seedBasis': {
@@ -274,10 +296,11 @@ export function reducer(state: State, a: Action): State {
       const ts = now();
       const collections = state.data.collections.map((c) => {
         if (c.id !== a.collectionId) return c;
-        const card = c.cards.find((x) => x.id === a.cardId);
-        const key = card ? `${card.number}|${card.name}`.toLowerCase() : a.cardId;
+        const card = targetCard(c, a);
+        if (!card) return c;
+        const key = `${card.number}|${card.name}`.toLowerCase();
         const removed = [...(c.removed ?? []).filter((r) => r.key !== key), { key, at: ts }];
-        return { ...c, updatedAt: ts, removed, cards: c.cards.filter((x) => x.id !== a.cardId) };
+        return { ...c, updatedAt: ts, removed, cards: c.cards.filter((x) => x !== card) };
       });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
