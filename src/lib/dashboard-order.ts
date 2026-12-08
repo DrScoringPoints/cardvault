@@ -1,4 +1,5 @@
 import type { BrowsePrefs, BrowseSort, Collection, Trunk } from './types';
+import { setListIsBuilt } from './stats';
 
 export const DASHBOARD_FILTER_KEY = 'cardvault-dashboard-filter';
 
@@ -77,7 +78,7 @@ export const inScope = (cols: Collection[], scope: Scope) => (scope === 'started
 
 /** Card count for header totals: the set's official size when its list isn't fully loaded yet. */
 export function scopeCardCount(c: Collection): number {
-  return Math.max(c.cards.length, c.kind === 'set' && c.officialCount ? c.officialCount : 0);
+  return Math.max(c.cards.length, c.kind === 'set' && c.officialCount && !setListIsBuilt(c) ? c.officialCount : 0);
 }
 
 export type SetSort = 'default' | 'value' | 'cost' | 'pct' | 'name';

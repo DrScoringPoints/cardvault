@@ -238,18 +238,37 @@ export function catalogCodesFrom(sets: TcgSet[]): string[] {
 
 /** Attach fetched cards onto a catalog collection, keeping any owned ticks already recorded. */
 export function attachSetCards(col: Collection, incoming: Card[]): Collection {
+  // Guard: typo-prefix rows saved by vc18 (GTP2 in GFP2) are dropped before any saved row is matched, so a suffix match
+  // can't hand a typo row's mark to a different-numbered row.
+  col = dropTypoPrefixRows(col);
   const byKey = new Map(col.cards.map((c) => [`${c.number}|${c.name}`.toLowerCase(), c]));
-  const byName = new Map(col.cards.map((c) => [c.name.toLowerCase(), c]));
+  const byName = new Map<string, Card[]>();
+  for (const c of col.cards) {
+    const k = c.name.toLowerCase();
+    byName.set(k, [...(byName.get(k) ?? []), c]);
+  }
   const bySuffix = new Map<string, Card>();
   for (const c of col.cards) {
     const suffix = numberSuffix(c.number);
     if (suffix != null) bySuffix.set(`${suffix}|${c.name}`.toLowerCase(), c);
   }
+  // A saved row can be claimed by only one incoming row. A card listed twice in one set under two codes
+  // (Uria: MZMU-EN000 Starlight Rare and MZMU-EN074 Rare) must not copy the first row's mark onto the second.
+  const claimed = new Set<Card>();
+  const claim = (c: Card | undefined) => (c && !claimed.has(c) ? c : undefined);
   const cards = incoming.map((c, i) => {
     const suffix = numberSuffix(c.number);
-    const prev = byKey.get(`${c.number}|${c.name}`.toLowerCase())
-      ?? (suffix != null ? bySuffix.get(`${suffix}|${c.name}`.toLowerCase()) : undefined)
-      ?? byName.get(c.name.toLowerCase());
+    const exact = claim(byKey.get(`${c.number}|${c.name}`.toLowerCase()));
+    let prev = exact ?? claim(suffix != null ? bySuffix.get(`${suffix}|${c.name}`.toLowerCase()) : undefined);
+    if (!prev) {
+      // Name-only match (old rows saved without this code): never a saved row that carries a different code,
+      // and never when this incoming row's code is already saved under another row.
+      const codeSavedElsewhere = !!c.number && col.cards.some((x) => x.number.toUpperCase() === c.number.toUpperCase());
+      if (!codeSavedElsewhere) {
+        prev = (byName.get(c.name.toLowerCase()) ?? []).find((x) => !claimed.has(x) && (!x.number || !c.number || x.number.toUpperCase() === c.number.toUpperCase()));
+      }
+    }
+    if (prev) claimed.add(prev);
     const merged: Card = {
       ...c,
       id: `${col.id}:${i}`,
@@ -268,38 +287,151 @@ export function attachSetCards(col: Collection, incoming: Card[]): Collection {
     }
     return merged;
   });
-  return { ...col, cards, cardsLoaded: true, isNew: undefined };
+  return dropTypoPrefixRows({ ...col, cards, cardsLoaded: true, isNew: undefined });
 }
 
 const META_KEY = 'catalog-meta';
 const DAY = 24 * 3600 * 1000;
 
-export function cardsFromSetInfo(infos: CardInfo[], setName: string, setCode: string, colId: string): Card[] {
-  return infos.map((info, i) => {
-    const p = info.printings.find((x) => x.setName.toLowerCase() === setName.toLowerCase())
-      ?? info.printings.find((x) => x.setCode.toUpperCase().startsWith(setCode.toUpperCase() + '-') || x.setCode.toUpperCase().startsWith(setCode.toUpperCase()));
-    // Same set code in another rarity (MZMU-EN020 Collector's Rare and Super Rare): keep each as its own printing.
-    const sameCode: CardPrinting[] = [];
-    if (p?.setCode) {
-      for (const x of info.printings) {
-        if (x.setCode.toUpperCase() !== p.setCode.toUpperCase()) continue;
-        if (x.setName.toLowerCase() !== p.setName.toLowerCase()) continue;
-        const id = ygoPrintingId(x.setCode, x.rarity);
-        if (sameCode.some((q) => samePrintingId(q.id, id))) continue;
-        sameCode.push({ id, label: x.setName, number: x.setCode, rarity: canonicalRarity(x.setCode, x.rarity), price: x.price ?? null, price1st: x.price1st ?? null, priceLe: x.priceLe ?? null });
-      }
-    }
-    return {
-      id: `${colId}:${i}`,
-      number: p?.setCode ?? '',
-      name: info.name,
-      rarity: p?.rarity ?? '',
-      price: p?.price ?? info.tcgplayerPrice ?? null,
-      owned: false,
-      ...(sameCode.length > 1 ? { printings: sameCode } : {}),
-    };
-  });
+type SetPrintingRef = CardInfo['printings'][number];
+
+/** English-language TCG code (MZMU-EN074). Bare (DCR-030) and -E (MRD-E082) codes are other regions' versions of the same card. */
+const isEnglishTcgCode = (code: string) => /-EN/i.test(code);
+
+/** Same card number ignoring the region marker and zero padding: DCR-030 = DCR-EN030, LOB-027 = LOB-EN027 = LOB-E027. */
+function regionBlindKey(code: string): string {
+  const p = parseSetNumber(code);
+  return p ? `${p.code}|${p.suffix}` : code.toUpperCase();
 }
+
+/** Set prefix of a card code: "GFP2" for GFP2-EN176. */
+const codePrefix = (code: string) => code.toUpperCase().trim().split('-')[0];
+
+/**
+ * The distinct set codes one card has in this set, as rows. Extra rows are added only for English TCG codes, and only
+ * when that code is not already a row of another card (`takenCodes`), so shared/odd codes (BLCR crystal beasts) never
+ * duplicate a row. Same code in several rarities stays one row (its rarities become printings).
+ */
+function rowCodesForCard(inSet: SetPrintingRef[], takenCodes: Set<string>, setPrefix: string): SetPrintingRef[] {
+  const first = inSet[0];
+  const rows: SetPrintingRef[] = [first];
+  const seen = new Set([regionBlindKey(first.setCode)]);
+  for (const x of inSet.slice(1)) {
+    const code = x.setCode.toUpperCase();
+    if (seen.has(regionBlindKey(code))) continue;
+    seen.add(regionBlindKey(code));
+    if (!isEnglishTcgCode(code) || takenCodes.has(code)) continue;
+    // A typo'd prefix is not a second card: YGOPRODeck lists GTP2-EN176/177/178/182 next to the real
+    // GFP2-EN176/177/178/182 in Ghosts From the Past: The 2nd Haunting (tcgcsv has GFP2 only).
+    if (setPrefix && codePrefix(code) !== setPrefix) continue;
+    takenCodes.add(code); // one extra row per code, even if two cards list it (BLCR crystal beasts)
+    rows.push(x);
+  }
+  return rows;
+}
+
+export function cardsFromSetInfo(infos: CardInfo[], setName: string, setCode: string, colId: string): Card[] {
+  const perCard = infos.map((info) => {
+    const byName = info.printings.filter((x) => x.setName.toLowerCase() === setName.toLowerCase());
+    return byName.length ? byName : info.printings.filter((x) => x.setCode.toUpperCase().startsWith(setCode.toUpperCase() + '-') || x.setCode.toUpperCase().startsWith(setCode.toUpperCase()));
+  });
+  // Codes that some card lists first: that card's own row carries them.
+  const takenCodes = new Set<string>();
+  for (const inSet of perCard) if (inSet[0]?.setCode) takenCodes.add(inSet[0].setCode.toUpperCase());
+  // Codes listed by more than one card in this set (YGOPRODeck cross-lists BLCR-EN015/016 on two Advanced Crystal
+  // Beasts): never add an extra row for them, the other card's row is that code.
+  const cardsPerCode = new Map<string, number>();
+  for (const inSet of perCard) for (const code of new Set(inSet.map((x) => x.setCode.toUpperCase()))) cardsPerCode.set(code, (cardsPerCode.get(code) ?? 0) + 1);
+  for (const [code, n] of cardsPerCode) if (n > 1) takenCodes.add(code);
+
+  // The set's own prefix: the collection's set code, else the prefix most of the cards' first-listed codes use.
+  let setPrefix = codePrefix(setCode || '');
+  if (!setPrefix) {
+    const counts = new Map<string, number>();
+    for (const inSet of perCard) if (inSet[0]?.setCode) { const p = codePrefix(inSet[0].setCode); counts.set(p, (counts.get(p) ?? 0) + 1); }
+    setPrefix = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  }
+
+  const out: Card[] = [];
+  infos.forEach((info, i) => {
+    const inSet = perCard[i];
+    const rowCodes = inSet.length ? rowCodesForCard(inSet, takenCodes, setPrefix) : [undefined];
+    for (const p of rowCodes) {
+      // Same set code in another rarity (MZMU-EN020 Collector's Rare and Super Rare): keep each as its own printing.
+      const sameCode: CardPrinting[] = [];
+      if (p?.setCode) {
+        for (const x of info.printings) {
+          if (x.setCode.toUpperCase() !== p.setCode.toUpperCase()) continue;
+          if (x.setName.toLowerCase() !== p.setName.toLowerCase()) continue;
+          const id = ygoPrintingId(x.setCode, x.rarity);
+          if (sameCode.some((q) => samePrintingId(q.id, id))) continue;
+          sameCode.push({ id, label: x.setName, number: x.setCode, rarity: canonicalRarity(x.setCode, x.rarity), price: x.price ?? null, price1st: x.price1st ?? null, priceLe: x.priceLe ?? null });
+        }
+      }
+      out.push({
+        id: `${colId}:${out.length}`,
+        number: p?.setCode ?? '',
+        name: info.name,
+        rarity: p?.rarity ?? '',
+        price: p?.price ?? info.tcgplayerPrice ?? null,
+        owned: false,
+        ...(sameCode.length > 1 ? { printings: sameCode } : {}),
+      });
+    }
+  });
+  return out;
+}
+
+/**
+ * Guard against YGOPRODeck set-code typos. A plain set row whose code prefix differs from the set's own code, while
+ * the same card also has a row with the set's prefix, is a typo copy (YGOPRODeck lists GTP2-EN176/177/178/182 next to
+ * the real GFP2-EN176/177/178/182 in Ghosts From the Past: The 2nd Haunting) and is dropped, marks and binder slot
+ * included. No mark is moved. A row with another prefix that is a card's only row (Battle of Chaos Dark Magician
+ * 25TH-EN001) stays. Used wherever rows enter: set fetch (attachSetCards), load, backup import (replace) and the sync
+ * merge (remote side and result).
+ */
+export function dropTypoPrefixRows(col: Collection): Collection {
+  if (col.kind !== 'set' || !col.setCode || !col.cards.length) return col;
+  const setPrefix = codePrefix(col.setCode);
+  if (!setPrefix) return col;
+  const ownNames = new Set<string>();
+  for (const c of col.cards) if (c.number && codePrefix(c.number) === setPrefix) ownNames.add(c.name.trim().toLowerCase());
+  const cards = col.cards.filter((c) => !(c.number && codePrefix(c.number) !== setPrefix && ownNames.has(c.name.trim().toLowerCase())));
+  return cards.length === col.cards.length ? col : { ...col, cards };
+}
+
+/**
+ * Card ids are `${collectionId}:${index}` and are only unique by position, so a sync merge that appends rows from a
+ * remote copy (old ids) next to locally renumbered rows can end up with two rows sharing an id. Keep the first row's
+ * id and give every later duplicate the lowest free `${collectionId}:${n}`.
+ */
+export function uniqueCardIds(col: Collection): Collection {
+  const seen = new Set<string>();
+  let changed = false;
+  let next = 0;
+  const cards = col.cards.map((c) => {
+    if (c.id && !seen.has(c.id)) { seen.add(c.id); return c; }
+    let id = `${col.id}:${next}`;
+    while (seen.has(id)) id = `${col.id}:${++next}`;
+    next++;
+    seen.add(id);
+    changed = true;
+    return { ...c, id };
+  });
+  return changed ? { ...col, cards } : col;
+}
+
+/** Entry guard for whole documents: drop typo-prefix rows and make every collection's row ids unique. */
+export function guardCollectionRows<T extends { collections: Collection[] }>(data: T): T {
+  let changed = false;
+  const collections = data.collections.map((c) => {
+    const next = uniqueCardIds(dropTypoPrefixRows(c));
+    if (next !== c) changed = true;
+    return next;
+  });
+  return changed ? { ...data, collections } : data;
+}
+
 
 /** Fetch the public set list (cached a day) and merge classified boosters into the collection. */
 export async function runCatalogSync(data: AppData, force = false) {

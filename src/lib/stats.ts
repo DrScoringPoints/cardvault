@@ -54,8 +54,10 @@ export function rarityClass(r: string): string {
 /** Tile counts and status. Unopened catalog sets use officialCount (num_of_cards); $0 prices are not "Complete". */
 export function tileProgress(col: Collection): { owned: number; total: number | null; pct: number; pending: boolean; countLabel: string; status: string } {
   const s = computeStats(col.cards);
-  const official = col.officialCount && col.officialCount > 0 ? col.officialCount : null;
   const listed = s.total;
+  const built = setListIsBuilt(col);
+  // A built set list is the target: YGOPRODeck's num_of_cards can count typo codes (GFP2 says 187, the list has 183).
+  const official = built ? null : col.officialCount && col.officialCount > 0 ? col.officialCount : null;
   // Extra rows (e.g. Magic Ruler-only cards folded into Spell Ruler) count in the tile.
   const pending = col.cardsLoaded === false || (official != null && listed < official);
   const total = official != null ? Math.max(official, listed) : (listed || null);
@@ -104,9 +106,17 @@ export function hasExportableData(cols: Collection[]): boolean {
 export function setListNeedsReload(col: Collection): boolean {
   if (col.kind === 'custom' || col.kind === 'binder') return false;
   if (col.cardsLoaded === false) return true;
+  // Once the list was built from the fetched set, it is complete. YGOPRODeck's num_of_cards can be higher than the
+  // rows we show (GFP2: 187 vs 183 filtered rows), which made every open refetch the list.
+  if (setListIsBuilt(col)) return false;
   const family = familyForCollection(col);
   const official = family?.tcgCount ?? col.officialCount;
   return typeof official === 'number' && official > 0 && col.cards.length < official;
+}
+
+/** True when a catalog set's card list has been fetched and built (not a compact sync copy of ticks only). */
+export function setListIsBuilt(col: Collection): boolean {
+  return col.kind === 'set' && col.cardsLoaded === true && col.cards.length > 0;
 }
 
 /** One physical card: same name + set code + rarity + edition, even when listed in two collections. */
