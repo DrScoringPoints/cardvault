@@ -238,6 +238,9 @@ export function catalogCodesFrom(sets: TcgSet[]): string[] {
 
 /** Attach fetched cards onto a catalog collection, keeping any owned ticks already recorded. */
 export function attachSetCards(col: Collection, incoming: Card[]): Collection {
+  // Guard: typo-prefix rows saved by vc18 (GTP2 in GFP2) are dropped before any saved row is matched, so a suffix match
+  // can't hand a typo row's mark to a different-numbered row.
+  col = dropTypoPrefixRows(col);
   const byKey = new Map(col.cards.map((c) => [`${c.number}|${c.name}`.toLowerCase(), c]));
   const byName = new Map<string, Card[]>();
   for (const c of col.cards) {
@@ -380,54 +383,55 @@ export function cardsFromSetInfo(infos: CardInfo[], setName: string, setCode: st
 }
 
 /**
- * Rows saved by 1.0.5.4 vc18 from a YGOPRODeck set-code typo (GTP2-EN176/177/178/182 in Ghosts From the Past: The 2nd
- * Haunting) are dropped once the set list no longer has them. Only a plain set row whose code prefix differs from the
- * set's own code, and only when the same card also has a row with the set's prefix. A mark on the typo row moves to the
- * real row when that row has no mark of its own; otherwise the typo row is kept, so no mark is lost.
+ * Guard against YGOPRODeck set-code typos. A plain set row whose code prefix differs from the set's own code, while
+ * the same card also has a row with the set's prefix, is a typo copy (YGOPRODeck lists GTP2-EN176/177/178/182 next to
+ * the real GFP2-EN176/177/178/182 in Ghosts From the Past: The 2nd Haunting) and is dropped, marks and binder slot
+ * included. No mark is moved. A row with another prefix that is a card's only row (Battle of Chaos Dark Magician
+ * 25TH-EN001) stays. Used wherever rows enter: set fetch (attachSetCards), load, backup import (replace) and the sync
+ * merge (remote side and result).
  */
 export function dropTypoPrefixRows(col: Collection): Collection {
   if (col.kind !== 'set' || !col.setCode || !col.cards.length) return col;
   const setPrefix = codePrefix(col.setCode);
-  const ownByName = new Map<string, number[]>();
-  col.cards.forEach((c, i) => {
-    if (c.number && codePrefix(c.number) === setPrefix) {
-      const k = c.name.trim().toLowerCase();
-      ownByName.set(k, [...(ownByName.get(k) ?? []), i]);
-    }
-  });
-  const cards = [...col.cards];
-  const drop = new Set<number>();
-  col.cards.forEach((c, i) => {
-    if (!c.number || codePrefix(c.number) === setPrefix) return;
-    if (c.page != null || c.slot != null) return; // placed in a binder page: leave it alone
-    const twins = ownByName.get(c.name.trim().toLowerCase()) ?? [];
-    if (twins.length !== 1) return;
-    const t = twins[0];
-    const real = cards[t];
-    const typoMarked = !!(c.owned || c.ownedUpdatedAt);
-    const realMarked = !!(real.owned || real.ownedUpdatedAt);
-    if (typoMarked && realMarked) return;
-    if (typoMarked) {
-      const moved: Card = { ...real, ...pickOwned(c) };
-      const op = (moved.ownedPrinting ?? '').split('|');
-      if (op.length === 2 && op[0].toUpperCase() === c.number.toUpperCase() && real.number) moved.ownedPrinting = `${real.number.toUpperCase()}|${op[1]}`;
-      cards[t] = moved;
-    }
-    drop.add(i);
-  });
-  if (!drop.size) return col;
-  return { ...col, cards: cards.filter((_, i) => !drop.has(i)) };
+  if (!setPrefix) return col;
+  const ownNames = new Set<string>();
+  for (const c of col.cards) if (c.number && codePrefix(c.number) === setPrefix) ownNames.add(c.name.trim().toLowerCase());
+  const cards = col.cards.filter((c) => !(c.number && codePrefix(c.number) !== setPrefix && ownNames.has(c.name.trim().toLowerCase())));
+  return cards.length === col.cards.length ? col : { ...col, cards };
 }
 
-export function dropTypoPrefixRowsInData<T extends { collections: Collection[] }>(data: T): T {
+/**
+ * Card ids are `${collectionId}:${index}` and are only unique by position, so a sync merge that appends rows from a
+ * remote copy (old ids) next to locally renumbered rows can end up with two rows sharing an id. Keep the first row's
+ * id and give every later duplicate the lowest free `${collectionId}:${n}`.
+ */
+export function uniqueCardIds(col: Collection): Collection {
+  const seen = new Set<string>();
+  let changed = false;
+  let next = 0;
+  const cards = col.cards.map((c) => {
+    if (c.id && !seen.has(c.id)) { seen.add(c.id); return c; }
+    let id = `${col.id}:${next}`;
+    while (seen.has(id)) id = `${col.id}:${++next}`;
+    next++;
+    seen.add(id);
+    changed = true;
+    return { ...c, id };
+  });
+  return changed ? { ...col, cards } : col;
+}
+
+/** Entry guard for whole documents: drop typo-prefix rows and make every collection's row ids unique. */
+export function guardCollectionRows<T extends { collections: Collection[] }>(data: T): T {
   let changed = false;
   const collections = data.collections.map((c) => {
-    const next = dropTypoPrefixRows(c);
+    const next = uniqueCardIds(dropTypoPrefixRows(c));
     if (next !== c) changed = true;
     return next;
   });
   return changed ? { ...data, collections } : data;
 }
+
 
 /** Fetch the public set list (cached a day) and merge classified boosters into the collection. */
 export async function runCatalogSync(data: AppData, force = false) {

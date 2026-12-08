@@ -1,3 +1,4 @@
+import { rowKey } from '../lib/row-identity';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { getCardInfo, getCardsets, isTcgPrinting, tcgplayerSearchUrl, type CardInfo, type TcgSet } from '../lib/ygo';
@@ -25,9 +26,9 @@ function markActionFor(col: Collection, card: Card, p: { id?: string; setName: s
   if (usesSetRarityChoice(col)) {
     const id = ygoPrintingId(p.setCode, p.rarity);
     const printing: CardPrinting = { id, label: p.setName, number: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st ?? null, priceLe: p.priceLe ?? null };
-    return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, printingId: id, printing };
+    return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: id, printing };
   }
-  return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, printingId: markIdForPrinting(col, p)! };
+  return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: markIdForPrinting(col, p)! };
 }
 
 export function CardPage({ name }: { name: string }) {
@@ -87,7 +88,7 @@ export function CardPage({ name }: { name: string }) {
             {ownedHits.map(({ col, card }) => (
               <li key={col.id + card.id}>
                 <label className="check-label">
-                  <button className={`check ${card.owned ? 'on' : ''}`} onClick={() => dispatch({ type: 'toggle', collectionId: col.id, cardId: card.id })} aria-pressed={card.owned}>{card.owned ? '✓' : ''}</button>
+                  <button className={`check ${card.owned ? 'on' : ''}`} onClick={() => dispatch({ type: 'toggle', collectionId: col.id, cardId: card.id, rowKey: rowKey(card) })} aria-pressed={card.owned}>{card.owned ? '✓' : ''}</button>
                   <a href={`#/c/${col.id}`}>{col.name}</a>
                   {usesNamePrintings(col) ? (
                     card.owned && ownedPrintingOf(card, col)
@@ -107,11 +108,11 @@ export function CardPage({ name }: { name: string }) {
                   <div className="owned-detail">
                     <OwnedMeta it={{ card, col, idx: 0 }} />
                     <label className="small">Paid $<input className="input tiny" type="number" min="0" step="0.01" inputMode="decimal" defaultValue={card.paid ?? ''} placeholder="optional" aria-label={`Price paid per copy for ${card.name}`}
-                      onBlur={(e) => { const v = e.target.value.trim(); const n = v === '' ? null : parseFloat(v); if ((n ?? null) !== (card.paid ?? null) && (n == null || n >= 0)) dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, paid: n }); }} /></label>
+                      onBlur={(e) => { const v = e.target.value.trim(); const n = v === '' ? null : parseFloat(v); if ((n ?? null) !== (card.paid ?? null) && (n == null || n >= 0)) dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, rowKey: rowKey(card), paid: n }); }} /></label>
                     <span className="muted small">basis {money(card.basis)}{card.paid == null ? ' (market when added)' : ''}</span>
                     <span className="small">{card.addedAt ? `Added ${shortDate(card.addedAt)}` : 'Added date not set yet'}</span>
                     <label className="small">Edit date <input className="input tiny" type="date" aria-label={`Date added for ${card.name}`} defaultValue={card.addedAt ? localDateInput(card.addedAt) : ''} key={card.addedAt ?? ''}
-                      onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) dispatch({ type: 'setAddedAt', collectionId: col.id, cardId: card.id, addedAt: new Date(`${v}T12:00:00`).toISOString() }); }} /></label>
+                      onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) dispatch({ type: 'setAddedAt', collectionId: col.id, cardId: card.id, rowKey: rowKey(card), addedAt: new Date(`${v}T12:00:00`).toISOString() }); }} /></label>
                   </div>
                 )}
               </li>
@@ -174,7 +175,7 @@ export function CardPage({ name }: { name: string }) {
                             type="button"
                             className={`chip-print ${ownedEditionOf(h.card) === '1st' ? 'on' : ''}`}
                             aria-pressed={ownedEditionOf(h.card) === '1st'}
-                            onClick={() => dispatch({ type: 'setOwnedEdition', collectionId: h.col.id, cardId: h.card.id, edition: ownedEditionOf(h.card) === '1st' ? 'unl' : '1st' })}
+                            onClick={() => dispatch({ type: 'setOwnedEdition', collectionId: h.col.id, cardId: h.card.id, rowKey: rowKey(h.card), edition: ownedEditionOf(h.card) === '1st' ? 'unl' : '1st' })}
                           >1st Ed</button>
                         )
                       ))}

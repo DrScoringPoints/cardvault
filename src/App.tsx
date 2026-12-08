@@ -17,6 +17,7 @@ import { shouldAutoSync, useStore } from './lib/useStore';
 import { runAutoSync } from './components/SyncSettings';
 import { hydrateCollectionPrintings, needsPrintingHydration } from './lib/hydrate-printings';
 import { pickOwned } from './lib/types';
+import { carryOwnedByRow } from './lib/row-identity';
 import { pricesBusyNow, trackPrices } from './lib/price-status';
 import { attachSetCards, cardsFromSetInfo } from './lib/catalog';
 import { getCardsInSet } from './lib/ygo';
@@ -70,11 +71,9 @@ export function App() {
           if (dead || !cards) continue;
           const latest = dataRef.current.collections.find((c) => c.id === col.id);
           if (!latest || latest.cards.length !== cards.length) continue;
-          const byId = new Map(latest.cards.map((c) => [c.id, c]));
-          const merged = cards.map((c) => {
-            const cur = byId.get(c.id);
-            return cur ? { ...c, ...pickOwned(cur) } : c;
-          });
+          // Pair rows by stable key (set code + name), not the array id: duplicate ids after a sync with an older copy
+          // made this copy a ghost row's owned fields onto a different card.
+          const merged = carryOwnedByRow(cards, latest.cards, pickOwned);
           dispatch({ type: 'setCards', collectionId: col.id, cards: merged });
         } catch { /* keep listed prices until a later open */ }
       }

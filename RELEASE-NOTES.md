@@ -1,5 +1,11 @@
 # CardVault release notes
 
+## 1.0.5.4 (versionCode 20)
+- GTP2 ghost rows: the vc19 cleanup (move a mark, keep both marked, keep binder-placed) is replaced by one simple guard. A set row whose code prefix differs from the set's own, while the same card also has a row with the set's prefix, is dropped. It runs on the set fetch, on load, on backup import, and on the remote side and result of a sync merge, so a vc18-written remote cannot bring GTP2 back. No mark is moved. A row with another prefix that is a card's only row (Battle of Chaos Dark Magician 25TH-EN001) stays.
+- Reload loop: once a set list is built (cardsLoaded true), the built list is the target. GFP2's target is 183, not YGOPRODeck's 187, so opening the set no longer refetches it, and its tile shows 183.
+- Row ids: after a sync merge, duplicate row ids are renumbered so every row id in a collection is unique.
+- Marks by stable key: price hydration pairs rows by set code + name instead of the array id. Owned toggles, printing, edition, date, qty/paid and remove use the id when it names one row, otherwise the stable key (set code + name) the screen passes, and do nothing if the target is still ambiguous. Duplicate ids can no longer put a mark on a different card.
+
 ## 1.0.5.4 (versionCode 19)
 - Set pages: an extra row is only added for a code with the set's own prefix. YGOPRODeck lists GTP2-EN176, EN177, EN178 and EN182 in Ghosts From the Past: The 2nd Haunting; these are typo copies of the real GFP2 rows (tcgcsv has 183 GFP2 numbers and no GTP2). vc18 added them, so the set showed 187 rows. It shows 183 again, the same as 1.0.5.3. The real new rows stay: Maze of Muertos 127 (Uria MZMU-EN074), Magnificent Maestros 125, Battles of Legend: Terminal Revenge 118.
 - GTP2 rows already saved by vc18 are removed on load, on backup import, after a sync merge and on a set-list reload. If a GTP2 row was marked and the real GFP2 row was not, the mark moves to the real row with the same time. If both rows are marked, both stay, so no mark is lost.

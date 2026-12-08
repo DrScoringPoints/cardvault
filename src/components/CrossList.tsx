@@ -1,3 +1,4 @@
+import { rowKey } from '../lib/row-identity';
 import { useMemo, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
@@ -57,7 +58,7 @@ export function CrossList({ mode, initialQ, onOpen }: { mode: 'needs' | 'search'
         <ShareButton title="Want list" disabled={!needed.length} text={() => wantListText(`Want list (CardVault) — ${needed.length} cards`, needLines(needed.slice(0, 500)))} />
       </section>
       <FilterBar f={f} set={set} rarities={rarities} hideStatus={mode === 'needs'} groupOptions showCollectionGroup />
-      <CardTable items={shown} groupBy={f.groupBy} showCollection onOpen={onOpen} onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })} onSetPrinting={(it, id) => { if (!usesNamePrintings(it.col) && familyForCollection(it.col)) dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, printingId: id }); }} onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, edition })} />
+      <CardTable items={shown} groupBy={f.groupBy} showCollection onOpen={onOpen} onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) })} onSetPrinting={(it, id) => { if (!usesNamePrintings(it.col) && familyForCollection(it.col)) dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: id }); }} onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), edition })} />
     </>
   );
 }

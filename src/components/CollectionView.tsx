@@ -1,3 +1,4 @@
+import { rowKey } from '../lib/row-identity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { computeStats, freshBasis, isUpcomingDate, money, rarityBreakdown, setListNeedsReload } from '../lib/stats';
@@ -374,11 +375,11 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
         <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
       </div>
-      {binder ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} /> : <CardTable
+      {binder ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}
-        onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id }); }}
+        onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }}
         onPickOwnedPrinting={usesNamePrintings(col) ? (it) => setPicking((cur) => (cur?.card.id === it.card.id ? null : it)) : undefined}
         pickingCardId={picking?.card.id}
         renderPicker={(it) => it.card.id === picking?.card.id && usesNamePrintings(col) ? (
@@ -388,7 +389,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
             onClose={() => setPicking(null)}
             onPick={(h) => {
               dispatch({
-                type: 'setOwnedPrinting', collectionId: col.id, cardId: it.card.id, printingId: h.id,
+                type: 'setOwnedPrinting', collectionId: col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: h.id,
                 printing: { id: h.id, label: h.setName, number: h.setCode, rarity: h.rarity, price: h.price, price1st: h.price1st ?? null, priceLe: h.priceLe ?? null },
               });
               setPicking(null);
@@ -396,13 +397,13 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
           />
         ) : null}
         onPickSetRarity={usesSetRarityChoice(col) ? (it, p) => dispatch({
-          type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, printingId: p.id, printing: p,
+          type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: p.id, printing: p,
         }) : undefined}
-        onSetPrinting={usesNamePrintings(col) || !familyForCollection(col) ? undefined : (it, id) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, printingId: id })}
-        onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, edition })}
+        onSetPrinting={usesNamePrintings(col) || !familyForCollection(col) ? undefined : (it, id) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: id })}
+        onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), edition })}
         onRemove={(col.kind === 'custom' || col.kind === 'binder') ? (it) => {
           if (!confirm(`Remove ${it.card.name} from ${col.name}? It leaves this list for good (reload and sync keep it gone) and does not change the same card in your other collections.`)) return;
-          dispatch({ type: 'removeCard', collectionId: it.col.id, cardId: it.card.id });
+          dispatch({ type: 'removeCard', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) });
         } : undefined}
       />}
       {(col.kind === 'custom' || col.kind === 'binder') && shown.length > 0 && (

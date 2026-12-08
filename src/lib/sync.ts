@@ -4,6 +4,7 @@ import { pruneEmptyTrunks } from './binders';
 import { mergeBrowse } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { repairCollectionData } from './mojibake';
+import { dropTypoPrefixRows, guardCollectionRows } from './catalog';
 import { OWNED_FIELDS, pickOwned, type AppData, type BoxCheck, type Card, type Collection, type PriceMark, type Trunk, type WishItem, type WorthSnapshot } from './types';
 
 export const SYNC_FILE = 'collection.json';
@@ -120,7 +121,9 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
   const collections: Collection[] = [];
   for (const id of ids) {
     const l = local.collections.find((c) => c.id === id);
-    const r = remote.collections.find((c) => c.id === id);
+    const remoteCol = remote.collections.find((c) => c.id === id);
+    // Remote side guard: a copy written by 1.0.5.4 vc18 can still hold YGOPRODeck typo rows (GTP2 in GFP2).
+    const r = remoteCol ? dropTypoPrefixRows(remoteCol) : undefined;
     const merged = l && r ? mergeCollections(l, r) : (l || r)!;
     const dead = trashAt.get(id);
     if (dead && (colTime(merged) <= dead || !colTime(merged))) continue;
@@ -509,7 +512,7 @@ export async function syncWithGithub(localOrGet: AppData | (() => AppData), opts
   const once = async (pre?: { data: AppData | null; sha?: string; fileMissing: boolean; rawLength?: number }): Promise<SyncResult> => {
     const pulled = pre ?? await pullCollection(opts);
     const local = getLocal();
-    const merged = pulled.data ? mergeAppData(local, pulled.data) : local;
+    const merged = pulled.data ? guardCollectionRows(mergeAppData(local, pulled.data)) : local;
     const outgoing = compactForSync(merged);
     if (pulled.data && sameSyncContent(outgoing, pulled.data) && !hasRebuildableCardLists(pulled.data)) {
       const outgoingLen = JSON.stringify(outgoing).length;

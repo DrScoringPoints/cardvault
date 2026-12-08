@@ -1,3 +1,4 @@
+import { rowKey } from '../lib/row-identity';
 import { useEffect, useMemo, useState } from 'react';
 import { useStayInAddBox } from '../lib/stay-in-add-box';
 import { useStore } from '../lib/useStore';
@@ -56,14 +57,14 @@ export function BoxCheck() {
     let added = 0, already = 0;
     for (const p of b.pulls) {
       const n = p.name.toLowerCase(), code = p.number.toUpperCase();
-      let found: { colId: string; cardId: string; owned: boolean } | null = null;
+      let found: { colId: string; cardId: string; rowKey: string; owned: boolean } | null = null;
       for (const col of state.data.collections) {
         const c = col.cards.find((x) => x.name.toLowerCase() === n && (numberFor(x, col).toUpperCase() === code || x.number.toUpperCase() === code));
-        if (c) { found = { colId: col.id, cardId: c.id, owned: c.owned }; break; }
+        if (c) { found = { colId: col.id, cardId: c.id, rowKey: rowKey(c), owned: c.owned }; break; }
       }
       if (!found) continue;
       if (found.owned) { already++; continue; }
-      dispatch({ type: 'toggle', collectionId: found.colId, cardId: found.cardId });
+      dispatch({ type: 'toggle', collectionId: found.colId, cardId: found.cardId, rowKey: found.rowKey });
       added++;
     }
     const missing = b.pulls.length - added - already;

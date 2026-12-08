@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
-import { COLLECTION_WORTH_RULE, collectionWorth, computeStats, money } from '../lib/stats';
+import { COLLECTION_WORTH_RULE, collectionWorth, computeStats, money, setListNeedsReload } from '../lib/stats';
 import { formatCostToComplete, lowOnly, pricesAsOfText } from '../lib/printings';
 import { usePricesUpdating } from '../lib/price-status';
 import { pricesAsOf } from '../lib/tcgcsv';
@@ -33,7 +33,7 @@ export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { 
     const total = scoped.reduce((n, c) => n + scopeCardCount(c), 0);
     return { ...s, total, pct: total ? (s.owned / total) * 100 : 0 };
   }, [scoped]);
-  const unloaded = scoped.filter((c) => c.kind === 'set' && c.officialCount && c.cards.length < c.officialCount).length;
+  const unloaded = scoped.filter((c) => c.kind === 'set' && setListNeedsReload(c)).length;
   const startedCount = useMemo(() => collections.filter(isStarted).length, [collections]);
   const worth = useMemo(() => collectionWorth(collections), [collections]);
   const [filter, setFilter] = useState(readDashboardFilter);

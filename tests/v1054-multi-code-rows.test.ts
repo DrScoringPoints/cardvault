@@ -117,7 +117,7 @@ describe('extra rows keep the set\'s own code prefix (GFP2 vs YGOPRODeck typo GT
   });
 });
 
-describe('saved vc18 GTP2 rows are cleaned up without losing marks', () => {
+describe('vc18 GTP2 typo rows are dropped by one simple guard (no mark move, no keep cases)', () => {
   const row = (id: string, number: string, name: string, p: Partial<Card> = {}): Card => ({ id, number, name, rarity: 'Ghost Rare', price: null, owned: false, ...p });
   const gfp2 = (cards: Card[]): Collection => ({ id: 'gfp2', name: 'Ghosts From the Past: The 2nd Haunting', kind: 'set', source: 'YGOPRODeck', origin: 'catalog', setCode: 'GFP2', cardsLoaded: true, cards });
 
@@ -129,7 +129,7 @@ describe('saved vc18 GTP2 rows are cleaned up without losing marks', () => {
     expect(dropTypoPrefixRows(col).cards.map((c) => c.number)).toEqual(['GFP2-EN176', 'GFP2-EN177']);
   });
 
-  it('moves a mark from the typo row to the real row when the real row is unmarked', () => {
+  it('drops a marked typo row without moving its mark onto the real row', () => {
     const col = gfp2([
       row('g:0', 'GFP2-EN176', 'Red-Eyes Black Dragon'),
       row('g:1', 'GTP2-EN176', 'Red-Eyes Black Dragon', { owned: true, ownedUpdatedAt: '2026-12-08T03:00:00.000Z', ownedPrinting: 'GTP2-EN176|ghost rare' }),
@@ -137,17 +137,20 @@ describe('saved vc18 GTP2 rows are cleaned up without losing marks', () => {
     const out = dropTypoPrefixRows(col).cards;
     expect(out).toHaveLength(1);
     expect(out[0].number).toBe('GFP2-EN176');
-    expect(out[0].owned).toBe(true);
-    expect(out[0].ownedUpdatedAt).toBe('2026-12-08T03:00:00.000Z');
-    expect(out[0].ownedPrinting).toBe('GFP2-EN176|ghost rare');
+    expect(out[0].owned).toBe(false);
+    expect(out[0].ownedUpdatedAt).toBeUndefined();
   });
 
-  it('keeps the typo row when both rows carry a mark', () => {
+  it('drops the typo row even when both rows carry a mark or the typo row sits in a binder', () => {
     const col = gfp2([
       row('g:0', 'GFP2-EN176', 'Red-Eyes Black Dragon', { owned: true, ownedUpdatedAt: '2026-12-08T01:00:00.000Z' }),
       row('g:1', 'GTP2-EN176', 'Red-Eyes Black Dragon', { owned: true, ownedUpdatedAt: '2026-12-08T03:00:00.000Z' }),
+      row('g:2', 'GFP2-EN179', 'Dark Armed Dragon'),
+      row('g:3', 'GTP2-EN178', 'Dark Armed Dragon', { owned: true, page: 1, slot: 3 }),
     ]);
-    expect(dropTypoPrefixRows(col).cards).toHaveLength(2);
+    const out = dropTypoPrefixRows(col).cards;
+    expect(out.map((c) => c.number)).toEqual(['GFP2-EN176', 'GFP2-EN179']);
+    expect(out[0].owned).toBe(true);
   });
 
   it('leaves a card alone when its only row has another prefix (Battle of Chaos Dark Magician 25TH-EN001)', () => {

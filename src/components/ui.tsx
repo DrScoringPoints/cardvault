@@ -1,3 +1,4 @@
+import { rowKey } from '../lib/row-identity';
 import { useStore } from '../lib/useStore';
 import { CONDITIONS, type CardCondition } from '../lib/types';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
@@ -241,11 +242,11 @@ export function OwnedMeta({ it }: { it: Item }) {
   return (
     <span className="printing-chips owned-meta">
       <select className="print-select tiny-select" value={card.condition ?? 'NM'} aria-label={`Condition of ${card.name}`}
-        onChange={(e) => dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, condition: e.target.value as CardCondition })}>
+        onChange={(e) => dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, rowKey: rowKey(card), condition: e.target.value as CardCondition })}>
         {CONDITIONS.map((c) => <option key={c} value={c}>{c === 'DMG' ? 'Damaged' : c}</option>)}
       </select>
       <select className="print-select tiny-select" value={card.qty ?? 1} aria-label={`Copies of ${card.name}`}
-        onChange={(e) => dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, qty: Number(e.target.value) })}>
+        onChange={(e) => dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, rowKey: rowKey(card), qty: Number(e.target.value) })}>
         {Array.from({ length: Math.max(10, card.qty ?? 1) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>×{n}</option>)}
       </select>
     </span>

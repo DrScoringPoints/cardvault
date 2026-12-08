@@ -1,3 +1,4 @@
+import { rowKey } from '../lib/row-identity';
 import { useEffect, useMemo, useState } from 'react';
 import { searchCards, type CardInfo } from '../lib/ygo';
 import { itemsOf, useFilters, useFiltered } from '../lib/filter';
@@ -96,7 +97,7 @@ export function CardSearch({ initialQ }: { initialQ: string }) {
           <FilterBar f={{ ...f, q }} set={(p) => { if (p.q != null) setQ(p.q); set(p); }} rarities={rarities} groupOptions showCollectionGroup />
           <CardTable items={local} groupBy={f.groupBy} showCollection
             onOpen={(it) => go(`/card/${encodeURIComponent(it.card.name)}`)}
-            onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id })} />
+            onToggle={(it) => dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) })} />
         </section>
       )}
     </>
