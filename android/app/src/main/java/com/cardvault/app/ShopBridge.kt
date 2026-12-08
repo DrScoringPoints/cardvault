@@ -77,7 +77,7 @@ class ShopBridge(private val context: Context, private val webView: WebView) {
     companion object {
         const val NAME = "CardVaultShops"
         private const val MAX_BYTES = 3_000_000
-        private const val USER_AGENT = "CardVault/1.0.5.3"
+        private const val USER_AGENT = "CardVault/1.0.5.4"
         val ALLOWED_HOSTS = setOf(
             "www.amazingmtg.com",
             "www.sunvalleygaming.com",

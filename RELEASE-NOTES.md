@@ -1,5 +1,10 @@
 # CardVault release notes
 
+## 1.0.5.4 (versionCode 18)
+- GitHub sync: collection.json in cardvault-data passed 1 MB on Dec 6, 2026 at 9:59 PM. For files over 1 MB, GitHub's contents API answers with its own file details instead of the file, and sync read those details as the backup, so it stopped with "That backup is a different version (need version 1)". Sync now reads the file through the Git Data blob API first (up to 100 MB), then the other fallbacks, and never mistakes GitHub's details for a backup. If no source returns the file, sync stops with the "larger than 1 MB" message and writes nothing, so neither side is overwritten.
+- Sync still merges: each card's owned mark follows its latest ownedUpdatedAt, so newer marks on the phone are kept and pushed up with anything newer from the repo.
+- Set pages: when one card has two different codes in the same set (Uria, Lord of Searing Flames in Maze of Muertos is MZMU-EN000 Starlight Rare and MZMU-EN074 Rare), each code now gets its own row. Maze of Muertos shows 127 rows (was 126). Other codes found this way: Magnificent Maestros +1, Battles of Legend: Terminal Revenge +4, Ghosts From the Past: The 2nd Haunting +3. Same-code rarities (MZMU-EN020 Collector's Rare / Super Rare) stay one row with chips, regional code variants (DCR-030 / DCR-EN030) stay one row, and a saved mark stays on the row with its own code.
+
 ## 1.0.5.3 (versionCode 17)
 - Set pages: when one set code has several rarities (Maze of Muertos MZMU-EN020 is Collector's Rare and Super Rare), the row shows a chip per rarity. Tap a chip to mark the card owned as that rarity. Before, the row only knew the first-listed rarity, so the Super Rare could not be marked. The owned rarity is saved as set code + rarity, and its own price is used in the row, totals and Portfolio.
 - Card page, Printings / Sets: each rarity of a set code can now be marked with "I have this" on a plain set's row. Only the rarity you own shows "owned".

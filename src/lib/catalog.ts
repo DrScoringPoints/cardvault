@@ -239,17 +239,33 @@ export function catalogCodesFrom(sets: TcgSet[]): string[] {
 /** Attach fetched cards onto a catalog collection, keeping any owned ticks already recorded. */
 export function attachSetCards(col: Collection, incoming: Card[]): Collection {
   const byKey = new Map(col.cards.map((c) => [`${c.number}|${c.name}`.toLowerCase(), c]));
-  const byName = new Map(col.cards.map((c) => [c.name.toLowerCase(), c]));
+  const byName = new Map<string, Card[]>();
+  for (const c of col.cards) {
+    const k = c.name.toLowerCase();
+    byName.set(k, [...(byName.get(k) ?? []), c]);
+  }
   const bySuffix = new Map<string, Card>();
   for (const c of col.cards) {
     const suffix = numberSuffix(c.number);
     if (suffix != null) bySuffix.set(`${suffix}|${c.name}`.toLowerCase(), c);
   }
+  // A saved row can be claimed by only one incoming row. A card listed twice in one set under two codes
+  // (Uria: MZMU-EN000 Starlight Rare and MZMU-EN074 Rare) must not copy the first row's mark onto the second.
+  const claimed = new Set<Card>();
+  const claim = (c: Card | undefined) => (c && !claimed.has(c) ? c : undefined);
   const cards = incoming.map((c, i) => {
     const suffix = numberSuffix(c.number);
-    const prev = byKey.get(`${c.number}|${c.name}`.toLowerCase())
-      ?? (suffix != null ? bySuffix.get(`${suffix}|${c.name}`.toLowerCase()) : undefined)
-      ?? byName.get(c.name.toLowerCase());
+    const exact = claim(byKey.get(`${c.number}|${c.name}`.toLowerCase()));
+    let prev = exact ?? claim(suffix != null ? bySuffix.get(`${suffix}|${c.name}`.toLowerCase()) : undefined);
+    if (!prev) {
+      // Name-only match (old rows saved without this code): never a saved row that carries a different code,
+      // and never when this incoming row's code is already saved under another row.
+      const codeSavedElsewhere = !!c.number && col.cards.some((x) => x.number.toUpperCase() === c.number.toUpperCase());
+      if (!codeSavedElsewhere) {
+        prev = (byName.get(c.name.toLowerCase()) ?? []).find((x) => !claimed.has(x) && (!x.number || !c.number || x.number.toUpperCase() === c.number.toUpperCase()));
+      }
+    }
+    if (prev) claimed.add(prev);
     const merged: Card = {
       ...c,
       id: `${col.id}:${i}`,
@@ -274,31 +290,79 @@ export function attachSetCards(col: Collection, incoming: Card[]): Collection {
 const META_KEY = 'catalog-meta';
 const DAY = 24 * 3600 * 1000;
 
+type SetPrintingRef = CardInfo['printings'][number];
+
+/** English-language TCG code (MZMU-EN074). Bare (DCR-030) and -E (MRD-E082) codes are other regions' versions of the same card. */
+const isEnglishTcgCode = (code: string) => /-EN/i.test(code);
+
+/** Same card number ignoring the region marker and zero padding: DCR-030 = DCR-EN030, LOB-027 = LOB-EN027 = LOB-E027. */
+function regionBlindKey(code: string): string {
+  const p = parseSetNumber(code);
+  return p ? `${p.code}|${p.suffix}` : code.toUpperCase();
+}
+
+/**
+ * The distinct set codes one card has in this set, as rows. Extra rows are added only for English TCG codes, and only
+ * when that code is not already a row of another card (`takenCodes`), so shared/odd codes (BLCR crystal beasts) never
+ * duplicate a row. Same code in several rarities stays one row (its rarities become printings).
+ */
+function rowCodesForCard(inSet: SetPrintingRef[], takenCodes: Set<string>): SetPrintingRef[] {
+  const first = inSet[0];
+  const rows: SetPrintingRef[] = [first];
+  const seen = new Set([regionBlindKey(first.setCode)]);
+  for (const x of inSet.slice(1)) {
+    const code = x.setCode.toUpperCase();
+    if (seen.has(regionBlindKey(code))) continue;
+    seen.add(regionBlindKey(code));
+    if (!isEnglishTcgCode(code) || takenCodes.has(code)) continue;
+    takenCodes.add(code); // one extra row per code, even if two cards list it (BLCR crystal beasts)
+    rows.push(x);
+  }
+  return rows;
+}
+
 export function cardsFromSetInfo(infos: CardInfo[], setName: string, setCode: string, colId: string): Card[] {
-  return infos.map((info, i) => {
-    const p = info.printings.find((x) => x.setName.toLowerCase() === setName.toLowerCase())
-      ?? info.printings.find((x) => x.setCode.toUpperCase().startsWith(setCode.toUpperCase() + '-') || x.setCode.toUpperCase().startsWith(setCode.toUpperCase()));
-    // Same set code in another rarity (MZMU-EN020 Collector's Rare and Super Rare): keep each as its own printing.
-    const sameCode: CardPrinting[] = [];
-    if (p?.setCode) {
-      for (const x of info.printings) {
-        if (x.setCode.toUpperCase() !== p.setCode.toUpperCase()) continue;
-        if (x.setName.toLowerCase() !== p.setName.toLowerCase()) continue;
-        const id = ygoPrintingId(x.setCode, x.rarity);
-        if (sameCode.some((q) => samePrintingId(q.id, id))) continue;
-        sameCode.push({ id, label: x.setName, number: x.setCode, rarity: canonicalRarity(x.setCode, x.rarity), price: x.price ?? null, price1st: x.price1st ?? null, priceLe: x.priceLe ?? null });
-      }
-    }
-    return {
-      id: `${colId}:${i}`,
-      number: p?.setCode ?? '',
-      name: info.name,
-      rarity: p?.rarity ?? '',
-      price: p?.price ?? info.tcgplayerPrice ?? null,
-      owned: false,
-      ...(sameCode.length > 1 ? { printings: sameCode } : {}),
-    };
+  const perCard = infos.map((info) => {
+    const byName = info.printings.filter((x) => x.setName.toLowerCase() === setName.toLowerCase());
+    return byName.length ? byName : info.printings.filter((x) => x.setCode.toUpperCase().startsWith(setCode.toUpperCase() + '-') || x.setCode.toUpperCase().startsWith(setCode.toUpperCase()));
   });
+  // Codes that some card lists first: that card's own row carries them.
+  const takenCodes = new Set<string>();
+  for (const inSet of perCard) if (inSet[0]?.setCode) takenCodes.add(inSet[0].setCode.toUpperCase());
+  // Codes listed by more than one card in this set (YGOPRODeck cross-lists BLCR-EN015/016 on two Advanced Crystal
+  // Beasts): never add an extra row for them, the other card's row is that code.
+  const cardsPerCode = new Map<string, number>();
+  for (const inSet of perCard) for (const code of new Set(inSet.map((x) => x.setCode.toUpperCase()))) cardsPerCode.set(code, (cardsPerCode.get(code) ?? 0) + 1);
+  for (const [code, n] of cardsPerCode) if (n > 1) takenCodes.add(code);
+
+  const out: Card[] = [];
+  infos.forEach((info, i) => {
+    const inSet = perCard[i];
+    const rowCodes = inSet.length ? rowCodesForCard(inSet, takenCodes) : [undefined];
+    for (const p of rowCodes) {
+      // Same set code in another rarity (MZMU-EN020 Collector's Rare and Super Rare): keep each as its own printing.
+      const sameCode: CardPrinting[] = [];
+      if (p?.setCode) {
+        for (const x of info.printings) {
+          if (x.setCode.toUpperCase() !== p.setCode.toUpperCase()) continue;
+          if (x.setName.toLowerCase() !== p.setName.toLowerCase()) continue;
+          const id = ygoPrintingId(x.setCode, x.rarity);
+          if (sameCode.some((q) => samePrintingId(q.id, id))) continue;
+          sameCode.push({ id, label: x.setName, number: x.setCode, rarity: canonicalRarity(x.setCode, x.rarity), price: x.price ?? null, price1st: x.price1st ?? null, priceLe: x.priceLe ?? null });
+        }
+      }
+      out.push({
+        id: `${colId}:${out.length}`,
+        number: p?.setCode ?? '',
+        name: info.name,
+        rarity: p?.rarity ?? '',
+        price: p?.price ?? info.tcgplayerPrice ?? null,
+        owned: false,
+        ...(sameCode.length > 1 ? { printings: sameCode } : {}),
+      });
+    }
+  });
+  return out;
 }
 
 /** Fetch the public set list (cached a day) and merge classified boosters into the collection. */
