@@ -1,10 +1,14 @@
 import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
 import { slug } from './importer';
-import type { AppData, Card, Collection } from './types';
+import type { AppData, Card, CardPrinting, Collection } from './types';
 import { dbGet, dbSet } from './db';
 import { familyForCollection, isAbsorbedAlias, isAnniversarySetName, numberMatchesSpec, numberSuffix, parseSetNumber } from './reprint-editions';
 import { getCardsets, type CardInfo, type TcgSet } from './ygo';
+import { ygoPrintingId } from './printings';
+import { canonicalRarity, samePrintingId } from './rarity';
+
+const rarityKey = (r: string) => r.toLowerCase().replace(/[^a-z]/g, '');
 
 export type Series = 'main' | 'side';
 
@@ -246,13 +250,23 @@ export function attachSetCards(col: Collection, incoming: Card[]): Collection {
     const prev = byKey.get(`${c.number}|${c.name}`.toLowerCase())
       ?? (suffix != null ? bySuffix.get(`${suffix}|${c.name}`.toLowerCase()) : undefined)
       ?? byName.get(c.name.toLowerCase());
-    return {
+    const merged: Card = {
       ...c,
       id: `${col.id}:${i}`,
       ...(prev ? pickOwned(prev) : {}),
       owned: prev?.owned ?? c.owned,
       ownedUpdatedAt: prev?.ownedUpdatedAt,
     };
+    // Keep a saved setCode|rarity mark's rarity on the row too, so the stored rarity agrees with the mark
+    // after a list reload (the fetched list has the set's first-listed rarity).
+    const saved = (merged.ownedPrinting ?? '').split('|');
+    if (saved.length === 2 && saved[0].toUpperCase() === (merged.number || '').toUpperCase()) {
+      const listed = (merged.printings ?? []).find((q) => samePrintingId(q.id, merged.ownedPrinting))?.rarity;
+      const rar = listed ?? canonicalRarity(merged.number, saved[1]);
+      // Keep the stored spelling when it is the same rarity.
+      if (rar && rarityKey(rar) !== rarityKey(merged.rarity)) merged.rarity = rar;
+    }
+    return merged;
   });
   return { ...col, cards, cardsLoaded: true, isNew: undefined };
 }
@@ -264,6 +278,17 @@ export function cardsFromSetInfo(infos: CardInfo[], setName: string, setCode: st
   return infos.map((info, i) => {
     const p = info.printings.find((x) => x.setName.toLowerCase() === setName.toLowerCase())
       ?? info.printings.find((x) => x.setCode.toUpperCase().startsWith(setCode.toUpperCase() + '-') || x.setCode.toUpperCase().startsWith(setCode.toUpperCase()));
+    // Same set code in another rarity (MZMU-EN020 Collector's Rare and Super Rare): keep each as its own printing.
+    const sameCode: CardPrinting[] = [];
+    if (p?.setCode) {
+      for (const x of info.printings) {
+        if (x.setCode.toUpperCase() !== p.setCode.toUpperCase()) continue;
+        if (x.setName.toLowerCase() !== p.setName.toLowerCase()) continue;
+        const id = ygoPrintingId(x.setCode, x.rarity);
+        if (sameCode.some((q) => samePrintingId(q.id, id))) continue;
+        sameCode.push({ id, label: x.setName, number: x.setCode, rarity: canonicalRarity(x.setCode, x.rarity), price: x.price ?? null, price1st: x.price1st ?? null, priceLe: x.priceLe ?? null });
+      }
+    }
     return {
       id: `${colId}:${i}`,
       number: p?.setCode ?? '',
@@ -271,6 +296,7 @@ export function cardsFromSetInfo(infos: CardInfo[], setName: string, setCode: st
       rarity: p?.rarity ?? '',
       price: p?.price ?? info.tcgplayerPrice ?? null,
       owned: false,
+      ...(sameCode.length > 1 ? { printings: sameCode } : {}),
     };
   });
 }

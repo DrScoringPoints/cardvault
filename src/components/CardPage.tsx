@@ -17,7 +17,18 @@ function localDateInput(iso: string): string {
 }
 import { printingSetLabel } from '../lib/reprint-editions';
 import { formatPrintingPrices, isLimitedEditionPrinting } from '../lib/limited-edition';
-import { hitOwnsPrinting, markIdForPrinting, ownedEditionOf, ownedPrintingOf, printingOn, sortByPriceAsc, usesNamePrintings } from '../lib/printings';
+import { canMarkPrintingOn, markIdForPrinting, ownedEditionOf, ownedPrintingOf, printingOn, rowOwnsPrinting, sortByPriceAsc, usesNamePrintings, usesSetRarityChoice, ygoPrintingId } from '../lib/printings';
+import type { Card, CardPrinting, Collection } from '../lib/types';
+
+/** Mark this collection's row as printing p. Plain set rows store setCode|rarity and that printing, so its price follows. */
+function markActionFor(col: Collection, card: Card, p: { id?: string; setName: string; setCode: string; rarity: string; price: number | null; price1st?: number | null; priceLe?: number | null }) {
+  if (usesSetRarityChoice(col)) {
+    const id = ygoPrintingId(p.setCode, p.rarity);
+    const printing: CardPrinting = { id, label: p.setName, number: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st ?? null, priceLe: p.priceLe ?? null };
+    return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, printingId: id, printing };
+  }
+  return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, printingId: markIdForPrinting(col, p)! };
+}
 
 export function CardPage({ name }: { name: string }) {
   const { state, dispatch } = useStore();
@@ -140,8 +151,8 @@ export function CardPage({ name }: { name: string }) {
         <p className="muted small">TCG printings, cheapest first. Each row shows the Unlimited TCGplayer price and, where tcgcsv lists one, the 1st Edition or Limited Edition price. Limited Edition tin and promo printings are labeled Limited Edition — there is no 1st Edition to mark. Printings with no Unlimited price sit at the bottom and are left out of the low end of the cost-to-complete range; the high end includes 1st Edition where priced.</p>
         <div className="table" style={{ marginTop: 10 }}>
           {sortByPriceAsc(printings).map((p, i) => {
-            const mine = ownedHits.filter((h) => hitOwnsPrinting(h.card, h.col, p));
-            const markable = ownedHits.filter((h) => markIdForPrinting(h.col, p));
+            const mine = ownedHits.filter((h) => rowOwnsPrinting(h.col, h.card, p));
+            const markable = ownedHits.filter((h) => !rowOwnsPrinting(h.col, h.card, p) && canMarkPrintingOn(h.col, h.card, p));
             return (
               <div className={`row ${mine.length ? 'owned' : ''}`} key={`${p.setCode}-${p.rarity}-${i}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto auto auto' }}>
                 <div className="row-main" style={{ cursor: 'default' }}>
@@ -173,7 +184,7 @@ export function CardPage({ name }: { name: string }) {
                       key={h.col.id}
                       type="button"
                       className="btn ghost small"
-                      onClick={() => dispatch({ type: 'setOwnedPrinting', collectionId: h.col.id, cardId: h.card.id, printingId: markIdForPrinting(h.col, p)! })}
+                      onClick={() => dispatch(markActionFor(h.col, h.card, p))}
                     >{markable.length === 1 ? 'I have this' : `I have this in ${h.col.name}`}</button>
                   ))}
                 </span>
