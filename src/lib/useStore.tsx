@@ -5,7 +5,7 @@ import { MAX_PRICE_MARKS } from './sync';
 import { freshBasis, marketUnit } from './stats';
 import { pruneEmptyTrunks } from './binders';
 import { editionForPrinting, migrateLimitedEditionMarks } from './limited-edition';
-import { backfillCollectionPrintings } from './printings';
+import { backfillCollectionPrintings, migrateSetRarityMarks } from './printings';
 import { pushRecent, togglePinList } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { forgetSyncSecrets, getAutoSync, getSyncToken } from './settings';
@@ -94,7 +94,7 @@ export function reducer(state: State, a: Action): State {
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), updatedAt: now() }, loaded: true };
     }
     case 'applyRemote': {
-      const merged = migrateLimitedEditionMarks(mergeAppData(state.data, a.data));
+      const merged = migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data)));
       return { ...state, data: { ...merged, trunks: pruneEmptyTrunks(merged.trunks, merged.collections), updatedAt: state.data.updatedAt }, loaded: true };
     }
     case 'clear': return { ...state, data: emptyData(), loaded: true };

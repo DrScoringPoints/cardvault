@@ -4,7 +4,9 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
 import { isLimitedEditionCard } from '../lib/limited-edition';
-import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, usesNamePrintings } from '../lib/printings';
+import { samePrintingId } from '../lib/rarity';
+import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, setRarityVariants, usesNamePrintings, usesSetRarityChoice } from '../lib/printings';
+import type { CardPrinting } from '../lib/types';
 import type { OwnedEdition } from '../lib/types';
 import { isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
 import type { FilterState, Item } from '../lib/filter';
@@ -96,11 +98,13 @@ export function CollectionTile({ col, onOpen, pinned, onTogglePin, compact }: {
 
 interface Entry { head?: string; item?: Item; count?: number; owned?: number }
 
-export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition, pickingCardId, renderPicker, pageSize = 200 }: {
+export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition, onPickSetRarity, pickingCardId, renderPicker, pageSize = 200 }: {
   items: Item[]; groupBy: FilterState['groupBy']; showCollection?: boolean;
   onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void;
   onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void;
   onSetEdition?: (it: Item, edition: OwnedEdition) => void; pageSize?: number;
+  /** Plain set rows whose set code has several rarities: mark the row owned as this rarity. */
+  onPickSetRarity?: (it: Item, printing: CardPrinting) => void;
   /** The row whose printing picker is open, and how to draw that picker right under it. */
   pickingCardId?: string; renderPicker?: (it: Item) => ReactNode;
 }) {
@@ -121,7 +125,7 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
         <div className="group-head" key={`h${i}`}><span>{e.head}</span><span className="muted">{e.owned}/{e.count}</span></div>
       ) : (
         <Fragment key={e.item!.card.id + (showCollection ? e.item!.col.id : '')}>
-        <CardRow picking={e.item!.card.id === pickingCardId} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} onSetPrinting={onSetPrinting} onPickOwnedPrinting={onPickOwnedPrinting} onSetEdition={onSetEdition} />
+        <CardRow picking={e.item!.card.id === pickingCardId} it={e.item!} showCollection={showCollection} hideSet={groupBy === 'set'} onToggle={onToggle} onOpen={onOpen} onRemove={onRemove} onSetPrinting={onSetPrinting} onPickOwnedPrinting={onPickOwnedPrinting} onSetEdition={onSetEdition} onPickSetRarity={onPickSetRarity} />
           {renderPicker?.(e.item!)}
         </Fragment>
       ))}
@@ -135,7 +139,7 @@ export function CardTable({ items, groupBy, showCollection, onToggle, onOpen, on
   );
 }
 
-function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition }: { it: Item; picking?: boolean; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void; onSetEdition?: (it: Item, edition: OwnedEdition) => void }) {
+function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRemove, onSetPrinting, onPickOwnedPrinting, onSetEdition, onPickSetRarity }: { it: Item; picking?: boolean; showCollection?: boolean; hideSet?: boolean; onToggle: (it: Item) => void; onOpen: (it: Item) => void; onRemove?: (it: Item) => void; onSetPrinting?: (it: Item, printingId: string) => void; onPickOwnedPrinting?: (it: Item) => void; onSetEdition?: (it: Item, edition: OwnedEdition) => void; onPickSetRarity?: (it: Item, printing: CardPrinting) => void }) {
   const { card, col } = it;
   const printings = card.printings ?? [];
   const selected = ownedPrintingOf(card, col);
@@ -202,6 +206,7 @@ function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRem
             </span>
           )
         )}
+        {onPickSetRarity && usesSetRarityChoice(col) && <SetRarityChips it={it} onPick={onPickSetRarity} />}
         {card.owned && <OwnedMeta it={it} />}
         {onSetEdition && card.owned && (
           <span className="printing-chips">
@@ -243,6 +248,31 @@ export function OwnedMeta({ it }: { it: Item }) {
         onChange={(e) => dispatch({ type: 'setCardMeta', collectionId: col.id, cardId: card.id, qty: Number(e.target.value) })}>
         {Array.from({ length: Math.max(10, card.qty ?? 1) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>×{n}</option>)}
       </select>
+    </span>
+  );
+}
+
+/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Tap to mark owned as that rarity. */
+function SetRarityChips({ it, onPick }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void }) {
+  const { card, col } = it;
+  const variants = setRarityVariants(card);
+  if (variants.length < 2) return null;
+  const selected = card.owned ? ownedPrintingOf(card, col) : undefined;
+  return (
+    <span className="printing-chips set-rarity-chips" role="group" aria-label={`Rarity of ${card.name} in ${col.name}`}>
+      {variants.map((p) => {
+        const on = !!selected && samePrintingId(selected, p.id);
+        return (
+          <button
+            key={p.id}
+            type="button"
+            className={`chip-print ${on ? 'on' : ''}`}
+            aria-pressed={on}
+            title={`${p.number} · ${p.rarity}${p.price != null ? ` · $${p.price}` : ''}${on ? '' : ' · tap to mark owned as this rarity'}`}
+            onClick={() => onPick(it, p)}
+          >{p.rarity}</button>
+        );
+      })}
     </span>
   );
 }
