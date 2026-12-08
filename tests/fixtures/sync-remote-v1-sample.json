@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "collections": [
+    { "id": "maze-of-muertos", "name": "Maze of Muertos", "kind": "set", "source": "YGOPRODeck", "cards": [], "setCode": "MZMU", "origin": "catalog", "series": "side", "tcgDate": "2026-02-19", "officialCount": 127, "cardsLoaded": false, "removed": [] },
+    { "id": "sample-binder", "name": "Sample Binder", "kind": "binder", "source": "Binder", "origin": "custom", "cardsLoaded": true, "removed": [],
+      "cards": [
+        { "id": "sample-binder:0", "number": "AAA-EN001", "name": "Sample Card A", "rarity": "Rare", "price": 1.5, "owned": true, "ownedUpdatedAt": "2026-12-06T20:00:00.000Z", "addedAt": "2026-12-06T20:00:00.000Z", "basis": 1.5 },
+        { "id": "sample-binder:1", "number": "AAA-EN002", "name": "Sample Card B", "rarity": "Common", "price": 0.2, "owned": false, "ownedUpdatedAt": "2026-12-06T20:00:00.000Z" }
+      ] }
+  ],
+  "trunks": [ { "name": "Sample Trunk", "sets": [ { "name": "Maze of Muertos", "code": "MZMU", "pages": "1-2" } ], "description": "sample" } ],
+  "updatedAt": "2026-12-07T04:58:51.727Z",
+  "trashed": [],
+  "gainsSince": "2026-12-06",
+  "snapshots": [ { "date": "2026-12-06", "worth": 1.5, "owned": 1, "at": "2026-12-07T04:58:51.659Z", "basis": 1.5, "gain": 0 } ],
+  "priceMarks": [ { "date": "2026-12-06", "prices": { "AAA-EN001|sample card a": 1.5 } } ],
+  "browse": { "pins": [], "recents": [ { "id": "sample-binder", "at": "2026-12-07T04:55:33.684Z" } ] }
+}
