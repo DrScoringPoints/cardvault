@@ -1,5 +1,21 @@
 # CardVault release notes
 
+## 1.0.5.4 (versionCode 20)
+- GTP2 ghost rows: the vc19 cleanup (move a mark, keep both marked, keep binder-placed) is replaced by one simple guard. A set row whose code prefix differs from the set's own, while the same card also has a row with the set's prefix, is dropped. It runs on the set fetch, on load, on backup import, and on the remote side and result of a sync merge, so a vc18-written remote cannot bring GTP2 back. No mark is moved. A row with another prefix that is a card's only row (Battle of Chaos Dark Magician 25TH-EN001) stays.
+- Reload loop: once a set list is built (cardsLoaded true), the built list is the target. GFP2's target is 183, not YGOPRODeck's 187, so opening the set no longer refetches it, and its tile shows 183.
+- Row ids: after a sync merge, duplicate row ids are renumbered so every row id in a collection is unique.
+- Marks by stable key: price hydration pairs rows by set code + name instead of the array id. Owned toggles, printing, edition, date, qty/paid and remove use the id when it names one row, otherwise the stable key (set code + name) the screen passes, and do nothing if the target is still ambiguous. Duplicate ids can no longer put a mark on a different card.
+
+## 1.0.5.4 (versionCode 19)
+- Set pages: an extra row is only added for a code with the set's own prefix. YGOPRODeck lists GTP2-EN176, EN177, EN178 and EN182 in Ghosts From the Past: The 2nd Haunting; these are typo copies of the real GFP2 rows (tcgcsv has 183 GFP2 numbers and no GTP2). vc18 added them, so the set showed 187 rows. It shows 183 again, the same as 1.0.5.3. The real new rows stay: Maze of Muertos 127 (Uria MZMU-EN074), Magnificent Maestros 125, Battles of Legend: Terminal Revenge 118.
+- GTP2 rows already saved by vc18 are removed on load, on backup import, after a sync merge and on a set-list reload. If a GTP2 row was marked and the real GFP2 row was not, the mark moves to the real row with the same time. If both rows are marked, both stay, so no mark is lost.
+- Tests: the shop user-agent test now reads the app version from package.json.
+
+## 1.0.5.4 (versionCode 18)
+- GitHub sync: collection.json in cardvault-data passed 1 MB on Dec 6, 2026 at 9:59 PM. For files over 1 MB, GitHub's contents API answers with its own file details instead of the file, and sync read those details as the backup, so it stopped with "That backup is a different version (need version 1)". Sync now reads the file through the Git Data blob API first (up to 100 MB), then the other fallbacks, and never mistakes GitHub's details for a backup. If no source returns the file, sync stops with the "larger than 1 MB" message and writes nothing, so neither side is overwritten.
+- Sync still merges: each card's owned mark follows its latest ownedUpdatedAt, so newer marks on the phone are kept and pushed up with anything newer from the repo.
+- Set pages: when one card has two different codes in the same set (Uria, Lord of Searing Flames in Maze of Muertos is MZMU-EN000 Starlight Rare and MZMU-EN074 Rare), each code now gets its own row. Maze of Muertos shows 127 rows (was 126). Other codes found this way: Magnificent Maestros +1, Battles of Legend: Terminal Revenge +4. Same-code rarities (MZMU-EN020 Collector's Rare / Super Rare) stay one row with chips, regional code variants (DCR-030 / DCR-EN030) stay one row, and a saved mark stays on the row with its own code.
+
 ## 1.0.5.3 (versionCode 17)
 - Set pages: when one set code has several rarities (Maze of Muertos MZMU-EN020 is Collector's Rare and Super Rare), the row shows a chip per rarity. Tap a chip to mark the card owned as that rarity. Before, the row only knew the first-listed rarity, so the Super Rare could not be marked. The owned rarity is saved as set code + rarity, and its own price is used in the row, totals and Portfolio.
 - Card page, Printings / Sets: each rarity of a set code can now be marked with "I have this" on a plain set's row. Only the rarity you own shows "owned".

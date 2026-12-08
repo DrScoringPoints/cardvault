@@ -110,7 +110,9 @@ describe('shop list is honest', () => {
     const allowed = [...kt.slice(kt.indexOf('ALLOWED_HOSTS')).matchAll(/"([a-z0-9.-]+\.[a-z]+)"/g)].map((m) => m[1]).sort();
     const live = [...new Set(SHOPS.filter((s) => s.query).map((s) => new URL(s.query!.base).host))].sort();
     expect(allowed).toEqual(live);
-    expect(kt).toMatch(/USER_AGENT = "CardVault\/1\.0\.5\.3"/);
+    // Follows the app version in package.json, so a version bump doesn't need a test edit.
+    const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
+    expect(kt).toContain(`USER_AGENT = "CardVault/${version}"`);
     expect(kt).not.toMatch(/Mozilla|Chrome/);
   });
 });
