@@ -1,5 +1,10 @@
 # CardVault release notes
 
+## 1.0.5.5 (versionCode 21)
+- Extended Art prices: TCGplayer lists an Extended Art card under the same set number and rarity as the regular card (Magnificent Maestros MAMS-EN007 Crimson Dragon Quetzalcoatl: Ultra Rare $0.78, Ultra Rare (Extended Art) $34.25, TCGplayer market via tcgcsv on Dec 9, 2026). The price snapshot kept one row per number + rarity, so the Extended Art row was dropped and the regular price ($0.81) was shown for an extended art copy. Now an art variant that shares its number + rarity with a regular card keeps its own row, "Ultra Rare (Extended Art)" (also "(Alternate Art)", "(Emblazoned Alternate Art)"), with its own price. 124 such rows were added (Magnificent Maestros, Magnificent Monsters, Beyond the Brave, Chaos Origins, Quarter Century sets, ...). No price is invented; a regular card keeps its own row and price.
+- Set pages and the card page show "Ultra Rare (Extended Art)" as its own rarity chip / printing. Tap it to mark the copy you own: the row, totals and Portfolio then use the Extended Art price. A copy already marked "Ultra Rare" stays at the regular price until you pick the Extended Art chip (the app cannot tell which one you hold).
+- Price snapshot refreshed (Dec 9, 2026).
+
 ## 1.0.5.4 (versionCode 20)
 - GTP2 ghost rows: the vc19 cleanup (move a mark, keep both marked, keep binder-placed) is replaced by one simple guard. A set row whose code prefix differs from the set's own, while the same card also has a row with the set's prefix, is dropped. It runs on the set fetch, on load, on backup import, and on the remote side and result of a sync merge, so a vc18-written remote cannot bring GTP2 back. No mark is moved. A row with another prefix that is a card's only row (Battle of Chaos Dark Magician 25TH-EN001) stays.
 - Reload loop: once a set list is built (cardsLoaded true), the built list is the target. GFP2's target is 183, not YGOPRODeck's 187, so opening the set no longer refetches it, and its tile shows 183.

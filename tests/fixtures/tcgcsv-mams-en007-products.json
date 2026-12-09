@@ -1,0 +1,66 @@
+[
+ {
+  "productId": 731493,
+  "name": "Crimson Dragon Quetzalcoatl",
+  "extendedData": [
+   {
+    "name": "Number",
+    "displayName": "Number",
+    "value": "MAMS-EN007"
+   },
+   {
+    "name": "Rarity",
+    "displayName": "Rarity",
+    "value": "Ultra Rare"
+   }
+  ]
+ },
+ {
+  "productId": 731494,
+  "name": "Crimson Dragon Quetzalcoatl (Extended Art)",
+  "extendedData": [
+   {
+    "name": "Number",
+    "displayName": "Number",
+    "value": "MAMS-EN007"
+   },
+   {
+    "name": "Rarity",
+    "displayName": "Rarity",
+    "value": "Ultra Rare"
+   }
+  ]
+ },
+ {
+  "productId": 731495,
+  "name": "Crimson Dragon Quetzalcoatl (Starlight Rare)",
+  "extendedData": [
+   {
+    "name": "Number",
+    "displayName": "Number",
+    "value": "MAMS-EN007"
+   },
+   {
+    "name": "Rarity",
+    "displayName": "Rarity",
+    "value": "Starlight Rare"
+   }
+  ]
+ },
+ {
+  "productId": 731496,
+  "name": "Crimson Dragon Quetzalcoatl (GMR)",
+  "extendedData": [
+   {
+    "name": "Number",
+    "displayName": "Number",
+    "value": "MAMS-EN007"
+   },
+   {
+    "name": "Rarity",
+    "displayName": "Rarity",
+    "value": "Grand Master Rare"
+   }
+  ]
+ }
+]
