@@ -148,7 +148,9 @@ footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line);
   .modal-x { min-width: 44px; min-height: 44px; top: 4px; right: 4px; }
   .summary { padding: 14px; } .stat { min-width: 0; flex: 1 1 calc(50% - 6px); } .stats { width: 100%; }
   .row { grid-template-columns: 52px minmax(0, 1fr) auto; row-gap: 2px; min-height: 52px; }
-  .row .rarity { grid-column: 3; grid-row: 1; justify-self: end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9.5rem; text-align: right; }
+  .row .rarity { grid-column: 3; grid-row: 1; justify-self: end; max-width: 9.5rem; text-align: right; white-space: normal; overflow-wrap: break-word; }
+  .row .row-name { white-space: normal; overflow-wrap: break-word; }
+  .row .chip { white-space: normal; overflow-wrap: break-word; }
   .row .price { grid-column: 3; grid-row: 2; }
   .row .slot { display: none; }
   .row-main { grid-row: 1 / span 2; grid-column: 2; min-height: 44px; }

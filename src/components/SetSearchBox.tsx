@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { go } from '../lib/useHash';
-import { exactSetMatch, matchSets, setPath, type SetHit } from '../lib/set-search';
+import { enterCollectionMatch, searchCollections, setPath, type SetHit } from '../lib/set-search';
 import type { Collection } from '../lib/types';
 
-/** Main search bar: set-code matches appear first; a tap (or Enter on a bare code) opens that collection. */
+/** Main search bar: set-code matches first, then collections whose name has a typed word; a tap (or Enter on an unambiguous match) opens that collection. */
 export function SetSearchBox({ collections, defaultValue = '' }: { collections: Collection[]; defaultValue?: string }) {
   const [q, setQ] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
-  const hits = q.trim().length >= 3 ? matchSets(q, collections) : [];
+  const hits = q.trim().length >= 3 ? searchCollections(q, collections) : [];
 
   useEffect(() => { setQ(defaultValue); }, [defaultValue]);
   useEffect(() => {
@@ -21,7 +21,7 @@ export function SetSearchBox({ collections, defaultValue = '' }: { collections: 
   const submit = (value: string) => {
     const term = value.trim();
     if (!term) return;
-    const exact = exactSetMatch(term, collections);
+    const exact = enterCollectionMatch(term, collections);
     if (exact) { openHit(exact); return; }
     go(`/search/${encodeURIComponent(term)}`);
     setOpen(false);
@@ -32,8 +32,8 @@ export function SetSearchBox({ collections, defaultValue = '' }: { collections: 
       <input
         className="input search"
         type="search"
-        placeholder="Search cards or set codes…"
-        aria-label="Search cards or set codes"
+        placeholder="Search cards, set codes or set names…"
+        aria-label="Search cards, set codes or set names"
         aria-autocomplete="list"
         aria-expanded={open && hits.length > 0}
         value={q}
@@ -49,7 +49,7 @@ export function SetSearchBox({ collections, defaultValue = '' }: { collections: 
           {hits.map((h) => (
             <li key={h.id}>
               <button type="button" className="search-suggest-item" onClick={() => openHit(h)}>
-                <span className="mono">{h.setCode}</span>
+                {h.setCode && <span className="mono">{h.setCode}</span>}
                 <span>{h.name}</span>
                 {h.via === 'contained' && <span className="muted small">in this collection</span>}
                 {h.via === 'alias' && <span className="muted small">also {h.setCode}</span>}
