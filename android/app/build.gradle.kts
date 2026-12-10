@@ -37,8 +37,10 @@ android {
         applicationId = "com.cardvault.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.0.5.6"
+        versionCode = 23
+        versionName = "1.0.5.7"
+        // The phone is arm64; the ML Kit text model carries a native library per ABI, so ship only arm64 (-PcvAbis=arm64-v8a,x86_64 for an emulator build).
+        ndk { abiFilters += (project.findProperty("cvAbis") as String? ?: "arm64-v8a").split(",") }
     }
 
     signingConfigs {
@@ -82,4 +84,10 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
+    // Set-code scanner: CameraX preview + on-device ML Kit text recognition (bundled Latin model, no network, no Play services).
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

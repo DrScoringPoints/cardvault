@@ -254,9 +254,9 @@ export function OwnedMeta({ it }: { it: Item }) {
 }
 
 /** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Tap to mark owned as that rarity. */
-function SetRarityChips({ it, onPick }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void }) {
+export function SetRarityChips({ it, onPick, extra = [] }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void; extra?: CardPrinting[] }) {
   const { card, col } = it;
-  const variants = setRarityVariants(card);
+  const variants = setRarityVariants(card, extra);
   if (variants.length < 2) return null;
   const selected = card.owned ? ownedPrintingOf(card, col) : undefined;
   return (

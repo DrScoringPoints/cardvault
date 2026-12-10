@@ -2,6 +2,7 @@ import type { AppData, Card, CardPrinting, Collection, OwnedEdition } from './ty
 import { isLimitedEditionPrinting, migrateLimitedEditionMarks } from './limited-edition';
 import { familyForCollection, numberMatchesSpec, type ReprintFamily } from './reprint-editions';
 import { canonicalRarity, samePrintingId } from './rarity';
+import { rowKey } from './row-identity';
 
 /** Re-export is awkward if money lives in stats — keep a local formatter to avoid a cycle. */
 function money(n: number | null | undefined): string {
@@ -329,10 +330,10 @@ export function usesSetRarityChoice(col: Collection): boolean {
 const rarityKeyOf = (number: string, rarity: string) => canonicalRarity(number, rarity).toLowerCase();
 
 /**
- * The row's own-code printings, one per rarity, in list order. The row's own rarity and a saved setCode|rarity mark are
+ * The row's own-code printings, one per rarity, in list order (plus `extra`, printings of this code known from another list). The row's own rarity and a saved setCode|rarity mark are
  * always included (from the stored number + rarity when the printing list is not loaded), so a mark never disappears.
  */
-export function setRarityVariants(card: Card): CardPrinting[] {
+export function setRarityVariants(card: Card, extra: CardPrinting[] = []): CardPrinting[] {
   const num = (card.number || '').toUpperCase();
   if (!num) return [];
   const out: CardPrinting[] = [];
@@ -351,6 +352,8 @@ export function setRarityVariants(card: Card): CardPrinting[] {
     const rar = saved.slice(i + 1);
     add({ id: ygoPrintingId(num, rar), label: card.set ?? '', number: card.number, rarity: canonicalRarity(num, rar), price: null });
   }
+  // Printings known from elsewhere (the card page's list), for a row whose own list is not loaded yet.
+  for (const p of extra) if ((p.number || '').toUpperCase() === num) add(p);
   return out;
 }
 
@@ -417,3 +420,14 @@ export function rowOwnsPrinting(col: Collection, card: Card, p: { setCode: strin
   const ownedRar = v ? rarityKeyOf(v.number, v.rarity) : rarityKeyOf(card.number, card.rarity || '');
   return ownedRar === rarityKeyOf(p.setCode, p.rarity);
 }
+
+/** Mark this collection's row as printing p. Plain set rows store setCode|rarity and that printing, so its price follows. */
+export function markActionFor(col: Collection, card: Card, p: { id?: string; setName: string; setCode: string; rarity: string; price: number | null; price1st?: number | null; priceLe?: number | null }) {
+  if (usesSetRarityChoice(col)) {
+    const id = ygoPrintingId(p.setCode, p.rarity);
+    const printing: CardPrinting = { id, label: p.setName, number: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st ?? null, priceLe: p.priceLe ?? null };
+    return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: id, printing };
+  }
+  return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: markIdForPrinting(col, p)! };
+}
+

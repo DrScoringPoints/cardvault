@@ -391,3 +391,13 @@ body.binder-dragging, .binder.is-dragging, .binder.is-dragging .binder-grid { ov
 .binder-move-card h2 { margin: 0 0 8px; font-size: 1.05rem; }
 .binder-move-field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-weight: 600; }
 @media (min-width: 500px) { .binder-move { align-items: center; } }
+
+/* Camera scan button (next to + and the search bar) and the scanned-printing panel on a card page */
+.search-row { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.search-row .search-wrap { margin-left: 0; flex: 1 1 auto; }
+.search-row .search-wrap { order: 1; }
+.top-scan { flex: 0 0 auto; order: 2; }
+@media (max-width: 720px) { .search-row { order: 3; width: 100%; margin-left: 0; } }
+.scan-panel { border-color: var(--accent2, #7c5cff); }
+.scan-hit { outline: 1px solid var(--accent2, #7c5cff); border-radius: 8px; }
+.scan-owned { margin-top: 10px; }

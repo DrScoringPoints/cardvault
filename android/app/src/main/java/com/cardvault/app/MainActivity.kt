@@ -48,6 +48,19 @@ class MainActivity : AppCompatActivity() {
         cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
     }
 
+    // Camera screen for the set-code scanner; its answer goes to the page's window.__cvScanCb.
+    private val scanner = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        val status = data?.getStringExtra(ScannerActivity.EXTRA_STATUS) ?: "cancel"
+        val json = org.json.JSONObject().put("status", status)
+            .put("codes", org.json.JSONArray(data?.getStringArrayListExtra(ScannerActivity.EXTRA_CODES) ?: emptyList<String>()))
+        webView.evaluateJavascript("window.__cvScanCb && window.__cvScanCb($json)", null)
+    }
+
+    fun launchScanner() {
+        scanner.launch(Intent(this, ScannerActivity::class.java))
+    }
+
     // Back walks the hash router's history (#/ -> #/search -> #/card/...) before it leaves the app.
     private val backCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -110,6 +123,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.addJavascriptInterface(DownloadBridge(this), BRIDGE_NAME)
         webView.addJavascriptInterface(ShopBridge(this, webView), ShopBridge.NAME)
+        webView.addJavascriptInterface(ScanBridge(this), ScanBridge.NAME)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =

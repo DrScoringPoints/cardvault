@@ -1,3 +1,4 @@
+import { dropAzRowsInSets } from './binder-dedupe';
 import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
 import { slug } from './importer';
@@ -421,7 +422,7 @@ export function uniqueCardIds(col: Collection): Collection {
   return changed ? { ...col, cards } : col;
 }
 
-/** Entry guard for whole documents: drop typo-prefix rows and make every collection's row ids unique. */
+/** Entry guard for whole documents: drop typo-prefix rows, keep set-collection cards out of the A-Z binder, and make every collection's row ids unique. */
 export function guardCollectionRows<T extends { collections: Collection[] }>(data: T): T {
   let changed = false;
   const collections = data.collections.map((c) => {
@@ -429,7 +430,8 @@ export function guardCollectionRows<T extends { collections: Collection[] }>(dat
     if (next !== c) changed = true;
     return next;
   });
-  return changed ? { ...data, collections } : data;
+  const guarded = changed ? { ...data, collections } : data;
+  return dropAzRowsInSets(guarded).data;
 }
 
 

@@ -13,6 +13,7 @@ import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
 import { assignBinder, renameBinder } from './binders';
 import { guardCollectionRows } from './catalog';
+import { dropAzRowsInSets } from './binder-dedupe';
 import { targetRowIndex } from './row-identity';
 
 type Action =
@@ -263,7 +264,9 @@ export function reducer(state: State, a: Action): State {
         if (c.id !== a.collectionId) return c;
         return { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined, ...(persistEqual ? {} : { updatedAt: now() }) };
       });
-      return { ...state, data: { ...state.data, collections, ...(persistEqual ? {} : { updatedAt: now() }) } };
+      // A set list that just loaded may hold cards the A-Z binder also lists: they live in the set only.
+      const deduped = dropAzRowsInSets({ ...state.data, collections }).data;
+      return { ...state, data: { ...deduped, ...(persistEqual && deduped.collections === collections ? {} : { updatedAt: now() }) } };
     }
     case 'addCollection': {
       const collections = [...state.data.collections, { ...a.collection, updatedAt: a.collection.updatedAt ?? now() }];

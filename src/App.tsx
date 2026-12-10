@@ -27,6 +27,7 @@ import { Portfolio } from './components/Portfolio';
 import { Wishlist } from './components/Wishlist';
 import { BoxCheck } from './components/BoxCheck';
 import { SetSearchBox } from './components/SetSearchBox';
+import { ScanButton } from './components/ScanButton';
 
 export function App() {
   const hash = useHash();
@@ -162,6 +163,7 @@ export function App() {
   const arg = rest.join('/');
   const filterQ = new URLSearchParams(qs ?? '').get('q') ?? '';
   const searchQ = kind === 'search' ? decodeURIComponent(arg) : '';
+  const scanCode = kind === 'card' ? new URLSearchParams(qs ?? '').get('scan') ?? '' : '';
   const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
 
   return (
@@ -179,7 +181,10 @@ export function App() {
           <a href="#/data" className={kind === 'data' ? 'on' : ''}>Import</a>
         </nav>
         <button className="btn top-new" onClick={() => setNewOpen(true)} aria-label="New collection">+</button>
-        <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
+        <div className="search-row">
+          <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
+          <ScanButton />
+        </div>
       </header>
       <BackupBanner />
       <main>
@@ -192,7 +197,7 @@ export function App() {
           {kind === 'c' && <CollectionView key={`${arg}:${filterQ}`} id={arg} initialQ={filterQ} onOpen={open} />}
           {kind === 'needs' && <CrossList key="needs" mode="needs" onOpen={open} />}
           {kind === 'search' && <CardSearch key={`s${searchQ}`} initialQ={searchQ} />}
-          {kind === 'card' && <CardPage key={cardName} name={cardName} />}
+          {kind === 'card' && <CardPage key={`${cardName}:${scanCode}`} name={cardName} scan={scanCode} />}
           {kind === 'data' && <DataPage />}
         </ErrorBoundary>
       </main>

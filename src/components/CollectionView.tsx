@@ -6,7 +6,7 @@ import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, usesS
 import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
-import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
+import { COLLECTION_DEFAULT_SORT, itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
 import { BinderPicker } from './BinderPicker';
 import { BinderView } from './BinderView';
 import { assignStableSlots, moveBinderSlot } from '../lib/binder-slots';
@@ -25,7 +25,7 @@ import { useStayInAddBox } from '../lib/stay-in-add-box';
 export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string }) {
   const { state, dispatch } = useStore();
   const col = state.data.collections.find((c) => c.id === id);
-  const [f, set] = useFilters({ groupBy: 'none', q: initialQ });
+  const [f, set] = useFilters({ groupBy: 'none', q: initialQ, sort: COLLECTION_DEFAULT_SORT });
   const [more, setMore] = useState(false);
   const [allRar, setAllRar] = useState(false);
   const [binder, setBinder] = useState(() => { try { return localStorage.getItem('cardvault-view') === 'binder'; } catch { return false; } });
