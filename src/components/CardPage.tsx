@@ -2,6 +2,9 @@ import { rowKey } from '../lib/row-identity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { attachSetCards, cardsFromSetInfo } from '../lib/catalog';
+import { go } from '../lib/useHash';
+import { nativeScan, requestReopenCamera, scanToast } from '../lib/scan-flow';
+import { ExtraOwnedList } from './ExtraOwnedList';
 import { matchSets } from '../lib/set-search';
 import { setListNeedsReload } from '../lib/stats';
 import { printingsForScan, sameScanCode } from '../lib/set-code-scan';
@@ -42,17 +45,18 @@ function OwnedDetail({ col, card }: { col: Collection; card: Card }) {
 }
 
 /** Rarity chips for a plain set row (one per rarity this set code exists in, from the row's list and this page's printings), so the right one can be tapped here. */
-function RarityPick({ col, card, printings }: { col: Collection; card: Card; printings: Printing[] }) {
+type PickHook = (col: Collection, card: Card, p: CardPrinting) => void;
+function RarityPick({ col, card, printings, onPickRarity }: { col: Collection; card: Card; printings: Printing[]; onPickRarity?: PickHook }) {
   const { dispatch } = useStore();
   if (!usesSetRarityChoice(col)) return null;
   const extra: CardPrinting[] = printingsForScan(printings, card.number).map((p) => ({ id: ygoPrintingId(p.setCode, p.rarity), label: p.setName, number: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st ?? null, priceLe: p.priceLe ?? null }));
-  return <SetRarityChips it={{ card, col, idx: 0 }} extra={extra} onPick={(it, p) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: p.id, printing: p })} />;
+  return <SetRarityChips it={{ card, col, idx: 0 }} extra={extra} onPick={(it, p) => { onPickRarity?.(it.col, it.card, p); dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: p.id, printing: p, addRarity: true }); }} />;
 }
 
 type OwnedHit = { col: Collection; card: Card };
 
 /** One printing of the card: set, rarity, price, and "I have this" (or owned + 1st Ed) for each collection that can take it. */
-function PrintingRow({ p, ownedHits }: { p: Printing; ownedHits: OwnedHit[] }) {
+function PrintingRow({ p, ownedHits, onMarked }: { p: Printing; ownedHits: OwnedHit[]; onMarked?: (col: Collection, card: Card, p: Printing) => void }) {
   const { dispatch } = useStore();
   const mine = ownedHits.filter((h) => rowOwnsPrinting(h.col, h.card, p));
   const markable = ownedHits.filter((h) => !rowOwnsPrinting(h.col, h.card, p) && canMarkPrintingOn(h.col, h.card, p));
@@ -88,7 +92,8 @@ function PrintingRow({ p, ownedHits }: { p: Printing; ownedHits: OwnedHit[] }) {
                           type="button"
                           className="btn ghost small"
                           onClick={() => dispatch(markActionFor(h.col, h.card, p))}
-                        >{markable.length === 1 ? 'I have this' : `I have this in ${h.col.name}`}</button>
+                          onClickCapture={() => onMarked?.(h.col, h.card, p)}
+                      >{markable.length === 1 ? 'I have this' : `I have this in ${h.col.name}`}</button>
                       ))}
                     </span>
                   </div>
@@ -102,6 +107,22 @@ function ScanPanel({ code, printings, ownedHits, ready }: { code: string; printi
   const scanned = printingsForScan(printings, code);
   const mine = ownedHits.filter((h) => scanned.some((p) => rowOwnsPrinting(h.col, h.card, p)));
   const canMark = ownedHits.some((h) => scanned.some((p) => canMarkPrintingOn(h.col, h.card, p)));
+  const [stay, setStay] = useState(false);
+  const backToScanner = () => { go('/'); requestReopenCamera(); };
+  /** A rarity was just marked from the scan panel: confirm with Undo, and go back to the camera unless he chose to stay. */
+  const onMarked = (col: Collection, card: Card, p: Printing) => {
+    const before = card;
+    const key = rowKey(card);
+    if (rowOwnsPrinting(col, card, p)) {
+      dispatch({ type: 'extraRarity', collectionId: col.id, cardId: card.id, rowKey: key, printingId: ygoPrintingId(p.setCode, p.rarity), op: 'copy' });
+    }
+    const was = rowOwnsPrinting(col, card, p);
+    scanToast.set({
+      text: `${was ? 'Added a copy of' : 'Added'} ${card.name} ${p.setCode} ${p.rarity}`,
+      undo: () => dispatch({ type: 'restoreCard', collectionId: col.id, cardId: before.id, rowKey: key, card: before }),
+    });
+    if (!stay && nativeScan()) backToScanner();
+  };
 
   // The set's card list may not be loaded yet (the set was never opened): load it like opening the collection does.
   const home = matchSets(code, state.data.collections).find((h) => h.via !== 'contained');
@@ -125,8 +146,14 @@ function ScanPanel({ code, printings, ownedHits, ready }: { code: string; printi
         <>
           {scanned.length === 0 && <p className="muted small">This card's printing list has no {code}; every printing is listed further down.</p>}
           {scanned.length > 0 && <p className="muted small">{scanned.length > 1 ? 'Pick the rarity you have.' : 'Mark the one you have.'} Condition, copies and the rest appear once it is marked.</p>}
+          {nativeScan() && (
+            <div className="scan-mode">
+              <label className="check-label small"><input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} /> Stay on this card after marking (to set condition, copies…)</label>
+              <button type="button" className="btn ghost small" onClick={backToScanner}>Back to scanner</button>
+            </div>
+          )}
           <div className="table">
-            {scanned.map((p, i) => <PrintingRow key={`${p.setCode}-${p.rarity}-${i}`} p={p} ownedHits={ownedHits} />)}
+            {scanned.map((p, i) => <PrintingRow key={`${p.setCode}-${p.rarity}-${i}`} p={p} ownedHits={ownedHits} onMarked={onMarked} />)}
           </div>
           {mine.map(({ col, card }) => (
             <div key={col.id + card.id} className="scan-owned">
@@ -135,8 +162,9 @@ function ScanPanel({ code, printings, ownedHits, ready }: { code: string; printi
                 <a href={`#/c/${col.id}`}>{col.name}</a>
                 <span className="mono muted">{numberFor(card, col)}</span>
               </label>
-              <RarityPick col={col} card={card} printings={printings} />
+              <RarityPick col={col} card={card} printings={printings} onPickRarity={(c, cd, p) => onMarked(c, cd, { setName: p.label, setCode: p.number, rarity: p.rarity, price: p.price })} />
               <OwnedDetail col={col} card={card} />
+              <ExtraOwnedList col={col} card={card} />
             </div>
           ))}
           {scanned.length > 0 && !canMark && !mine.length && (
@@ -224,6 +252,7 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
                 </label>
                 <RarityPick col={col} card={card} printings={printings} />
                 {card.owned && <OwnedDetail col={col} card={card} />}
+                <ExtraOwnedList col={col} card={card} />
               </li>
             ))}
           </ul>

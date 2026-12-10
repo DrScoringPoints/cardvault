@@ -401,3 +401,9 @@ body.binder-dragging, .binder.is-dragging, .binder.is-dragging .binder-grid { ov
 .scan-panel { border-color: var(--accent2, #7c5cff); }
 .scan-hit { outline: 1px solid var(--accent2, #7c5cff); border-radius: 8px; }
 .scan-owned { margin-top: 10px; }
+
+/* Scan confirmations (auto-add, back to scanner) */
+.scan-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 24px); padding: 10px 12px; border-radius: 12px; background: #1b2044; border: 1px solid var(--accent2, #7c5cff); box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+.scan-toast-x { background: none; border: 0; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+.scan-mode { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0; }
+.extra-owned { margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--line); }

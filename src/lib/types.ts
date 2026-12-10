@@ -44,10 +44,25 @@ export interface Card {
   paid?: number;
   /** When this card was marked owned (ISO). Missing for cards owned before 1.0.3. */
   addedAt?: string;
+  /** Other rarities of this same set code that are owned, each with its own condition, copies, paid, date (1.0.5.8). The row's own owned fields above are the primary rarity and never change because of these. */
+  extraOwned?: ExtraOwned[];
+}
+
+/** One more owned rarity of the row's set code. `deleted` keeps a removed entry as a tombstone so a sync does not bring it back. */
+export interface ExtraOwned {
+  ownedPrinting: string;
+  ownedEdition?: OwnedEdition;
+  condition?: CardCondition;
+  qty?: number;
+  basis?: number;
+  paid?: number;
+  addedAt?: string;
+  updatedAt?: string;
+  deleted?: boolean;
 }
 
 /** Fields that belong to the owned copy and travel together through sync and list reloads. */
-export const OWNED_FIELDS = ['owned', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt'] as const;
+export const OWNED_FIELDS = ['owned', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'extraOwned'] as const;
 export function pickOwned(c: Card): Partial<Card> {
   const out: Record<string, unknown> = {};
   for (const k of OWNED_FIELDS) out[k] = c[k];
@@ -157,4 +172,7 @@ export interface Stats {
   costIncludesFirstEdition: boolean;
   ownedFirstFallback: number;
 }
+
+/** Does the row have any owned rarity (primary or extra)? */
+export const rowAnyOwned = (card: Card): boolean => card.owned || (card.extraOwned ?? []).some((e) => !e.deleted);
 

@@ -2,28 +2,69 @@ import { useEffect, useState } from 'react';
 import { go } from '../lib/useHash';
 import { useStore } from '../lib/useStore';
 import { resolveScan, scanPath, typedCode } from '../lib/set-code-scan';
+import { getCardInfo } from '../lib/ygo';
+import { rowKey } from '../lib/row-identity';
+import { REOPEN_CAMERA, asPrinting, nativeScan, openCamera, scanTargets, scanToast, scanVersions, targetOwnsVersion } from '../lib/scan-flow';
 
 /** The Android app's camera bridge (see ScanBridge.kt). Missing in a normal browser. */
-interface ScanNative { start: () => void }
-type CvWindow = Window & { CardVaultScan?: ScanNative; __cvScanCb?: (r: { status: string; codes?: string[] }) => void };
-const native = () => (window as CvWindow).CardVaultScan;
+type CvWindow = Window & { __cvScanCb?: (r: { status: string; codes?: string[] }) => void };
+const native = () => nativeScan();
 
 type Phase = 'idle' | 'camera' | 'checking' | 'edit';
 
-/** Camera button next to the search bar. It only reads a set code and opens that card's page; it never marks anything. */
+/** Camera button next to the search bar. It reads a set code and opens that card's page. If the code has only one version and one collection row can take it, that version is marked owned (or gets one more copy) right away and the camera opens again. */
 export function ScanButton() {
-  const { state } = useStore();
+  const { state, dispatch, dataRef } = useStore();
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
+
+
+  /**
+   * Exactly one version of the scanned code, and exactly one collection row that can take it: mark it (or +1 copy) and go back to the camera.
+   * Anything else opens the card page so he can pick.
+   */
+  const autoAdd = async (name: string, code: string): Promise<boolean> => {
+    let info = null;
+    try { info = await getCardInfo(name); } catch { return false; }
+    if (!info) return false;
+    const targets = scanTargets(name, code, dataRef.current.collections);
+    if (targets.length !== 1) return false;
+    const t = targets[0];
+    const versions = scanVersions(code, info.printings, t.card.printings ?? []);
+    if (versions.length !== 1) return false;
+    const v = versions[0];
+    const before = t.card;
+    const owned = targetOwnsVersion(t, v);
+    const key = rowKey(t.card);
+    if (owned) dispatch({ type: 'extraRarity', collectionId: t.col.id, cardId: t.card.id, rowKey: key, printingId: v.id, op: 'copy' });
+    else dispatch({ type: 'setOwnedPrinting', collectionId: t.col.id, cardId: t.card.id, rowKey: key, printingId: v.id, printing: asPrinting(v), addRarity: true });
+    scanToast.set({
+      text: `${owned ? 'Added a copy of' : 'Added'} ${name} ${code} ${v.rarity}`,
+      undo: () => dispatch({ type: 'restoreCard', collectionId: t.col.id, cardId: before.id, rowKey: key, card: before }),
+    });
+    setOpen(false); setPhase('idle');
+    openCamera();
+    return true;
+  };
+
+  // Back from a scan panel ("back to scanner"): open the camera again.
+  useEffect(() => {
+    const onReopen = () => { setOpen(true); scan(); };
+    addEventListener(REOPEN_CAMERA, onReopen);
+    return () => removeEventListener(REOPEN_CAMERA, onReopen);
+  });
 
   const close = () => { setOpen(false); setPhase('idle'); };
 
   const lookUp = async (texts: string[], fromCamera: boolean) => {
     setPhase('checking'); setMsg('');
     const r = await resolveScan(texts, state.data.collections);
-    if (r.name) { setOpen(false); setPhase('idle'); go(scanPath(r.name, r.code)); return; }
+    if (r.name) {
+      if (await autoAdd(r.name, r.code)) return;
+      setOpen(false); setPhase('idle'); go(scanPath(r.name, r.code)); return;
+    }
     setText(r.code || texts[0] || '');
     setMsg(r.code
       ? `Read ${r.code}, but no card has that code. Fix it below and open the card.`
@@ -41,7 +82,6 @@ export function ScanButton() {
   const onOpen = () => { setOpen(true); setText(''); scan(); };
 
   useEffect(() => {
-    if (!open) return;
     const w = window as CvWindow;
     w.__cvScanCb = (r) => {
       if (r.status === 'codes' && r.codes?.length) void lookUp(r.codes, true);

@@ -4,6 +4,7 @@ import { pruneEmptyTrunks } from './binders';
 import { mergeBrowse } from './dashboard-order';
 import { stripPrintings } from './printings';
 import { repairCollectionData } from './mojibake';
+import { mergeExtraOwned } from './extra-owned';
 import { dropTypoPrefixRows, guardCollectionRows } from './catalog';
 import { OWNED_FIELDS, pickOwned, type AppData, type BoxCheck, type Card, type Collection, type PriceMark, type Trunk, type WishItem, type WorthSnapshot } from './types';
 
@@ -48,7 +49,11 @@ export function mergeCards(a: Card[], b: Card[], removed: { key: string; at: str
     const lose = win === prev ? c : prev;
     owned.addedAt = owned.addedAt ?? lose.addedAt;
     owned.basis = owned.basis ?? lose.basis;
-    map.set(k, { ...prev, ...c, id: prev.id, ...owned, ...pickSlot(prev, c), owned: !!owned.owned });
+    const merged: Card = { ...prev, ...c, id: prev.id, ...owned, ...pickSlot(prev, c), owned: !!owned.owned };
+    // Extra owned rarities (1.0.5.8): merged per rarity by their own time, so two devices each adding one keep both.
+    const extras = mergeExtraOwned(prev.extraOwned, c.extraOwned);
+    if (extras) merged.extraOwned = extras; else delete merged.extraOwned;
+    map.set(k, merged);
   }
   return [...map.values()].filter((c) => {
     const at = rem.get(cardKey(c));
@@ -220,6 +225,7 @@ export function syncFingerprint(data: AppData): string {
       basis: x.basis ?? null,
       paid: x.paid ?? null,
       addedAt: x.addedAt ?? null,
+      ...(x.extraOwned?.length ? { extraOwned: [...x.extraOwned].sort((p, q) => p.ownedPrinting.localeCompare(q.ownedPrinting)) } : {}),
       set: x.set ?? null,
       group: x.group ?? null,
       note: x.note ?? null,

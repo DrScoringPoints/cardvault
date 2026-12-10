@@ -1,11 +1,12 @@
 import { rowKey } from '../lib/row-identity';
 import { useStore } from '../lib/useStore';
+import { liveExtras, rowOwnsRarity } from '../lib/extra-owned';
+import { ExtraOwnedList } from './ExtraOwnedList';
 import { CONDITIONS, type CardCondition } from '../lib/types';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
 import { isLimitedEditionCard } from '../lib/limited-edition';
-import { samePrintingId } from '../lib/rarity';
 import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, setRarityVariants, usesNamePrintings, usesSetRarityChoice } from '../lib/printings';
 import type { CardPrinting } from '../lib/types';
 import type { OwnedEdition } from '../lib/types';
@@ -209,6 +210,7 @@ function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRem
         )}
         {onPickSetRarity && usesSetRarityChoice(col) && <SetRarityChips it={it} onPick={onPickSetRarity} />}
         {card.owned && <OwnedMeta it={it} />}
+        {liveExtras(card).length > 0 && <ExtraOwnedList col={col} card={card} />}
         {onSetEdition && card.owned && (
           <span className="printing-chips">
             {limited || ownedEditionOf(card) === 'le' ? (
@@ -253,16 +255,15 @@ export function OwnedMeta({ it }: { it: Item }) {
   );
 }
 
-/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Tap to mark owned as that rarity. */
+/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Lit when that rarity is owned. Tap to own it; another owned rarity of the row stays owned (1.0.5.8). */
 export function SetRarityChips({ it, onPick, extra = [] }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void; extra?: CardPrinting[] }) {
   const { card, col } = it;
   const variants = setRarityVariants(card, extra);
   if (variants.length < 2) return null;
-  const selected = card.owned ? ownedPrintingOf(card, col) : undefined;
   return (
     <span className="printing-chips set-rarity-chips" role="group" aria-label={`Rarity of ${card.name} in ${col.name}`}>
       {variants.map((p) => {
-        const on = !!selected && samePrintingId(selected, p.id);
+        const on = rowOwnsRarity(card, p.id);
         return (
           <button
             key={p.id}

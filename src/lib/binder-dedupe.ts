@@ -1,5 +1,5 @@
-import type { AppData, Card, Collection } from './types';
-import { pickOwned } from './types';
+import type { AppData, Card, Collection, ExtraOwned } from './types';
+import { pickOwned, rowAnyOwned } from './types';
 import { foldName } from './name-search';
 import { canonicalRarity, samePrintingId } from './rarity';
 import { setRarityVariants, ygoPrintingId } from './printings';
@@ -39,7 +39,7 @@ export function dropAzRowsInSets<T extends Pick<AppData, 'collections'>>(data: T
       if (!home) continue;
       const target = home.cards.find((c) => sameCard(c, row))!;
       const note = (action: AzDrop['action']) => report.push({ name: row.name, number: row.number, rarity: row.rarity, action, set: home.name });
-      if (!row.owned) { gone.add(row); note('dropped'); continue; }
+      if (!rowAnyOwned(row)) { gone.add(row); note('dropped'); continue; }
 
       const saved = (row.ownedPrinting ?? '').trim();
       const id = saved.includes('|') && saved.slice(0, saved.indexOf('|')).toUpperCase() === row.number.trim().toUpperCase()
@@ -54,7 +54,17 @@ export function dropAzRowsInSets<T extends Pick<AppData, 'collections'>>(data: T
         note('moved');
       } else {
         const has = setRarityVariants(target).find((v) => samePrintingId(v.id, target.ownedPrinting ?? ygoPrintingId(target.number, target.rarity)));
-        if (!has || !samePrintingId(has.id, variant.id)) { note('kept'); continue; }
+        if (!has || !samePrintingId(has.id, variant.id)) {
+          // Owned in the set as another rarity: it becomes one more owned rarity of that set row (1.0.5.8), fields kept.
+          const entry: ExtraOwned = { ownedPrinting: variant.id, updatedAt: at };
+          for (const k of ['ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt'] as const) if (row[k] != null) (entry as unknown as Record<string, unknown>)[k] = row[k];
+          const list = (target.extraOwned ?? []).filter((e) => !samePrintingId(e.ownedPrinting, variant.id));
+          next = { ...target, extraOwned: [...list, entry] };
+          note('moved');
+          gone.add(row);
+          cols = cols.map((c) => (c === home ? { ...c, updatedAt: at, cards: c.cards.map((x) => (x === target ? next! : x)) } : c));
+          continue;
+        }
         const basis = target.basis != null || row.basis != null ? (target.basis ?? 0) + (row.basis ?? 0) : undefined;
         next = { ...target, qty: (target.qty ?? 1) + (row.qty ?? 1), ownedUpdatedAt: at, ...(basis != null ? { basis } : {}) };
         note('merged');

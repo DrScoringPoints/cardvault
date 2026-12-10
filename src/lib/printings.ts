@@ -1,4 +1,4 @@
-import type { AppData, Card, CardPrinting, Collection, OwnedEdition } from './types';
+import { rowAnyOwned, type AppData, type Card, type CardPrinting, type Collection, type OwnedEdition } from './types';
 import { isLimitedEditionPrinting, migrateLimitedEditionMarks } from './limited-edition';
 import { familyForCollection, numberMatchesSpec, type ReprintFamily } from './reprint-editions';
 import { canonicalRarity, samePrintingId } from './rarity';
@@ -158,7 +158,7 @@ export interface CompletionCost {
 export function completionCost(cards: Card[]): CompletionCost {
   let low = 0, high = 0, missing = 0, ranged = false, includesFirstEdition = false;
   for (const c of cards) {
-    if (c.owned) continue;
+    if (rowAnyOwned(c)) continue;
     const unl = pricedPrintings(c.printings).map((p) => p.price!);
     const first = pricedFirstEdition(c.printings).map((p) => p.price1st!);
     const limited = pricedLimitedEdition(c.printings).map((p) => p.priceLe!);
@@ -412,10 +412,12 @@ export function canMarkPrintingOn(col: Collection, card: Card, p: { setCode: str
 
 /** True when the collection's row is owned as exactly this printing (set code + rarity). */
 export function rowOwnsPrinting(col: Collection, card: Card, p: { setCode: string; rarity: string }): boolean {
-  if (!card.owned) return false;
-  if (familyForCollection(col) || usesNamePrintings(col)) return hitOwnsPrinting(card, col, p);
+  if (familyForCollection(col) || usesNamePrintings(col)) return card.owned && hitOwnsPrinting(card, col, p);
   if (!usesSetRarityChoice(col)) return false;
   if (card.number.toUpperCase() !== p.setCode.toUpperCase()) return false;
+  // Another owned rarity of this set code (1.0.5.8).
+  if ((card.extraOwned ?? []).some((e) => !e.deleted && rarityKeyOf(p.setCode, e.ownedPrinting.split('|').slice(1).join('|')) === rarityKeyOf(p.setCode, p.rarity))) return true;
+  if (!card.owned) return false;
   const v = setOwnedVariant(card);
   const ownedRar = v ? rarityKeyOf(v.number, v.rarity) : rarityKeyOf(card.number, card.rarity || '');
   return ownedRar === rarityKeyOf(p.setCode, p.rarity);
@@ -426,7 +428,7 @@ export function markActionFor(col: Collection, card: Card, p: { id?: string; set
   if (usesSetRarityChoice(col)) {
     const id = ygoPrintingId(p.setCode, p.rarity);
     const printing: CardPrinting = { id, label: p.setName, number: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st ?? null, priceLe: p.priceLe ?? null };
-    return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: id, printing };
+    return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: id, printing, addRarity: true };
   }
   return { type: 'setOwnedPrinting' as const, collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: markIdForPrinting(col, p)! };
 }

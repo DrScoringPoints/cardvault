@@ -1,3 +1,5 @@
+import { extraAsCard, liveExtras } from './extra-owned';
+import { rowAnyOwned } from './types';
 import type { Card, CardCondition, Collection, Stats } from './types';
 import { familyForCollection } from './reprint-editions';
 import { completionCost, formatCostToComplete, missingFirstEditionPrice, numberFor, ownedEditionOf, priceFor, rarityFor } from './printings';
@@ -7,10 +9,11 @@ export function computeStats(cards: Card[]): Stats {
   for (const c of cards) {
     const p = priceFor(c) ?? 0;
     value += p;
-    if (c.owned) {
+    // A row counts once however many rarities of its set code are owned (1.0.5.8).
+    if (rowAnyOwned(c)) {
       owned++;
       ownedValue += p;
-      if (missingFirstEditionPrice(c)) ownedFirstFallback++;
+      if (c.owned && missingFirstEditionPrice(c)) ownedFirstFallback++;
     }
   }
   const total = cards.length;
@@ -174,9 +177,8 @@ export interface OwnedEntry {
 /** One entry per physical printing owned (see COLLECTION_WORTH_RULE), with qty and condition applied to value. */
 export function ownedEntries(collections: Collection[]): OwnedEntry[] {
   const best = new Map<string, OwnedEntry>();
-  for (const col of collections) {
-    for (const card of col.cards) {
-      if (!card.owned) continue;
+  const consider = (col: Collection, card: Card) => {
+      if (!card.owned) return;
       const key = ownedIdentityKey(card, col);
       const unit = priceFor(card, col);
       const prev = best.get(key);
@@ -187,7 +189,7 @@ export function ownedEntries(collections: Collection[]): OwnedEntry[] {
         || qty > prev.qty
         || (qty === prev.qty && ((prev.unit == null || prev.unit <= 0) && unit != null && unit > 0
           || (prev.unit != null && unit != null && unit > prev.unit)));
-      if (!better) continue;
+      if (!better) return;
       const edition = ownedEditionOf(card) ?? 'unl';
       const number = numberFor(card, col).toUpperCase();
       const rarity = rarityFor(card, col);
@@ -198,6 +200,12 @@ export function ownedEntries(collections: Collection[]): OwnedEntry[] {
         basis: card.basis,
         fallback: missingFirstEditionPrice(card, col),
       });
+  };
+  for (const col of collections) {
+    for (const card of col.cards) {
+      consider(col, card);
+      // Other owned rarities of the same set code (1.0.5.8): each is its own entry, with its own rarity, edition, qty, condition and basis.
+      for (const e of liveExtras(card)) consider(col, extraAsCard(card, e));
     }
   }
   return [...best.values()];

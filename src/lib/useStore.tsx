@@ -14,6 +14,7 @@ import { repairCollectionData } from './mojibake';
 import { assignBinder, renameBinder } from './binders';
 import { guardCollectionRows } from './catalog';
 import { dropAzRowsInSets } from './binder-dedupe';
+import { addCopyOfRarity, addOwnedRarity, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
 import { targetRowIndex } from './row-identity';
 
 type Action =
@@ -29,7 +30,9 @@ type Action =
   | { type: 'addCard'; collectionId: string; card: Card }
   | { type: 'removeCard'; collectionId: string; cardId: string; rowKey?: string }
   | { type: 'notice'; text: string | null }
-  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting }
+  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting; addRarity?: boolean }
+  | { type: 'extraRarity'; collectionId: string; cardId: string; rowKey?: string; printingId: string; op: 'copy' | 'remove' | 'patch'; patch?: ExtraPatch }
+  | { type: 'restoreCard'; collectionId: string; cardId: string; rowKey?: string; card: Card }
   | { type: 'setOwnedEdition'; collectionId: string; cardId: string; rowKey?: string; edition: '1st' | 'unl' | 'le' }
   | { type: 'setEditionAll'; collectionId: string; edition: '1st' | 'unl' | 'le' }
   | { type: 'setAddedAt'; collectionId: string; cardId: string; rowKey?: string; addedAt: string }
@@ -142,6 +145,8 @@ export function reducer(state: State, a: Action): State {
           cards: c.cards.map((x) => {
             if (x !== target) return x;
             const p = a.printing;
+            // Plain set rows: tapping another rarity adds it as one more owned rarity instead of replacing the owned one (1.0.5.8).
+            if (a.addRarity && p && supportsExtraOwned(c)) return addOwnedRarity(x, c, p, ts);
             const printings = p ? [...(x.printings ?? []).filter((q) => q.id !== p.id), p] : x.printings;
             const next = p
               ? { ...x, owned: true, ownedPrinting: p.id || a.printingId, ownedUpdatedAt: ts, number: p.number || x.number, rarity: p.rarity || x.rarity, set: p.label || x.set, price: p.price ?? x.price, printings }
@@ -150,6 +155,30 @@ export function reducer(state: State, a: Action): State {
             return withBasis(x, marked, c, ts);
           }),
         };
+      });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'extraRarity': {
+      const ts = now();
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        if (!target || !supportsExtraOwned(c)) return c;
+        return {
+          ...c,
+          updatedAt: ts,
+          cards: c.cards.map((x) => x !== target ? x
+            : a.op === 'copy' ? addCopyOfRarity(x, c, a.printingId, ts)
+            : a.op === 'remove' ? removeExtraRarity(x, a.printingId, ts)
+            : patchExtraRarity(x, c, a.printingId, a.patch ?? {}, ts)),
+        };
+      });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'restoreCard': {
+      const ts = now();
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        return !target ? c : { ...c, updatedAt: ts, cards: c.cards.map((x) => (x === target ? restoreCard(x, a.card) : x)) };
       });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }

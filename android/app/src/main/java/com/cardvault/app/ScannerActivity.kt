@@ -41,6 +41,8 @@ class ScannerActivity : AppCompatActivity() {
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private val seen = HashMap<String, Int>()
     @Volatile private var done = false
+    @Volatile private var ignore: String? = null
+    private var blankFrames = 0
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startCamera() else finishWith("denied")
@@ -64,6 +66,8 @@ class ScannerActivity : AppCompatActivity() {
         }
         setContentView(root)
         previewView = preview
+
+        ignore = intent.getStringExtra(EXTRA_IGNORE)
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
         else permission.launch(Manifest.permission.CAMERA)
@@ -105,7 +109,15 @@ class ScannerActivity : AppCompatActivity() {
     /** Keep lines that look like a set code; two frames with the same one means it is steady, so return it. */
     private fun onLines(lines: List<String>) {
         if (done) return
-        val hits = lines.filter { gate(it) != null }
+        var hits = lines.filter { gate(it) != null }
+        ignore?.let { ig ->
+            if (hits.none { gate(it) == ig }) {
+                if (++blankFrames >= 2) ignore = null
+            } else {
+                blankFrames = 0
+                hits = hits.filter { gate(it) != ig }
+            }
+        }
         if (hits.isEmpty()) return
         for (line in hits) {
             val key = gate(line)!!
@@ -148,6 +160,7 @@ class ScannerActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_STATUS = "status"
+        const val EXTRA_IGNORE = "ignore"
         const val EXTRA_CODES = "codes"
         private const val DIG = "[0-9OQDILSBZ|]"
         private val DASHES = Regex("[\\u2010-\\u2015\\u2212_.~]")

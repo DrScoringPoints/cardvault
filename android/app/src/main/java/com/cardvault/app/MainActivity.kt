@@ -52,13 +52,18 @@ class MainActivity : AppCompatActivity() {
     private val scanner = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
         val status = data?.getStringExtra(ScannerActivity.EXTRA_STATUS) ?: "cancel"
+        if (status == "codes") ignoreScanCode = data?.getStringArrayListExtra(ScannerActivity.EXTRA_CODES)?.firstOrNull()?.let { ScannerActivity.gate(it) }
         val json = org.json.JSONObject().put("status", status)
             .put("codes", org.json.JSONArray(data?.getStringArrayListExtra(ScannerActivity.EXTRA_CODES) ?: emptyList<String>()))
         webView.evaluateJavascript("window.__cvScanCb && window.__cvScanCb($json)", null)
     }
 
+    // The set code the last scan returned: the next camera screen ignores it until it has been out of view, so returning to the
+    // camera with the same card still in front of it does not add it again.
+    private var ignoreScanCode: String? = null
+
     fun launchScanner() {
-        scanner.launch(Intent(this, ScannerActivity::class.java))
+        scanner.launch(Intent(this, ScannerActivity::class.java).putExtra(ScannerActivity.EXTRA_IGNORE, ignoreScanCode))
     }
 
     // Back walks the hash router's history (#/ -> #/search -> #/card/...) before it leaves the app.
