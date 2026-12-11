@@ -38,7 +38,8 @@ describe('set code search', () => {
     expect(matchSets('LOB', list)[0].id).toBe('legend-of-blue-eyes-white-dragon');
     expect(matchSets('mrl', list)[0]).toMatchObject({ id: 'spell-ruler', setCode: 'MRL', via: 'alias' });
     expect(matchSets('ash blossom', list)).toEqual([]);
-    expect(matchSets('blue eyes', list)).toEqual([]);
+    // 1.0.5.9: a word from the collection name suggests that collection (Devin, Dec 9-10), marked via 'name'.
+    expect(matchSets('blue eyes', list).map((h) => h.via)).toEqual(['name']);
   });
 
   it('LART goes to the promo collection that holds those cards, filtered on the code', () => {

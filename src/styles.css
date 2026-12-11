@@ -389,3 +389,30 @@ body.binder-dragging, .binder.is-dragging, .binder.is-dragging .binder-grid { ov
 .binder-move-card h2 { margin: 0 0 8px; font-size: 1.05rem; }
 .binder-move-field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-weight: 600; }
 @media (min-width: 500px) { .binder-move { align-items: center; } }
+
+/* 1.0.5.9 camera scanner: compact bar pinned above the bottom edge */
+.top-scan { flex: 0 0 auto; }
+.scan-bar {
+  position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 8px 6px 10px; border-radius: 12px;
+  background: var(--bg2); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  font-size: .86rem; line-height: 1.3;
+}
+.scan-bar-text { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.scan-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.scan-bar .btn.small { padding: 4px 9px; min-height: 32px; }
+.scan-stay { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* Keep the last rows (e.g. the bottom "I have this" row on a card page) above the bar. */
+body.scan-bar-open main { padding-bottom: 120px; }
+body.scan-bar-open .scan-bar { scroll-margin-bottom: 120px; }
+
+/* 1.0.5.9 narrow screens (S26 Ultra cover-width and split screen): rows, chips and owned controls wrap, nothing overflows */
+@media (max-width: 420px) {
+  .row { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 8px; padding: 8px; }
+  .row-main-wrap { min-width: 0; }
+  .row .rarity { max-width: 6.5rem; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+  .chip-print { white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: left; }
+  .row-name, .row-sub { overflow-wrap: anywhere; min-width: 0; }
+  .owned-meta .tiny-select { max-width: 6rem; }
+  .search-suggest-item { flex-wrap: wrap; }
+}
