@@ -1,5 +1,6 @@
 import { pruneEmptyTrunks } from './binders';
 import { stripPrintings } from './printings';
+import { parseExtraOwned } from './extra-owned';
 import { CONDITIONS, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type PriceMark, type SheetReported, type Trunk, type WishItem, type WorthSnapshot, type BrowsePrefs, type BrowseSort, type BrowseView } from './types';
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -30,6 +31,7 @@ function parseCard(raw: unknown, where: string): Card {
   const basis = asNum(raw.basis); if (basis != null && basis >= 0) card.basis = basis;
   const paid = asNum(raw.paid); if (paid != null && paid >= 0) card.paid = paid;
   const addedAt = asStr(raw.addedAt); if (addedAt) card.addedAt = addedAt;
+  const extraOwned = parseExtraOwned(raw.extraOwned); if (extraOwned) card.extraOwned = extraOwned;
   // Unshipped mid-dev values 'original' | '25th' were briefly used as printing ids.
   if (!card.ownedPrinting && (raw.ownedEdition === 'original' || raw.ownedEdition === '25th')) {
     card.ownedPrinting = raw.ownedEdition;
@@ -65,7 +67,7 @@ function parseCard(raw: unknown, where: string): Card {
   return card;
 }
 
-const KNOWN_CARD_KEYS = new Set(['id', 'name', 'number', 'rarity', 'price', 'owned', 'page', 'slot', 'slotUpdatedAt', 'set', 'group', 'note', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'printings']);
+const KNOWN_CARD_KEYS = new Set(['id', 'name', 'number', 'rarity', 'price', 'owned', 'page', 'slot', 'slotUpdatedAt', 'set', 'group', 'note', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'extraOwned', 'printings']);
 
 function parseReported(raw: unknown): SheetReported | undefined {
   if (!isRec(raw)) return undefined;

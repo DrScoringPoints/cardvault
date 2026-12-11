@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
 import { isLimitedEditionCard } from '../lib/limited-edition';
-import { samePrintingId } from '../lib/rarity';
+import { ownsPrinting } from '../lib/extra-owned';
 import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, setRarityVariants, usesNamePrintings, usesSetRarityChoice } from '../lib/printings';
 import type { CardPrinting } from '../lib/types';
 import type { OwnedEdition } from '../lib/types';
@@ -253,7 +253,10 @@ export function OwnedMeta({ it }: { it: Item }) {
   );
 }
 
-/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Tap to mark owned as that rarity. */
+/**
+ * Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). On an unowned row a tap
+ * marks it owned as that rarity; on an owned row a tap adds that rarity as another owned copy (or takes it off again).
+ */
 function SetRarityChips({ it, onPick }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void }) {
   const { card, col } = it;
   const variants = setRarityVariants(card);
@@ -262,14 +265,15 @@ function SetRarityChips({ it, onPick }: { it: Item; onPick: (it: Item, printing:
   return (
     <span className="printing-chips set-rarity-chips" role="group" aria-label={`Rarity of ${card.name} in ${col.name}`}>
       {variants.map((p) => {
-        const on = !!selected && samePrintingId(selected, p.id);
+        const own = ownsPrinting(card, p.id, selected);
+        const on = own.main || own.extra >= 0;
         return (
           <button
             key={p.id}
             type="button"
             className={`chip-print ${on ? 'on' : ''}`}
             aria-pressed={on}
-            title={`${p.number} · ${p.rarity}${p.price != null ? ` · $${p.price}` : ''}${on ? '' : ' · tap to mark owned as this rarity'}`}
+            title={`${p.number} · ${p.rarity}${p.price != null ? ` · $${p.price}` : ''}${own.main ? ' · owned' : own.extra >= 0 ? ' · owned too · tap to take this copy off' : card.owned ? ' · tap to add this rarity too' : ' · tap to mark owned as this rarity'}`}
             onClick={() => onPick(it, p)}
           >{p.rarity}</button>
         );
