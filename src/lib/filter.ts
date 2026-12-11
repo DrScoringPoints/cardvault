@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Card, Collection } from './types';
 import { tokensMatchHay } from './name-search';
 import { numberFor, priceFor, rarityFor } from './printings';
+import { AZ_ID, azOrder } from './az-binder';
 
 export interface Item { card: Card; col: Collection; idx: number }
 export type Status = 'all' | 'owned' | 'needed';
@@ -40,7 +41,21 @@ export function applyFilters(items: Item[], f: FilterState): Item[] {
   };
   const c = cmp[f.sort];
   if (c) out = [...out].sort(c);
+  else out = defaultOrder(out, cmp.number!);
   return out;
+}
+
+/**
+ * Default ("sheet") order inside one collection: the A-Z binder rule (owned first in the order they were got, then
+ * unowned by set and name), and set number order on a set page (a fetched list can arrive out of order).
+ */
+function defaultOrder(items: Item[], byNumber: (a: Item, b: Item) => number): Item[] {
+  if (!items.length) return items;
+  const col = items[0].col;
+  if (!items.every((x) => x.col === col)) return items;
+  if (col.id === AZ_ID) return azOrder(items);
+  if (col.kind === 'set') return [...items].sort((a, b) => byNumber(a, b) || a.idx - b.idx);
+  return items;
 }
 
 export function useFiltered(items: Item[], f: FilterState) {

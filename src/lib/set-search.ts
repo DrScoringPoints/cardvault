@@ -7,7 +7,7 @@ export interface SetHit {
   /** The code that matched (official tile code, alias, or a contained source code like LART). */
   setCode: string;
   /** How this collection matched the typed code. `contained` means the code was folded into this collection. */
-  via: 'official' | 'alias' | 'contained';
+  via: 'official' | 'alias' | 'contained' | 'name';
 }
 
 /** A set-code or card-number token: BETB, lob, psv, LART, BETB-EN001, betb-en0. */
@@ -103,7 +103,7 @@ function concentration(col: Collection, code: string): { count: number; share: n
  */
 export function matchSets(query: string, collections: Collection[]): SetHit[] {
   const tokens = codeTokens(query);
-  if (!tokens.length) return [];
+  if (!tokens.length) return matchSetsByName(query, collections);
   const hits = new Map<string, SetHit & { rank: number }>();
   const add = (col: Collection, setCode: string, via: SetHit['via'], rank: number) => {
     const prev = hits.get(col.id);
@@ -156,7 +156,31 @@ export function matchSets(query: string, collections: Collection[]): SetHit[] {
     }
   }
 
+  // Collection-name words (1.0.5.9): "maze" or "muertos" suggests Maze of Muertos without knowing its code.
+  for (const h of matchSetsByName(query, collections)) {
+    if (!hits.has(h.id)) hits.set(h.id, { ...h, rank: 30 });
+  }
+
   return [...hits.values()].sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)).map(({ rank: _r, ...h }) => h);
+}
+
+const foldWord = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/**
+ * Collections whose name has a word starting with every typed word (3+ letters each): "maze mu" finds Maze of
+ * Muertos, "blue eyes" finds Legend of Blue Eyes White Dragon. Suggestions only; Enter still opens a set only on an
+ * exact code.
+ */
+export function matchSetsByName(query: string, collections: Collection[], limit = 8): SetHit[] {
+  const words = query.trim().split(/\s+/).map(foldWord).filter(Boolean);
+  if (!words.length || words.some((w) => w.length < 2) || words.join('').length < 3) return [];
+  const out: SetHit[] = [];
+  for (const col of collections) {
+    const nameWords = col.name.split(/[\s:\-–—/()]+/).map(foldWord).filter(Boolean);
+    if (!words.every((w) => nameWords.some((n) => n.startsWith(w)))) continue;
+    out.push({ id: col.id, name: col.name, setCode: (col.setCode ?? '').toUpperCase(), via: 'name' });
+  }
+  return out.sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name)).slice(0, limit);
 }
 
 export function setPath(hit: SetHit): string {
