@@ -48,6 +48,27 @@ class MainActivity : AppCompatActivity() {
         cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
     }
 
+    // 1.0.5.9 scanner: the result goes back to the page as JSON. The page handles cancel, errors and reads.
+    private val scanner = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        val json = org.json.JSONObject().apply {
+            val text = data?.getStringExtra(ScannerActivity.EXTRA_TEXT)
+            if (result.resultCode == RESULT_OK && text != null) put("text", text) else put("cancelled", true)
+            data?.getStringExtra(ScannerActivity.EXTRA_ERROR)?.let { put("error", it) }
+        }.toString()
+        data?.getStringExtra(ScannerActivity.EXTRA_ERROR)?.let { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+        webView.evaluateJavascript("window.__cardvaultOnScan && window.__cardvaultOnScan(${org.json.JSONObject.quote(json)})", null)
+    }
+
+    fun openScanner(ignoreCode: String, ignoreMs: Long) {
+        if (isFinishing) return
+        scanner.launch(
+            Intent(this, ScannerActivity::class.java)
+                .putExtra(ScannerActivity.EXTRA_IGNORE_CODE, ignoreCode)
+                .putExtra(ScannerActivity.EXTRA_IGNORE_MS, ignoreMs)
+        )
+    }
+
     // Back walks the hash router's history (#/ -> #/search -> #/card/...) before it leaves the app.
     private val backCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -110,6 +131,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.addJavascriptInterface(DownloadBridge(this), BRIDGE_NAME)
         webView.addJavascriptInterface(ShopBridge(this, webView), ShopBridge.NAME)
+        webView.addJavascriptInterface(ScannerBridge(this), ScannerBridge.NAME)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =

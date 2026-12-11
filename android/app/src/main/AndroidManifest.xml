@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 1.0.5.9 scanner: the camera is only opened from the Scan button. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:allowBackup="false"
@@ -23,5 +27,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ScannerActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.CardVault"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <!--
+          Beat 1.0.5.8 fix-first #5: ML Kit pulls in Google's datatransport library, whose CCT backend uploads usage
+          logs to firebaselogging.googleapis.com. Removing the backend discovery service (and its
+          backend:...CctBackendFactory meta-data) leaves the transport with no backend, so log events are dropped
+          on the phone and never sent. ML Kit text recognition itself runs fully on-device.
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
     </application>
 </manifest>
