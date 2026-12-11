@@ -44,10 +44,36 @@ export interface Card {
   paid?: number;
   /** When this card was marked owned (ISO). Missing for cards owned before 1.0.3. */
   addedAt?: string;
+  /**
+   * 1.0.5.9: more owned copies on this row besides the main one: another rarity of the same set code
+   * (MZMU-EN020 Collector's Rare and Super Rare), or a copy folded in from the A-Z binder that has its own
+   * paid price, condition, edition or binder slot. Ignored while the row is unchecked. Travels with the tick.
+   */
+  extraOwned?: OwnedCopy[];
+}
+
+/** One extra owned copy on a row. Every field the main copy has is kept, so a merge never drops data. */
+export interface OwnedCopy {
+  /** Printing id (setCode|rarity). */
+  printing: string;
+  number: string;
+  rarity: string;
+  edition?: OwnedEdition;
+  condition?: CardCondition;
+  qty?: number;
+  paid?: number;
+  basis?: number;
+  addedAt?: string;
+  ownedUpdatedAt?: string;
+  page?: number;
+  slot?: number;
+  slotUpdatedAt?: string;
+  /** Where the copy came from (`a-z|<row key>` when folded in from the A-Z binder), so a fold never adds it twice. */
+  from?: string;
 }
 
 /** Fields that belong to the owned copy and travel together through sync and list reloads. */
-export const OWNED_FIELDS = ['owned', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt'] as const;
+export const OWNED_FIELDS = ['owned', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'extraOwned'] as const;
 export function pickOwned(c: Card): Partial<Card> {
   const out: Record<string, unknown> = {};
   for (const k of OWNED_FIELDS) out[k] = c[k];

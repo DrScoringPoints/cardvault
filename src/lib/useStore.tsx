@@ -13,7 +13,10 @@ import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
 import { assignBinder, renameBinder } from './binders';
 import { guardCollectionRows } from './catalog';
-import { targetRowIndex } from './row-identity';
+import { rowKey, targetRowIndex } from './row-identity';
+import { foldAzIntoSets } from './az-binder';
+import { addExtraCopy, ownsPrinting, removeExtraCopy } from './extra-owned';
+import { ownedPrintingOf } from './printings';
 
 type Action =
   | { type: 'load'; data: AppData }
@@ -41,7 +44,11 @@ type Action =
   | { type: 'togglePin'; id: string }
   | { type: 'touchRecent'; id: string }
   | { type: 'setBinder'; id: string; binder: string | null; pages?: string | null }
-  | { type: 'renameBinder'; from: string; to: string };
+  | { type: 'renameBinder'; from: string; to: string }
+  /** Rarity chip on an owned row: add that rarity as an extra copy, or take it off again (1.0.5.9 multi-rarity). */
+  | { type: 'toggleExtraRarity'; collectionId: string; cardId: string; rowKey?: string; printing: CardPrinting }
+  /** Undo a scan add: put the row back exactly as it was (prev), or drop the row the scan created (no tombstone). */
+  | { type: 'undoScan'; collectionId: string; rowKey: string; prev: Card | null };
 
 interface State { data: AppData; loaded: boolean; notice: string | null }
 
@@ -98,15 +105,17 @@ function targetCard(c: Collection, a: { collectionId: string; cardId: string; ro
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'load': {
-      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
-      return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections) }, loaded: true };
+      const guarded = guardCollectionRows(backfillCollectionPrintings(a.data));
+      const data = foldAzIntoSets(guarded);
+      // A fold is a real change (rows moved out of A-Z): bump updatedAt so it is saved and synced.
+      return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), ...(data !== guarded ? { updatedAt: now() } : {}) }, loaded: true };
     }
     case 'replace': {
-      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
+      const data = foldAzIntoSets(guardCollectionRows(backfillCollectionPrintings(a.data)));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), updatedAt: now() }, loaded: true };
     }
     case 'applyRemote': {
-      const merged = guardCollectionRows(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data))));
+      const merged = foldAzIntoSets(guardCollectionRows(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data)))));
       return { ...state, data: { ...merged, trunks: pruneEmptyTrunks(merged.trunks, merged.collections), updatedAt: state.data.updatedAt }, loaded: true };
     }
     case 'clear': return { ...state, data: emptyData(), loaded: true };
@@ -301,6 +310,45 @@ export function reducer(state: State, a: Action): State {
         const key = `${card.number}|${card.name}`.toLowerCase();
         const removed = [...(c.removed ?? []).filter((r) => r.key !== key), { key, at: ts }];
         return { ...c, updatedAt: ts, removed, cards: c.cards.filter((x) => x !== card) };
+      });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'toggleExtraRarity': {
+      const ts = now();
+      let changed = false;
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        if (!target) return c;
+        const p = a.printing;
+        const has = ownsPrinting(target, p.id, ownedPrintingOf(target, c));
+        let next: Card;
+        if (!target.owned) {
+          const marked = { ...target, owned: true, ownedPrinting: p.id, ownedUpdatedAt: ts, number: p.number || target.number, rarity: p.rarity || target.rarity, price: p.price ?? target.price };
+          next = withBasis(target, { ...marked, ownedEdition: editionForPrinting(marked, c) }, c, ts);
+        } else if (has.main) {
+          return c; // the main copy: change it with the checkbox or the card page
+        } else if (has.extra >= 0) {
+          next = removeExtraCopy(target, has.extra, ts);
+        } else {
+          next = addExtraCopy(target, p, ts);
+        }
+        changed = true;
+        return { ...c, updatedAt: ts, cards: c.cards.map((x) => (x === target ? next : x)) };
+      });
+      if (!changed) return state;
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'undoScan': {
+      const ts = now();
+      const key = a.rowKey.toLowerCase();
+      const collections = state.data.collections.map((c) => {
+        if (c.id !== a.collectionId) return c;
+        const i = c.cards.findIndex((x) => rowKey(x) === key);
+        if (i < 0) return c;
+        if (a.prev) return { ...c, updatedAt: ts, cards: c.cards.map((x, j) => (j === i ? { ...a.prev!, id: x.id, ownedUpdatedAt: ts } : x)) };
+        // The scan created this row: drop it, with a tombstone so a sync that already pushed it can't bring it back.
+        const removed = [...(c.removed ?? []).filter((r) => r.key !== key), { key, at: ts }];
+        return { ...c, updatedAt: ts, removed, cards: c.cards.filter((_, j) => j !== i) };
       });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }

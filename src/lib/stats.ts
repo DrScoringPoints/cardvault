@@ -1,5 +1,6 @@
 import type { Card, CardCondition, Collection, Stats } from './types';
 import { familyForCollection } from './reprint-editions';
+import { ownedCopiesOf } from './extra-owned';
 import { completionCost, formatCostToComplete, missingFirstEditionPrice, numberFor, ownedEditionOf, priceFor, rarityFor } from './printings';
 
 export function computeStats(cards: Card[]): Stats {
@@ -175,8 +176,13 @@ export interface OwnedEntry {
 export function ownedEntries(collections: Collection[]): OwnedEntry[] {
   const best = new Map<string, OwnedEntry>();
   for (const col of collections) {
-    for (const card of col.cards) {
-      if (!card.owned) continue;
+    for (const row of col.cards) {
+      if (!row.owned) continue;
+      // Main copy plus any extra copies on the row (another rarity, or a copy folded in from A-Z). Copies of the
+      // same printing on one row are one physical stack: their quantities and bases add up.
+      const copies = ownedCopiesOf(row);
+      const cards = copies.length > 1 ? sumSameKey(copies, col) : copies;
+      for (const card of cards) {
       const key = ownedIdentityKey(card, col);
       const unit = priceFor(card, col);
       const prev = best.get(key);
@@ -198,9 +204,23 @@ export function ownedEntries(collections: Collection[]): OwnedEntry[] {
         basis: card.basis,
         fallback: missingFirstEditionPrice(card, col),
       });
+      }
     }
   }
   return [...best.values()];
+}
+
+/** Copies on one row with the same identity key become one card with summed qty and basis. */
+function sumSameKey(copies: Card[], col: Collection): Card[] {
+  const out = new Map<string, Card>();
+  for (const c of copies) {
+    const k = ownedIdentityKey(c, col);
+    const prev = out.get(k);
+    if (!prev) { out.set(k, c); continue; }
+    const basis = prev.basis != null || c.basis != null ? r2((prev.basis ?? 0) + (c.basis ?? 0)) : undefined;
+    out.set(k, { ...prev, qty: (prev.qty ?? 1) + (c.qty ?? 1), basis });
+  }
+  return [...out.values()];
 }
 
 export function collectionWorth(collections: Collection[]): { value: number; owned: number; missing: number; firstFallback: number; copies: number; basis: number; tracked: number; trackedValue: number; untracked: number } {

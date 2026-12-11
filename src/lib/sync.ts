@@ -1,4 +1,5 @@
 import { parseBackup } from './backup';
+import { canonicalExtraOwned } from './extra-owned';
 import { normalizeBinderSlots } from './binder-slots';
 import { pruneEmptyTrunks } from './binders';
 import { mergeBrowse } from './dashboard-order';
@@ -220,6 +221,7 @@ export function syncFingerprint(data: AppData): string {
       basis: x.basis ?? null,
       paid: x.paid ?? null,
       addedAt: x.addedAt ?? null,
+      extraOwned: canonicalExtraOwned(x.extraOwned),
       set: x.set ?? null,
       group: x.group ?? null,
       note: x.note ?? null,
