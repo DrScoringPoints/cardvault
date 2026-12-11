@@ -9,6 +9,7 @@ import { CrossList } from './components/CrossList';
 import { DataPage } from './components/DataPage';
 import { CardPage } from './components/CardPage';
 import { CardSearch } from './components/CardSearch';
+import { ScanFlow } from './components/ScanFlow';
 import { BackupBanner } from './components/BackupBanner';
 import { NewCollectionModal } from './components/NewCollectionModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -180,6 +181,7 @@ export function App() {
         </nav>
         <button className="btn top-new" onClick={() => setNewOpen(true)} aria-label="New collection">+</button>
         <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
+        <ScanFlow />
       </header>
       <BackupBanner />
       <main>

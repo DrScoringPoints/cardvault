@@ -397,7 +397,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
           />
         ) : null}
         onPickSetRarity={usesSetRarityChoice(col) ? (it, p) => dispatch({
-          type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: p.id, printing: p,
+          type: 'toggleExtraRarity', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printing: p,
         }) : undefined}
         onSetPrinting={usesNamePrintings(col) || !familyForCollection(col) ? undefined : (it, id) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: id })}
         onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), edition })}

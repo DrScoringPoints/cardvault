@@ -72,12 +72,31 @@ async function getJson(url) {
   return res.json();
 }
 
-function mapGroup(products, prices, spec) {
+/**
+ * 1.0.5.5: TCGplayer lists art variants as their own product with the art in the product name and the plain rarity
+ * in the Rarity field ("Crimson Dragon Quetzalcoatl (Extended Art)", Rarity "Ultra Rare"). When the same number +
+ * rarity also has a plain product, the art product gets its own rarity row, "Ultra Rare (Extended Art)", so it keeps
+ * its own price (MAMS-EN007 Extended Art $34.25, not the $0.81 plain Ultra Rare). When the art product is the only one
+ * for that number + rarity (MAMS-EN120), it stays the plain rarity. Colour tags after the art tag are ignored.
+ */
+const ART_TAG = /\(((?:[A-Za-z]+ )*(?:Extended|Alternate) Art)\)/;
+
+export function artVariantOf(name) {
+  const m = ART_TAG.exec(name ?? '');
+  return m ? m[1] : '';
+}
+
+export function mapGroup(products, prices, spec) {
   const byId = new Map();
   for (const row of prices) {
     const list = byId.get(row.productId) ?? [];
     list.push(row);
     byId.set(row.productId, list);
+  }
+  // number + rarity pairs that have a plain (non-art) product.
+  const plain = new Set();
+  for (const p of products) {
+    if (!artVariantOf(p.name)) plain.add(`${ext(p, 'Number').toUpperCase()}|${ext(p, 'Rarity')}`);
   }
   // One row per number + rarity: MAMO-EN001 Ultra Rare and Starlight Rare are different prices.
   const seen = new Map();
@@ -86,7 +105,9 @@ function mapGroup(products, prices, spec) {
     if (spec && !numberMatchesSpec(number, spec)) continue;
     const parsed = parseSetNumber(number);
     if (!parsed) continue;
-    const rarity = ext(p, 'Rarity');
+    let rarity = ext(p, 'Rarity');
+    const art = artVariantOf(p.name);
+    if (art && plain.has(`${number.toUpperCase()}|${rarity}`)) rarity = `${rarity} (${art})`;
     const rows = byId.get(p.productId) ?? [];
     const rec = { number, rarity, price: pickUnlimitedMarket(rows), price1st: pickFirstEditionMarket(rows), priceLe: pickLimitedEditionMarket(rows) };
     const key = `${number.toUpperCase()}|${rarity.toLowerCase()}`;
@@ -177,10 +198,11 @@ async function main() {
   console.log(`wrote ${outPath} (${statSync(outPath).size} bytes, ${index.length} groups)`);
 }
 
-await main();
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) await main();
 
 // Same Pages step also refreshes the name list used for hyphen-insensitive search.
-try {
+if (isMain) try {
   const { refreshCardNames } = await import('./refresh-card-names.mjs');
   await refreshCardNames();
 } catch (err) {
