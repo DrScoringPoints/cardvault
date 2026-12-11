@@ -12,3 +12,6 @@ real-*.csv
 
 # Built APKs (sideload only; not for the repo)
 /artifacts/
+
+# Local-only probes that read personal data from outside the repo
+/tests/local/

@@ -37,8 +37,10 @@ android {
         applicationId = "com.cardvault.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.0.5.4"
+        versionCode = 25
+        versionName = "1.0.5.9"
+        // ML Kit ships a native library per ABI. Phone (arm64) + emulator (x86_64) only keeps the APK ~18 MB smaller.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     signingConfigs {
@@ -82,4 +84,13 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
+
+    // 1.0.5.9 camera set-code scanner: CameraX preview + analysis, ML Kit text recognition with the model bundled
+    // in the APK (no Play Services download, works offline).
+    val camerax = "1.4.2"
+    implementation("androidx.camera:camera-core:$camerax")
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

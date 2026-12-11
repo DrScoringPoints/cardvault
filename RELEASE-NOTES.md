@@ -1,5 +1,36 @@
 # CardVault release notes
 
+## 1.0.5.9 (versionCode 25)
+Rebuilt from 1.0.5.4 vc20 after the dev box was wiped on Dec 11, 2026 (the 1.0.5.5–1.0.5.8 source was only on that box). It brings back the 1.0.5.5–1.0.5.8 features and fixes all five of Beat's 1.0.5.8 fix-first items.
+
+- Search: a word from a collection's name suggests that collection ("maze", "muertos", "maze mil"), not only its set code. Enter still opens a set only on an exact code.
+- Set pages list rows in set-number order by default.
+- Rarity chips: on an owned row, tapping another rarity of the same code adds it as another owned copy (extraOwned); tapping it again takes that copy off. Extra copies count in worth, Portfolio and copies, and travel with the owned tick through sync and backups.
+- Narrow screens (≤420 px): rows, rarity chips and owned controls wrap; nothing scrolls sideways.
+- Special Binder (A-Z): a card from a started set collection is not also in A-Z. Unowned A-Z rows of a started set leave A-Z; an owned one moves into the set's row. Default order: owned cards first in the order you got them, then unowned grouped by set and sorted A-Z. Binder slots are not moved.
+- Camera scanner (Android): Scan button in the header. CameraX + ML Kit text recognition, model bundled in the APK, on-device. Reads the printed set code, then: one printing, clean read, not owned yet → added (NM ×1) with Undo, and the camera comes back; anything else opens the card to pick. "Stay on this card" opens the card after an add instead of the camera. Undo puts the row back and returns to the camera.
+
+Beat 1.0.5.8 fix-first:
+1. Duplicate scans: guarded by printing (set code + rarity), not card name, with a 10 s window on the web side and a 6 s ignore of the just-handled code on the camera side; a printing already owned anywhere is never auto-added again (the card opens instead).
+2. Only an exact read auto-adds. Any corrected read (O→0, I→1, FN→EN, a space for the dash) opens the card panel with "Read as … (not a clean read)".
+3. A-Z launch freeze: the A-Z fold and order are single-pass Map lookups that run once on load/sync and are no-ops after; the real collection (2,167 A-Z rows) loads and folds in ~5 ms in tests, and the A-Z page renders in ~0.7 s in headless Chrome.
+4. Same-rarity A-Z merge: nothing is dropped. An owned A-Z copy merged into an owned set row of the same rarity becomes an extra copy with its own paid price, condition, edition, quantity, basis, add date and page/slot; into an unowned row it brings every owned field and its slot.
+5. firebaselogging: the merged manifest removes Google datatransport's TransportBackendDiscovery service (and its CctBackendFactory backend), so ML Kit's usage-log events have no backend and are dropped on the phone instead of being uploaded to firebaselogging.googleapis.com.
+
+- APK: arm64-v8a and x86_64 only (ML Kit's native library per ABI); the 32-bit armeabi-v7a and x86 libraries are left out. ~29 MB.
+- New permission: ACCESS_NETWORK_STATE, pulled in by the ML Kit / datatransport libraries. The scanner itself is on-device.
+- Telemetry leftovers: datatransport's JobInfoSchedulerService and AlarmManagerSchedulerBroadcastReceiver still ship with ML Kit, but they are inert because the upload backend is removed.
+
+Fix pass after Beat's vc25 QA (Dec 11, 2026):
+- Restored the 1.0.5.5 Extended Art / Alternate Art pricing: public/tcgcsv-prices.json is the Dec 9 snapshot from the 1.0.5.6 APK (40 Extended Art + 84 Alternate Art rows). MAMS-EN007 Ultra Rare (Extended Art) prices at $34.25 again, not the plain Ultra Rare price. scripts/refresh-reprint-prices.mjs again reads the art tag from the TCGplayer product name ("… (Extended Art)") and keeps the art product as its own rarity row when the same number + rarity also has a plain product, so future refreshes keep these rows.
+- Restored the 3 card names missing from public/card-names.json (14,711 → 14,714, the 1.0.5.6 list).
+- Multi-version scan: when a code with more than one rarity (or a corrected read, or an already-owned printing) opens the card page, the scan bar stays with a "Back to scanner" button, and tapping "I have this" on a rarity (or ticking the card owned) goes back to the camera, unless "Stay on this card" is checked.
+- Stale Undo: a later scan that opens a card or reports a duplicate clears the previous add's Undo.
+- Duplicate scan: shows "Back to scanner" and reopens the camera by itself after ~1.8 s. The camera's duplicate compare also treats B/8 and S/5 as the same, next to O/0 and I/1.
+- Scan bar: more compact (two lines at 360 px). While it is open the page gets extra bottom padding so the bar never covers the bottom "I have this" row. The add bar hides itself ~6 s after an add.
+- A-Z merge: an owned A-Z card merged into an unowned set row that already had a slot keeps the A-Z page/slot (the set row's own slot is kept only when the A-Z card has none).
+- A-Z rule, pending Devin's preference: only *started* set collections (at least one owned card) pull their cards out of A-Z. This is our own pick, not Devin's decision. On his data 615 A-Z rows (11 owned) stay across 45 sets whose collection exists but isn't started, and 20 A-Z rows (3 owned) are cards he owns in another collection.
+
 ## 1.0.5.4 (versionCode 20)
 - GTP2 ghost rows: the vc19 cleanup (move a mark, keep both marked, keep binder-placed) is replaced by one simple guard. A set row whose code prefix differs from the set's own, while the same card also has a row with the set's prefix, is dropped. It runs on the set fetch, on load, on backup import, and on the remote side and result of a sync merge, so a vc18-written remote cannot bring GTP2 back. No mark is moved. A row with another prefix that is a card's only row (Battle of Chaos Dark Magician 25TH-EN001) stays.
 - Reload loop: once a set list is built (cardsLoaded true), the built list is the target. GFP2's target is 183, not YGOPRODeck's 187, so opening the set no longer refetches it, and its tile shows 183.
