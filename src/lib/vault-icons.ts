@@ -59,6 +59,19 @@ export const VAULT_CHIBI_ICONS: Record<string, ChibiIconEntry> = {
   LON: { code: 'LON', monster: 'Dark Necrofear', url: VAULT_CHIBI_URLS.LON },
   RDS: { code: 'RDS', monster: 'The Creator', url: VAULT_CHIBI_URLS.RDS },
   PGD: { code: 'PGD', monster: 'Helpoemer', url: VAULT_CHIBI_URLS.PGD },
+  // vc41: 5D'S little monster icons locked in (Devin 5:12 PM CT Dec 19 2026: "Better. Lets lock in and move on to next sets"; PHSW r2 approved 5:19 PM CT "Ok thats fine")
+  TDGS: { code: 'TDGS', monster: 'Stardust Dragon', url: VAULT_CHIBI_URLS.TDGS },
+  CSOC: { code: 'CSOC', monster: 'Black Rose Dragon', url: VAULT_CHIBI_URLS.CSOC },
+  CRMS: { code: 'CRMS', monster: 'Red Dragon Archfiend/Assault Mode', url: VAULT_CHIBI_URLS.CRMS },
+  RGBT: { code: 'RGBT', monster: 'Power Tool Dragon', url: VAULT_CHIBI_URLS.RGBT },
+  ANPR: { code: 'ANPR', monster: 'Ancient Fairy Dragon', url: VAULT_CHIBI_URLS.ANPR },
+  SOVR: { code: 'SOVR', monster: 'Majestic Star Dragon', url: VAULT_CHIBI_URLS.SOVR },
+  ABPF: { code: 'ABPF', monster: 'Majestic Red Dragon', url: VAULT_CHIBI_URLS.ABPF },
+  TSHD: { code: 'TSHD', monster: 'Black-Winged Dragon', url: VAULT_CHIBI_URLS.TSHD },
+  STOR: { code: 'STOR', monster: 'Odin, Father of the Aesir', url: VAULT_CHIBI_URLS.STOR },
+  EXVC: { code: 'EXVC', monster: 'Junk Berserker', url: VAULT_CHIBI_URLS.EXVC },
+  GENF: { code: 'GENF', monster: 'Number 17: Leviathan Dragon', url: VAULT_CHIBI_URLS.GENF },
+  PHSW: { code: 'PHSW', monster: 'Galaxy-Eyes Photon Dragon', url: VAULT_CHIBI_URLS.PHSW },
 };
 
 export function vaultAssetUrl(relPath: string): string {
