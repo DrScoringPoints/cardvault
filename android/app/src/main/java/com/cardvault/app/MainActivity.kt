@@ -5,7 +5,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -79,6 +81,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
 
         // Serve assets/www/* at https://appassets.androidplatform.net/*
         assetLoader = WebViewAssetLoader.Builder()
@@ -105,10 +111,24 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = false
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            val sys = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            // Keep WebView 100% edge-to-edge full-screen; only lift bottom when keyboard (IME) is visible.
+            v.setPadding(0, 0, 0, if (ime.bottom > sys.bottom) ime.bottom else 0)
+            val d = resources.displayMetrics.density.coerceAtLeast(1f)
+            val topDp = (sys.top / d).toInt()
+            val bottomDp = (sys.bottom / d).toInt()
+            val leftDp = (sys.left / d).toInt()
+            val rightDp = (sys.right / d).toInt()
+            webView.post {
+                val js = "document.documentElement.style.setProperty('--cv-inset-top','" + topDp + "px');" +
+                    "document.documentElement.style.setProperty('--cv-inset-bottom','" + bottomDp + "px');" +
+                    "document.documentElement.style.setProperty('--cv-inset-left','" + leftDp + "px');" +
+                    "document.documentElement.style.setProperty('--cv-inset-right','" + rightDp + "px');"
+                webView.evaluateJavascript(js, null)
+            }
             WindowInsetsCompat.CONSUMED
         }
 
@@ -121,7 +141,7 @@ class MainActivity : AppCompatActivity() {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            mediaPlaybackRequiresUserGesture = true
+            mediaPlaybackRequiresUserGesture = false
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
             cacheMode = WebSettings.LOAD_DEFAULT

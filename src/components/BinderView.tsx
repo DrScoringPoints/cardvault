@@ -1,5 +1,6 @@
 import { isPersonalBinder } from '../lib/binders';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getCachedCardId, hydrateCachedCardIds } from '../lib/card-art';
 import { buildBinderPages, maxMovePage, parseMoveTo, type BinderPage, type SlotPos } from '../lib/binder-slots';
 import type { Item } from '../lib/filter';
 import { formatBinderCardPrice, formatCardPrice, numberFor, rarityFor } from '../lib/printings';
@@ -28,6 +29,8 @@ export function BinderView({
   const [moving, setMoving] = useState<{ item: Item; from: SlotPos } | null>(null);
   const [destPage, setDestPage] = useState('');
   const [destSlot, setDestSlot] = useState('1');
+  const [, setArtTick] = useState(0);
+  useEffect(() => { let dead = false; void hydrateCachedCardIds().then(() => { if (!dead) setArtTick((n) => n + 1); }); return () => { dead = true; }; }, []);
   const holdY = useRef(0);
   const dragFrom = useRef<SlotPos | null>(null);
 
@@ -102,7 +105,23 @@ export function BinderView({
     <section className={`binder${drag ? ' is-dragging' : ''}`}>
       <div className="binder-nav">
         <button className="btn" disabled={!prev} onClick={() => prev && setPage(prev.page)} aria-label="Previous page">‹</button>
-        <span className="mono">Page {cur.page}{pages.length > 1 ? ` / ${pages[pages.length - 1].page}` : ''} · {owned}/{filled}</span>
+        <span className="binder-page-pill mono">
+          {pages.length > 1 ? (
+            <select
+              className="binder-page-select mono"
+              aria-label="Jump to binder page"
+              value={cur.page}
+              onChange={(e) => setPage(Number(e.target.value))}
+            >
+              {pages.map((p) => (
+                <option key={p.page} value={p.page}>Page {p.page} of {pages[pages.length - 1].page}</option>
+              ))}
+            </select>
+          ) : (
+            <>Page {cur.page}</>
+          )}
+          <span className="binder-page-count"> · {owned}/{filled}</span>
+        </span>
         <button className="btn" disabled={!next} onClick={() => next && setPage(next.page)} aria-label="Next page">›</button>
       </div>
       <div className="binder-grid" onPointerMove={drag ? onDragMove : undefined} onPointerUp={drag ? endDrag : undefined} onPointerCancel={drag ? endDrag : undefined}>
@@ -123,6 +142,15 @@ export function BinderView({
               >
                 <button type="button" className="pocket-handle" aria-label={`Drag ${shown.card.name} to another slot on this page`} onPointerDown={(e) => startDrag(e, pos, shown.card.name)}>⠿</button>
                 <button type="button" className="pocket-main" onClick={() => onToggle(shown)} aria-pressed={shown.card.owned} aria-label={`${shown.card.owned ? 'Mark not owned' : 'Mark owned'}: ${shown.card.name}`}>
+                  {getCachedCardId(shown.card.name) ? (
+                    <img
+                      src={`https://images.ygoprodeck.com/images/cards_small/${getCachedCardId(shown.card.name)}.jpg`}
+                      alt=""
+                      className="pocket-art"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : null}
                   <span className="pocket-name">{shown.card.name}</span>
                   <span className="pocket-sub mono">{numberFor(shown.card, shown.col)}</span>
                   <span className="pocket-sub">{rarityFor(shown.card, shown.col)}</span>

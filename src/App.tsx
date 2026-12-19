@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHash, go } from './lib/useHash';
 import type { Item } from './lib/filter';
-import { Logo } from './components/ui';
 import { BindersView } from './components/BindersView';
 import { Dashboard } from './components/Dashboard';
 import { VaultHub } from './components/VaultHub';
@@ -31,11 +30,34 @@ import { BoxCheck } from './components/BoxCheck';
 import { SetSearchBox } from './components/SetSearchBox';
 import { ScanButton } from './components/ScanButton';
 import { ScanToast } from './components/ScanToast';
+import { Top25View } from './components/Top25View';
+import { ShopHuntView } from './components/ShopHuntView';
+import { useVaultAudio } from './lib/vault-audio';
+
+function subScreenTitle(kind: string): string {
+  switch (kind) {
+    case 'collections': return 'Collections';
+    case 'top25': return 'CFB Top 25 Poll';
+    case 'portfolio': return 'Portfolio';
+    case 'binders': return 'Binders';
+    case 'shop-hunt': return 'Shop Hunt';
+    case 'wishlist': return 'Wishlists';
+    case 'needs': return 'Need List';
+    case 'boxcheck': return 'Box Check';
+    case 'search': return 'Search';
+    case 'card': return 'Card Details';
+    case 'c': return 'Vault Set';
+    case 'data': return 'Settings & Sync';
+    default: return 'CardVault';
+  }
+}
 
 export function App() {
   const hash = useHash();
   const { state, dispatch, dataRef } = useStore();
   const [newOpen, setNewOpen] = useState(false);
+  const [replayToken, setReplayToken] = useState(0);
+  const { enabled: audioOn, toggle: toggleAudio, playClick } = useVaultAudio();
   const [catalogBusy, setCatalogBusy] = useState(false);
   const catalogOnce = useRef(false);
   const syncTimer = useRef<number>(0);
@@ -194,35 +216,52 @@ export function App() {
   const scanCode = kind === 'card' ? new URLSearchParams(qs ?? '').get('scan') ?? '' : '';
   const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
 
+  const isHome = !kind;
+
   return (
-    <div className="app vault-theme">
-      <VaultSplash loaded={state.loaded} />
-      <header className="top vault-top" ref={topRef}>
-        <a className="brand" href="#/"><Logo /><span>CardVault</span></a>
-        <nav aria-label="Main">
-          <a href="#/" className={!kind ? 'on' : ''}>Vault</a>
-          <a href="#/collections" className={kind === 'collections' ? 'on' : ''}>Collections</a>
-          <a href="#/binders" className={kind === 'binders' ? 'on' : ''}>Binders</a>
-          <a href="#/portfolio" className={kind === 'portfolio' ? 'on' : ''}>Portfolio</a>
-          <a href="#/wishlist" className={kind === 'wishlist' ? 'on' : ''}>Wishlist</a>
-          <a href="#/needs" className={kind === 'needs' ? 'on' : ''}>Need list</a>
-          <a href="#/boxcheck" className={kind === 'boxcheck' ? 'on' : ''}>Box Check</a>
-          <a href="#/search" className={kind === 'search' || kind === 'card' ? 'on' : ''}>Search</a>
-          <a href="#/data" className={kind === 'data' ? 'on' : ''}>Import</a>
-        </nav>
-        <button className="btn top-new" onClick={() => setNewOpen(true)} aria-label="New collection">+</button>
-        <div className="search-row">
-          <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
-          <ScanButton />
-        </div>
-      </header>
-      <BackupBanner />
-      <main>
+    <div className={`app vault-theme ${isHome ? 'is-vault-home' : 'is-vault-sub'}`}>
+      <VaultSplash loaded={state.loaded} replayToken={replayToken} />
+      {!isHome && (
+        <header className="top vault-sub-header" ref={topRef}>
+          <button
+            type="button"
+            className="vault-back-btn"
+            onClick={() => { playClick(); go('/'); }}
+            aria-label="Back to Vault Game Menu"
+          >
+            ← Vault
+          </button>
+          <span className="vault-sub-title">{subScreenTitle(kind)}</span>
+          <div className="vault-sub-actions">
+            <button
+              type="button"
+              className={`vault-mini-btn ${audioOn ? 'is-on' : ''}`}
+              onClick={toggleAudio}
+              aria-label={audioOn ? 'Mute vault audio' : 'Enable vault audio'}
+            >
+              {audioOn ? '🔊' : '🔇'}
+            </button>
+            <ScanButton />
+            {kind === 'collections' && (
+              <button className="vault-mini-btn" onClick={() => setNewOpen(true)} aria-label="New collection">＋</button>
+            )}
+          </div>
+          {kind === 'search' && (
+            <div className="vault-sub-search-row">
+              <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
+            </div>
+          )}
+        </header>
+      )}
+      {!isHome && <BackupBanner />}
+      <main className={isHome ? 'vault-home-main' : ''}>
         <ErrorBoundary key={hash}>
-          {!kind && <VaultHub onNew={() => setNewOpen(true)} />}
+          {isHome && <VaultHub onNew={() => setNewOpen(true)} onReplayIntro={() => setReplayToken((n) => n + 1)} />}
           {kind === 'collections' && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} listsLeft={listsLeft} />}
+          {kind === 'top25' && <Top25View />}
           {kind === 'binders' && <BindersView />}
           {kind === 'portfolio' && <Portfolio />}
+          {kind === 'shop-hunt' && <ShopHuntView />}
           {kind === 'wishlist' && <Wishlist />}
           {kind === 'boxcheck' && <BoxCheck />}
           {kind === 'c' && <CollectionView key={`${arg}:${filterQ}:${letterParam}`} id={arg} initialQ={filterQ} initialLetter={letterParam} focusKey={focusKey} onOpen={open} />}
@@ -234,9 +273,11 @@ export function App() {
       </main>
       {newOpen && <NewCollectionModal onClose={() => setNewOpen(false)} />}
       <ScanToast />
-      <footer>
-        <p>CardVault is an independent, personal-use tracker. Not affiliated with, endorsed by, or sponsored by Konami or any card publisher; all game names and card artwork belong to their owners. Card text, set lists, printings, and art are fetched on demand from the <a href="https://ygoprodeck.com/api-guide/" target="_blank" rel="noreferrer noopener">YGOPRODeck API</a> and cached on this device. Your collection never leaves this device unless you export a backup or turn on Sync.</p>
-      </footer>
+      {!isHome && (
+        <footer>
+          <p>CardVault is an independent, personal-use tracker. Not affiliated with, endorsed by, or sponsored by Konami or any card publisher; all game names and card artwork belong to their owners. Card text, set lists, printings, and art are fetched on demand from the <a href="https://ygoprodeck.com/api-guide/" target="_blank" rel="noreferrer noopener">YGOPRODeck API</a> and cached on this device. Your collection never leaves this device unless you export a backup or turn on Sync.</p>
+        </footer>
+      )}
     </div>
   );
 }
