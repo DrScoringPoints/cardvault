@@ -236,12 +236,22 @@ describe('1.0.5.14 Personal Binder values, no progress bar, and Binders tab', ()
     const colView = readFileSync('src/components/CollectionView.tsx', 'utf8');
     const bindersView = readFileSync('src/components/BindersView.tsx', 'utf8');
 
-    expect(ui).toContain('<span className="price mono">{formatCardPrice(card, col)}</span>');
+    expect(ui).toContain('<span className="price mono">{isPersonalBinder(col) ? formatBinderCardPrice(card, col) : formatCardPrice(card, col)}</span>');
     expect(ui).not.toContain('{!nameOnly && <span className="price mono">{formatCardPrice(card, col)}</span>}');
     expect(ui).toContain('{!personal && <Progress pct={t.pct}');
     expect(colView).toContain('{!isPersonalBinder(col) && <Ring pct={stats.pct} />}');
     expect(colView).toContain('{!isPersonalBinder(col) && <Progress pct={stats.pct} label="Completion" />}');
     expect(bindersView).toContain('standaloneBinders(state.data.collections)');
     expect(bindersView).toContain('{!personal && stats.total > 0 && <Progress');
+  });
+});
+
+describe('1.0.5.15 Personal Binder 1st Edition prices', () => {
+  it('shows the saved market price on a Personal Binder card marked 1st Ed with no 1st Edition price', async () => {
+    const { formatBinderCardPrice, formatCardPrice } = await import('../src/lib/printings');
+    const col = makeCol({ id: 'personal-binder', name: 'Personal Binder', kind: 'binder', cards: [] });
+    const card = makeCard({ number: 'MP23-EN017', name: 'Illusion of Chaos', rarity: 'Prismatic Secret Rare', price: 1.93, owned: true, ownedPrinting: 'MP23-EN017|prismatic secret rare', ownedEdition: '1st' } as any);
+    expect(formatCardPrice(card, col)).not.toMatch(/\d/);
+    expect(formatBinderCardPrice(card, col)).toBe('$1.93');
   });
 });

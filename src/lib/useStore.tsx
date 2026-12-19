@@ -4,6 +4,7 @@ import { emptyData, type AppData, type BoxCheck, type BrowsePrefs, type Card, ty
 import { MAX_PRICE_MARKS } from './sync';
 import { freshBasis, marketUnit } from './stats';
 import { pruneEmptyTrunks } from './binders';
+import { recoverWipedBinders } from './binder-recovery';
 import { editionForPrinting, migrateLimitedEditionMarks } from './limited-edition';
 import { backfillCollectionPrintings, migrateSetRarityMarks } from './printings';
 import { pushRecent, togglePinList } from './dashboard-order';
@@ -106,15 +107,15 @@ function targetCard(c: Collection, a: { collectionId: string; cardId: string; ro
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'load': {
-      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
+      const data = recoverWipedBinders(guardCollectionRows(backfillCollectionPrintings(a.data)));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections) }, loaded: true };
     }
     case 'replace': {
-      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
+      const data = recoverWipedBinders(guardCollectionRows(backfillCollectionPrintings(a.data)));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), updatedAt: now() }, loaded: true };
     }
     case 'applyRemote': {
-      const merged = guardCollectionRows(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data))));
+      const merged = recoverWipedBinders(guardCollectionRows(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data)))));
       return { ...state, data: { ...merged, trunks: pruneEmptyTrunks(merged.trunks, merged.collections), updatedAt: state.data.updatedAt }, loaded: true };
     }
     case 'clear': return { ...state, data: emptyData(), loaded: true };

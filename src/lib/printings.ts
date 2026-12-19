@@ -223,6 +223,18 @@ export function formatCardPrice(card: Card, col?: ColRef): string {
   return money(priceFor(card, col));
 }
 
+/**
+ * Price shown on a Personal Binder card. Personal Binder cards are owned copies, so show the card's market
+ * price (the owned printing's price, else the price saved on the card) instead of leaving it blank when the
+ * card is marked 1st Edition but no 1st Edition price is listed.
+ */
+export function formatBinderCardPrice(card: Card, col?: ColRef): string {
+  const shown = formatCardPrice(card, col);
+  if (/\d/.test(shown)) return shown;
+  const fallback = priceFor(card, col) ?? card.price ?? null;
+  return fallback == null ? shown : money(fallback);
+}
+
 export function printingsSignature(cards: Card[]): string {
   return cards.map((c) => (c.printings ?? []).map((p) => `${p.id}:${p.price ?? ''}:${p.price1st ?? ''}:${p.priceLe ?? ''}`).join(',')).join(';');
 }

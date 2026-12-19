@@ -7,7 +7,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
 import { isLimitedEditionCard } from '../lib/limited-edition';
-import { formatCardPrice, money, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, setRarityVariants, usesNamePrintings, usesSetRarityChoice } from '../lib/printings';
+import { formatBinderCardPrice, formatCardPrice, money, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, setRarityVariants, usesNamePrintings, usesSetRarityChoice } from '../lib/printings';
 import type { CardPrinting } from '../lib/types';
 import type { OwnedEdition } from '../lib/types';
 import { computeStats, isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
@@ -233,7 +233,7 @@ function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRem
         )}
       </div>
       {!nameOnly && <Rarity r={rarityFor(card, col)} />}
-      <span className="price mono">{formatCardPrice(card, col)}</span>
+      <span className="price mono">{isPersonalBinder(col) ? formatBinderCardPrice(card, col) : formatCardPrice(card, col)}</span>
       {!nameOnly && <span className="slot mono">{card.page ? `p${card.page}${card.slot ? `·${card.slot}` : ''}` : ''}</span>}
       {onRemove && <button className="btn ghost row-remove" onClick={() => onRemove(it)} aria-label={`Remove ${card.name}`}>Remove</button>}
     </div>

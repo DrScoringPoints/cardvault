@@ -1,7 +1,8 @@
+import { isPersonalBinder } from '../lib/binders';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildBinderPages, maxMovePage, parseMoveTo, type BinderPage, type SlotPos } from '../lib/binder-slots';
 import type { Item } from '../lib/filter';
-import { formatCardPrice, numberFor, rarityFor } from '../lib/printings';
+import { formatBinderCardPrice, formatCardPrice, numberFor, rarityFor } from '../lib/printings';
 import { rarityClass } from '../lib/stats';
 
 const scrollY = () => (typeof window === 'undefined' ? 0 : window.scrollY);
@@ -125,7 +126,7 @@ export function BinderView({
                   <span className="pocket-name">{shown.card.name}</span>
                   <span className="pocket-sub mono">{numberFor(shown.card, shown.col)}</span>
                   <span className="pocket-sub">{rarityFor(shown.card, shown.col)}</span>
-                  <span className="pocket-price mono">{formatCardPrice(shown.card, shown.col)}</span>
+                  <span className="pocket-price mono">{isPersonalBinder(shown.col) ? formatBinderCardPrice(shown.card, shown.col) : formatCardPrice(shown.card, shown.col)}</span>
                   {shown.card.owned && <span className="pocket-check">✓</span>}
                 </button>
                 <button type="button" className="pocket-move" onClick={() => openMove(shown, pos)}>Move</button>
