@@ -4979,9 +4979,9 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
   box-sizing: border-box;
   padding: 18px 5px 5px !important;
   text-align: center;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
   line-height: 1.15;
   color: #f1e6c8 !important;
 }

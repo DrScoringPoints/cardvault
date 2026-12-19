@@ -139,6 +139,7 @@ function isFoilGrailRarity(rarity: string): boolean {
 }
 
 export function Portfolio() {
+  const [failedTrophyArt, setFailedTrophyArt] = useState<Set<string>>(() => new Set());
   const { state } = useStore();
   const { collections } = state.data;
   const snaps = state.data.snapshots ?? [];
@@ -322,12 +323,13 @@ export function Portfolio() {
                   >
                     <span className="trophy-rank mono">#{i + 1}</span>
                     <div className="trophy-card-frame">
-                      {cid ? (
+                      {cid && !failedTrophyArt.has(e.key) ? (
                         <img
                           src={`https://images.ygoprodeck.com/images/cards_small/${cid}.jpg`}
-                          alt={e.name}
+                          alt=""
                           loading="lazy"
                           decoding="async"
+                          onError={() => setFailedTrophyArt((prev) => { const next = new Set(prev); next.add(e.key); return next; })}
                         />
                       ) : (
                         <div className="trophy-placeholder">{e.name}</div>

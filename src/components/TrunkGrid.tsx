@@ -7,6 +7,7 @@ import { formatBinderCardPrice, formatCardPrice, numberFor, rarityFor } from '..
 import { rarityClass } from '../lib/stats';
 import { getCachedCardId, hydrateCachedCardIds, loadSetArtIds, resolveCardArtId } from '../lib/card-art';
 import { ygoSmallImageUrl } from '../lib/vault-icons';
+import { playCardFlip } from '../lib/vault-audio';
 
 function shortRarityLabel(r: string): string {
   const s = r.trim();
@@ -84,7 +85,7 @@ function TrunkCardTile({
       ref={tileRef}
       type="button"
       className={`trunk-card ${owned ? 'is-owned' : 'is-missing'} ${rarityClass(rar)} ${spotlight ? 'is-spotlight' : ''}`}
-      onClick={() => onSelect(item)}
+      onClick={() => { playCardFlip(); onSelect(item); }}
       aria-label={`${item.card.name} (${owned ? 'Owned' : 'Not owned'})`}
       data-row-key={rowKey(item.card)}
     >
