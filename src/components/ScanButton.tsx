@@ -18,6 +18,34 @@ import {
   type ScanCandidate,
 } from '../lib/scan-v13';
 import { matchScannedName } from '../lib/scan-name';
+import { rowKey } from '../lib/row-identity';
+
+function findTrunkMatch(collections: Collection[], code: string, name: string | null): { colId: string; rk: string } | null {
+  const codeUpper = code.trim().toUpperCase();
+  const nameLower = (name ?? '').trim().toLowerCase();
+  // 1. Exact set-code match in any collection (prefer sets first)
+  if (codeUpper) {
+    for (const kind of ['set', 'binder', 'custom'] as const) {
+      for (const col of collections) {
+        if (col.kind !== kind) continue;
+        const hit = col.cards.find((c) => c.number.toUpperCase() === codeUpper);
+        if (hit) return { colId: col.id, rk: rowKey(hit) };
+      }
+    }
+  }
+  // 2. Card name match (prefer sets first)
+  if (nameLower) {
+    for (const kind of ['set', 'binder', 'custom'] as const) {
+      for (const col of collections) {
+        if (col.kind !== kind) continue;
+        const hit = col.cards.find((c) => c.name.toLowerCase() === nameLower);
+        if (hit) return { colId: col.id, rk: rowKey(hit) };
+      }
+    }
+  }
+  return null;
+}
+
 
 interface NativeScannerBridge {
   open(ignoreCode: string, ignoreMs: number): void;
@@ -148,7 +176,12 @@ export function ScanButton() {
     window.clearTimeout(reopenTimer.current);
     if (name) {
       startActiveScan(code, name, ownedSnapshot(dataRef.current.collections, name));
-      go(`/card/${encodeURIComponent(name)}`);
+      const trunkHit = findTrunkMatch(dataRef.current.collections, code, name);
+      if (trunkHit) {
+        go(`/c/${trunkHit.colId}?focus=${encodeURIComponent(trunkHit.rk)}`);
+      } else {
+        go(`/card/${encodeURIComponent(name)}`);
+      }
     } else {
       clearActiveScan();
       go(`/search/${encodeURIComponent(code)}`);
@@ -286,9 +319,9 @@ export function ScanButton() {
       key: decision.key,
     });
     setNote(null);
-    if (getStayOnCard()) {
-      go(`/card/${encodeURIComponent(decision.candidate.name)}`);
-    } else {
+    // Jump straight to the scanned card inside its trunk grid (opens Vault Card Sheet ready to edit rarity/value).
+    go(`/c/${dest.collectionId}?focus=${encodeURIComponent(rk ?? decision.candidate.name)}`);
+    if (!getStayOnCard()) {
       reopenTimer.current = window.setTimeout(() => openCamera(), AUTO_REOPEN_MS);
     }
   }, [dataRef, dispatch, openCamera, openCardOrSearch]);
@@ -319,7 +352,7 @@ export function ScanButton() {
   useEffect(() => {
     if (!active.active) { seenCardRoute.current = false; return; }
     const path = hash.split('?')[0];
-    if (path.startsWith('/card/') || path.startsWith('/search/')) seenCardRoute.current = true;
+    if (path.startsWith('/card/') || path.startsWith('/search/') || path.startsWith('/c/')) seenCardRoute.current = true;
     else if (seenCardRoute.current) { clearActiveScan(); setNote(null); }
   }, [hash, active.active]);
 

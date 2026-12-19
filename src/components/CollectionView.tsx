@@ -10,6 +10,9 @@ import { COLLECTION_DEFAULT_SORT, itemsOf, useFilters, useFiltered, type Item } 
 import { BinderPicker } from './BinderPicker';
 import { isPersonalBinder } from '../lib/binders';
 import { BinderView } from './BinderView';
+import { TrunkGrid } from './TrunkGrid';
+import { VaultCardSheet } from './VaultCardSheet';
+import { SPECIAL_BINDER_ID } from '../lib/binder-dedupe';
 import { assignStableSlots, moveBinderSlot } from '../lib/binder-slots';
 import { PrintingPicker } from './PrintingPicker';
 import { CardTable, Empty, Progress, Rarity, Ring, Stat } from './ui';
@@ -23,13 +26,22 @@ import { neighborCollections, readDashboardFilter } from '../lib/dashboard-order
 import { defaultOwnedEdition, formatPrintingPrices, isLimitedEditionPrinting, isLimitedEditionProduct } from '../lib/limited-edition';
 import { useStayInAddBox } from '../lib/stay-in-add-box';
 
-export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string }) {
+export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', focusKey = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string; initialLetter?: string; focusKey?: string }) {
   const { state, dispatch } = useStore();
   const col = state.data.collections.find((c) => c.id === id);
   const [f, set] = useFilters({ groupBy: 'none', q: initialQ, sort: COLLECTION_DEFAULT_SORT });
   const [more, setMore] = useState(false);
   const [allRar, setAllRar] = useState(false);
-  const [binder, setBinder] = useState(() => { try { return localStorage.getItem('cardvault-view') === 'binder'; } catch { return false; } });
+  const [viewMode, setViewMode] = useState<'trunk' | 'list' | 'binder'>(() => {
+    if (focusKey) return 'trunk';
+    try {
+      const v = localStorage.getItem('cardvault-view');
+      if (v === 'list' || v === 'binder' || v === 'trunk') return v;
+    } catch { /* ignore */ }
+    return 'trunk';
+  });
+  const [selectedCard, setSelectedCard] = useState<Item | null>(null);
+  const [azLetter, setAzLetter] = useState<string>(() => (initialLetter ? initialLetter.toUpperCase() : ''));
   const [loadErr, setLoadErr] = useState('');
   const [loadingSet, setLoadingSet] = useState(false);
   const [rename, setRename] = useState('');
@@ -40,12 +52,30 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
   const [picking, setPicking] = useState<Item | null>(null);
   const addBox = useStayInAddBox();
   const items = useMemo(() => (col ? itemsOf([col]) : []), [col]);
-  const shown = useFiltered(items, f);
+  const isAzBinder = Boolean(col && (col.id === SPECIAL_BINDER_ID || /special binder|a.?z/i.test(col.name)));
+  const azCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!isAzBinder) return map;
+    for (let i = 0; i < items.length; i++) {
+      const ch = (items[i].card.name.trim()[0] ?? '#').toUpperCase();
+      const key = /[A-Z]/.test(ch) ? ch : '#';
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+    return map;
+  }, [isAzBinder, items]);
+  const filteredRaw = useFiltered(items, f);
+  const shown = useMemo(() => {
+    if (!isAzBinder || !azLetter) return filteredRaw;
+    return filteredRaw.filter((it) => {
+      const ch = (it.card.name.trim()[0] ?? '#').toUpperCase();
+      return azLetter === '#' ? !/[A-Z]/.test(ch) : ch === azLetter;
+    });
+  }, [isAzBinder, azLetter, filteredRaw]);
   useEffect(() => {
-    if (!col || !binder) return;
+    if (!col || viewMode !== 'binder') return;
     const next = assignStableSlots(col.cards, col.pages, new Date().toISOString());
     if (next !== col.cards) dispatch({ type: 'setCards', collectionId: col.id, cards: next });
-  }, [binder, col, dispatch]);
+  }, [viewMode, col, dispatch]);
   const setCodeHits = adding.trim().length >= 3 ? matchSets(adding, state.data.collections) : [];
   // High end only on real set tiles; A-Z / binders show the low end (the priciest of everything is not useful there).
   const tileCost = (cc: CompletionCost) => (col && usesNamePrintings(col) ? lowOnly(cc) : cc);
@@ -216,7 +246,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
   return (
     <>
       <nav className="set-nav" aria-label="Nearby collections">
-        <a className="back" href="#/">← All collections</a>
+        <a className="back" href={col.kind === 'binder' ? '#/binders' : '#/collections'}>← {col.kind === 'binder' ? 'Binders' : 'Collections'}</a>
         <div className="set-nav-arrows">
           <button
             type="button"
@@ -243,7 +273,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         </div>
         <span className="muted small set-nav-hint">Swipe left or right on this bar or the summary to change sets (swipes over the card list scroll instead) · ← → keys on a keyboard</span>
       </nav>
-      <section className="summary" data-set-nav-swipe>
+      <section className={`summary ${isPersonalBinder(col) ? 'summary-golden-safe' : isAzBinder ? 'summary-az-shelf' : 'summary-vault'}`} data-set-nav-swipe>
         {!isPersonalBinder(col) && <Ring pct={stats.pct} />}
         <div className="grow">
           <h1 className="title">{col.name}</h1>
@@ -374,11 +404,45 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
       <FilterBar f={f} set={set} rarities={rar.map((r) => r.rarity)} groupOptions />
       <div className="muted small count">{shown.length.toLocaleString()} cards{viewNeed.text ? ` · ${viewNeed.text}` : ''}{viewNeed.note ? ` · ${viewNeed.note}` : ''}</div>
       {usesNamePrintings(col) && <p className="muted small">Owned cards show the printing you have (set code, rarity, and 1st Ed or Limited Edition if marked). Tap that line to switch printings. Open a card to compare prices, cheapest first.</p>}
+      {isAzBinder && (
+        <div className="az-bookshelf-bar" role="tablist" aria-label="A-Z Bookshelf volumes">
+          <button type="button" role="tab" aria-selected={!azLetter} className={`az-book-spine ${!azLetter ? 'on' : ''}`} onClick={() => setAzLetter('')}>
+            <span>All</span>
+            <small className="mono">{items.length}</small>
+          </button>
+          {['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].map((L) => {
+            const cnt = azCounts.get(L) ?? 0;
+            if (L === '#' && cnt === 0) return null;
+            return (
+              <button
+                key={L}
+                type="button"
+                role="tab"
+                aria-selected={azLetter === L}
+                className={`az-book-spine ${azLetter === L ? 'on' : ''} ${cnt === 0 ? 'empty' : ''}`}
+                disabled={cnt === 0}
+                onClick={() => setAzLetter(L)}
+              >
+                <span>{L}</span>
+                <small className="mono">{cnt}</small>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="seg" role="group" aria-label="View" style={{ margin: '6px 0' }}>
-        <button className={!binder ? 'on' : ''} onClick={() => { setBinder(false); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
-        <button className={binder ? 'on' : ''} onClick={() => { setBinder(true); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
+        <button className={viewMode === 'trunk' ? 'on' : ''} onClick={() => { setViewMode('trunk'); try { localStorage.setItem('cardvault-view', 'trunk'); } catch { /* ignore */ } }}>Trunk grid</button>
+        <button className={viewMode === 'list' ? 'on' : ''} onClick={() => { setViewMode('list'); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
+        <button className={viewMode === 'binder' ? 'on' : ''} onClick={() => { setViewMode('binder'); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
       </div>
-      {binder ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} /> : <CardTable
+      {viewMode === 'trunk' ? (
+        <TrunkGrid
+          col={col}
+          items={shown}
+          focusKey={focusKey}
+          onSelect={(it) => setSelectedCard(it)}
+        />
+      ) : viewMode === 'binder' ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}
@@ -410,7 +474,17 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         } : undefined}
       />}
       {(col.kind === 'custom' || col.kind === 'binder') && shown.length > 0 && (
-        <p className="muted small">Tip: open a card for printings and prices. Use Remove on a row to drop it from this collection only.</p>
+        <p className="muted small">Tip: tap any card to open its Vault Card Sheet for Owned/rarity values. Use Remove to drop it from this collection only.</p>
+      )}
+      {selectedCard && (
+        <VaultCardSheet
+          item={selectedCard}
+          onClose={() => setSelectedCard(null)}
+          onRemove={(col.kind === 'custom' || col.kind === 'binder') ? (it) => {
+            if (!confirm(`Remove ${it.card.name} from ${col.name}? It leaves this list for good (reload and sync keep it gone) and does not change the same card in your other collections.`)) return;
+            dispatch({ type: 'removeCard', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) });
+          } : undefined}
+        />
       )}
     </>
   );

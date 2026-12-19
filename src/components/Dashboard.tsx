@@ -1,175 +1,232 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
-import { COLLECTION_WORTH_RULE, collectionWorth, computeStats, money, setListNeedsReload } from '../lib/stats';
-import { formatCostToComplete, lowOnly, pricesAsOfText } from '../lib/printings';
-import { usePricesUpdating } from '../lib/price-status';
-import { pricesAsOf } from '../lib/tcgcsv';
+import { computeStats, money } from '../lib/stats';
+import { buildEraDrawers, type VaultEraId } from '../lib/vault-eras';
+import { getChibiIconForSet, pickSignatureCard, ygoCroppedImageUrl } from '../lib/vault-icons';
+import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
 import { go } from '../lib/useHash';
-import { demoImport } from '../lib/demo';
-import { mergeImport } from '../lib/importer';
-import { CollectionTile, Ring, Stat } from './ui';
-import { BROWSE_SORTS, COL_GROUPS, createScrollMemory, ERAS, PROGRESS_FILTERS, collectionGroupId, filterBrowse, inScope, isStarted, pinThenSort, readDashboardFilter, readScope, readSetSort, scopeCardCount, writeDashboardFilter, writeScope, type ColGroupId, type EraId, type ProgressId, type Scope } from '../lib/dashboard-order';
-import type { BrowseSort, BrowseView, Collection } from '../lib/types';
+import type { Collection } from '../lib/types';
+import { Empty } from './ui';
 
-export function Dashboard({ onNew, onCheckSets, catalogBusy, listsLeft = 0 }: { onNew: () => void; onCheckSets: () => void; catalogBusy?: boolean; listsLeft?: number }) {
-  const { state, dispatch } = useStore();
-  const { collections } = state.data;
-  const updating = usePricesUpdating();
-  const [asOf, setAsOf] = useState<string | null>(null);
-  useEffect(() => { void pricesAsOf().then(setAsOf); }, []);
-  const [scope, setScope] = useState<Scope>(readScope);
-  const browse = state.data.browse ?? {};
-  const sort: BrowseSort = browse.sort ?? 'newest';
-  const view: BrowseView = browse.view ?? 'grid';
-  const pins = browse.pins ?? [];
-  const recents = browse.recents ?? [];
-  const [group, setGroup] = useState<ColGroupId | ''>('');
-  const [era, setEra] = useState<EraId | ''>('');
-  const [progress, setProgress] = useState<ProgressId | ''>('');
-  const [showTop, setShowTop] = useState(false);
-  const scoped = useMemo(() => inScope(collections, scope), [collections, scope]);
-  const all = useMemo(() => {
-    const s = computeStats(scoped.flatMap((c) => c.cards));
-    const total = scoped.reduce((n, c) => n + scopeCardCount(c), 0);
-    return { ...s, total, pct: total ? (s.owned / total) * 100 : 0 };
-  }, [scoped]);
-  const unloaded = scoped.filter((c) => c.kind === 'set' && setListNeedsReload(c)).length;
-  const startedCount = useMemo(() => collections.filter(isStarted).length, [collections]);
-  const worth = useMemo(() => collectionWorth(collections), [collections]);
-  const [filter, setFilter] = useState(readDashboardFilter);
-  useEffect(() => { writeDashboardFilter(filter); }, [filter]);
+function Ps2SetTile({ col, artVersion }: { col: Collection; artVersion: number }) {
+  const stats = useMemo(() => computeStats(col.cards), [col.cards]);
+  const chibi = useMemo(() => getChibiIconForSet(col.setCode), [col.setCode]);
+  const sigCard = useMemo(() => (chibi ? null : pickSignatureCard(col)), [chibi, col]);
+  const [sigId, setSigId] = useState<number | null>(() => (sigCard ? getCachedCardId(sigCard.name) : null));
+  const tileRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
-    if (browse.sort) return;
-    const old = readSetSort();
-    const map: Record<string, BrowseSort> = { value: 'value', pct: 'most', name: 'az', default: 'newest', cost: 'value' };
-    if (old && old !== 'default') dispatch({ type: 'setBrowse', patch: { sort: map[old] ?? 'newest' } });
-  }, [browse.sort, dispatch]);
-  const scrollMem = useRef<ReturnType<typeof createScrollMemory> | undefined>(undefined);
-  if (!scrollMem.current) scrollMem.current = createScrollMemory(sessionStorage);
+    if (chibi || !sigCard) return;
+    const hit = getCachedCardId(sigCard.name);
+    if (hit != null) {
+      setSigId(hit);
+      return;
+    }
+    const el = tileRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    let dead = false;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        void resolveCardArtId(sigCard.name).then((found) => {
+          if (!dead && found) setSigId(found);
+        });
+      },
+      { rootMargin: '160px' },
+    );
+    io.observe(el);
+    return () => { dead = true; io.disconnect(); };
+  }, [chibi, sigCard, artVersion]);
+
+  const total = stats.total || col.officialCount || 0;
+  const pct = total > 0 ? Math.min(100, Math.round((stats.owned / total) * 100)) : 0;
+  const code = (col.setCode ?? '').toUpperCase().split('-')[0] || 'SET';
+
+  return (
+    <button
+      ref={tileRef}
+      type="button"
+      className={`ps2-tile ${chibi ? 'has-chibi' : ''} ${stats.owned > 0 ? 'is-started' : ''} ${pct >= 100 && total > 0 ? 'is-complete' : ''}`}
+      onClick={() => go(`/c/${col.id}`)}
+    >
+      <div className="ps2-stage">
+        {chibi ? (
+          <img
+            src={chibi.url}
+            alt={`${chibi.monster} chibi icon for ${col.name}`}
+            className="ps2-chibi-img"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : sigId ? (
+          <div className="ps2-sig-wrap">
+            <img
+              src={ygoCroppedImageUrl(sigId)}
+              alt={sigCard?.name ?? col.name}
+              className="ps2-sig-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        ) : (
+          <div className="ps2-emblem" aria-hidden>
+            <span className="mono">{code}</span>
+          </div>
+        )}
+        <span className="ps2-code-badge mono">{code}</span>
+        {col.isNew && <span className="ps2-new-badge">NEW</span>}
+      </div>
+
+      <div className="ps2-info">
+        <span className="ps2-name">{col.name}</span>
+        <div className="ps2-foot">
+          <span className="mono">{stats.owned}/{total}</span>
+          <span className="mono gold-text">{stats.ownedValue > 0 ? money(stats.ownedValue) : (col.tcgDate?.slice(0, 4) ?? '')}</span>
+        </div>
+        <div className="ps2-bar" aria-hidden>
+          <span style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </button>
+  );
+}
+
+export function Dashboard({
+  onNew,
+  onCheckSets,
+  catalogBusy,
+  listsLeft = 0,
+}: {
+  onNew: () => void;
+  onCheckSets: () => void;
+  catalogBusy: boolean;
+  listsLeft?: number;
+}) {
+  const { state } = useStore();
+  const [activeEra, setActiveEra] = useState<VaultEraId>('started');
+  const [query, setQuery] = useState('');
+  const [artVersion, setArtVersion] = useState(0);
+
   useEffect(() => {
-    const mem = scrollMem.current!;
-    const y = mem.read();
-    if (y) requestAnimationFrame(() => window.scrollTo(0, y));
-    const onScroll = () => { mem.track(window.scrollY); setShowTop(window.scrollY > 400); };
-    const onLeave = () => mem.leave(window.scrollY);
-    addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('hashchange', onLeave);
-    return () => { removeEventListener('scroll', onScroll); removeEventListener('hashchange', onLeave); };
+    let dead = false;
+    void hydrateCachedCardIds().then(() => { if (!dead) setArtVersion((v) => v + 1); });
+    return () => { dead = true; };
   }, []);
 
-  if (!state.loaded) return <div className="empty">Loading…</div>;
-  if (!collections.length) {
+  const drawers = useMemo(() => buildEraDrawers(state.data.collections), [state.data.collections]);
+
+  // If user has no started sets yet, default to DM or Modern automatically.
+  const effectiveEra: VaultEraId = useMemo(() => {
+    const cur = drawers.find((d) => d.era.id === activeEra);
+    if (cur && cur.collections.length > 0) return activeEra;
+    const firstNonEmpty = drawers.find((d) => d.collections.length > 0);
+    return firstNonEmpty?.era.id ?? 'started';
+  }, [activeEra, drawers]);
+
+  const activeDrawer = drawers.find((d) => d.era.id === effectiveEra) ?? drawers[0];
+
+  const displayedSets = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return activeDrawer?.collections ?? [];
+    return state.data.collections
+      .filter((c) => c.kind !== 'binder')
+      .filter((c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.setCode ?? '').toLowerCase().includes(q) ||
+        (c.tcgDate ?? '').includes(q),
+      );
+  }, [query, activeDrawer, state.data.collections]);
+
+  if (!state.loaded) return <div className="empty">Unlocking collections…</div>;
+  if (!state.data.collections.length) {
     return (
-      <section className="hero">
-        <h1>Your collection, <span className="grad">leveled up</span>.</h1>
-        <p>Track binders and sets, see completion at a glance, and keep a live "cards I still need" list. Everything stays on this device. No account, no tracking.</p>
-        <div className="hero-actions">
-          <button className="btn primary" onClick={() => go('/data')}>Import from my spreadsheet</button>
-          <button className="btn" onClick={() => dispatch({ type: 'replace', data: mergeImport(state.data, demoImport(), false) })}>Try with sample data</button>
-          <button className="btn" onClick={onNew}>New collection</button>
-        </div>
-        <ul className="hero-points">
-          <li>📥 Import CSV / XLSX exports of your sheet tabs</li>
-          <li>📚 Built-in main and side booster catalog</li>
-          <li>🛒 Shopping list of what you still need</li>
-          <li>🔍 Search any card for printings and prices</li>
-        </ul>
-      </section>
+      <Empty>
+        No collections yet. <button className="btn" onClick={onNew}>Create one</button> or <a href="#/data">import your sheet</a>.
+      </Empty>
     );
   }
 
-  const visible = pinThenSort(filterBrowse(collections, { group, era, progress, q: filter }), pins, sort, recents);
-  const recentCols = recents.map((r) => collections.find((c) => c.id === r.id)).filter((c): c is Collection => !!c);
-  const groupsPresent = COL_GROUPS.filter((g) => collections.some((c) => collectionGroupId(c) === g.id));
-  const openCol = (id: string) => { scrollMem.current?.leave(window.scrollY); dispatch({ type: 'touchRecent', id }); go(`/c/${id}`); };
-  const setSort = (v: BrowseSort) => dispatch({ type: 'setBrowse', patch: { sort: v } });
-  const setView = (v: BrowseView) => dispatch({ type: 'setBrowse', patch: { view: v } });
-
   return (
-    <>
-      <section className="summary">
-        <Ring pct={all.pct} size={110} />
-        <div className="stats">
-          <Stat label="Cards owned" value={`${all.owned.toLocaleString()} / ${all.total.toLocaleString()}`} sub={<>
-            {scope === 'all' ? `All ${collections.length} collections` : `${startedCount} started collections`}
-            <div className="seg small-seg" role="group" aria-label="Collections counted">
-              <button className={scope === 'all' ? 'on' : ''} onClick={() => { setScope('all'); writeScope('all'); }}>All</button>
-              <button className={scope === 'started' ? 'on' : ''} onClick={() => { setScope('started'); writeScope('started'); }}>Started only</button>
-            </div>
-            {(unloaded > 0 || listsLeft > 0) && <div className="muted small">Loading card lists for {Math.max(unloaded, listsLeft)} sets — cost to complete fills in as they load.</div>}
-          </>} />
-          <Stat label="Collection worth" value={money(worth.value)} sub={<>{updating && <div className="muted small">Updating prices… totals include cards already priced.</div>}{`${worth.owned.toLocaleString()} unique owned card${worth.owned === 1 ? '' : 's'}`}{worth.missing ? ` · ${worth.missing} with no price` : ''}{worth.firstFallback ? ` · ${worth.firstFallback} 1st Ed used Unlimited (no 1st price)` : ''}<div title={COLLECTION_WORTH_RULE}>{COLLECTION_WORTH_RULE}</div></>} />
-          <Stat label="Cost to complete" value={formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).text} sub={<>{updating && <div className="muted small">Updating prices…</div>}{formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).note ? <div className="muted small">{formatCostToComplete(lowOnly({ low: all.cost, high: all.costHigh, ranged: all.costRanged, missing: all.costMissing, includesFirstEdition: all.costIncludesFirstEdition })).note}</div> : null}{all.ownedFirstFallback ? <div className="muted small">{all.ownedFirstFallback === 1 ? '1 owned 1st Ed card has no 1st Edition price; Unlimited used' : `${all.ownedFirstFallback} owned 1st Ed cards have no 1st Edition price; Unlimited used`}</div> : null}<a href="#/needs">See what I need →</a>{asOf && <div className="muted small">{pricesAsOfText(asOf)}</div>}</>} />
+    <div className="vault-collections">
+      <div className="vault-section-head">
+        <div>
+          <div className="vault-kicker">DEPOSIT DRAWERS · PS2 MEMORY CARD BROWSER</div>
+          <h1 className="title" style={{ margin: 0 }}>Collections</h1>
         </div>
-      </section>
-      <div className="filters">
-        <input className="input grow" type="search" placeholder="Filter collections…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter collections" />
-        <select className="input" value={sort} onChange={(e) => setSort(e.target.value as BrowseSort)} aria-label="Sort collections">
-          {BROWSE_SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select>
-        <div className="seg" role="group" aria-label="Layout">
-          <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}>Grid</button>
-          <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>List</button>
+        <div className="vault-section-actions">
+          <button type="button" className="btn ghost small" onClick={() => go('/')}>← Vault Door</button>
+          <button type="button" className="btn ghost small" disabled={catalogBusy} onClick={onCheckSets}>
+            {catalogBusy ? 'Checking…' : 'Check sets'}
+          </button>
+          <button type="button" className="btn small" onClick={onNew}>+ New</button>
         </div>
-        <button className="btn" onClick={onNew}>+ New collection</button>
-        <button className="btn" onClick={onCheckSets} disabled={catalogBusy}>{catalogBusy ? 'Checking sets…' : 'Check for new sets'}</button>
       </div>
-      <div className="chip-row" role="group" aria-label="Collection type">
-        <button className={`chip-filter ${!group ? 'on' : ''}`} onClick={() => setGroup('')}>All</button>
-        {groupsPresent.map((g) => (
-          <button key={g.id} className={`chip-filter ${group === g.id ? 'on' : ''}`} onClick={() => setGroup(g.id)}>{g.label}</button>
-        ))}
-      </div>
-      <div className="chip-row" role="group" aria-label="Progress">
-        <button className={`chip-filter ${!progress ? 'on' : ''}`} onClick={() => setProgress('')}>Any progress</button>
-        {PROGRESS_FILTERS.map((g) => (
-          <button key={g.id} className={`chip-filter ${progress === g.id ? 'on' : ''}`} onClick={() => setProgress(g.id)}>{g.label}</button>
-        ))}
-      </div>
-      <div className="chip-row" role="group" aria-label="Era">
-        <button className={`chip-filter ${!era ? 'on' : ''}`} onClick={() => setEra('')}>All eras</button>
-        {ERAS.map((g) => (
-          <button key={g.id} className={`chip-filter ${era === g.id ? 'on' : ''}`} onClick={() => setEra(g.id)}>{g.label}</button>
-        ))}
-      </div>
-      {state.notice && (
-        <div className="notice ok" role="status">
-          {state.notice}
-          <button className="btn ghost" onClick={() => dispatch({ type: 'notice', text: null })}>Dismiss</button>
+
+      {listsLeft > 0 && (
+        <div className="notice" style={{ marginBottom: 10 }}>
+          Loading {listsLeft} remaining set list{listsLeft === 1 ? '' : 's'} in the background…
         </div>
       )}
-      {recentCols.length > 0 && (
-        <section className="group">
-          <h2>Recently viewed</h2>
-          <div className="recent-strip">
-            {recentCols.map((c) => (
-              <button key={c.id} type="button" className="recent-chip" onClick={() => openCol(c.id)}>
-                <span className="mono">{c.setCode || '—'}</span>
-                <span className="tile-name">{c.name}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      <section className="group">
-        <h2 className="muted">{visible.length} collection{visible.length === 1 ? '' : 's'}</h2>
-        <div className={view === 'list' ? 'grid list-grid' : 'grid'}>
-          {visible.map((c) => (
-            <CollectionTile
-              key={c.id}
-              col={c}
-              compact={view === 'list'}
-              pinned={pins.includes(c.id)}
-              onTogglePin={() => dispatch({ type: 'togglePin', id: c.id })}
-              onOpen={() => openCol(c.id)}
-            />
+
+      {/* Era Vault Drawer Strip */}
+      <div className="era-drawer-rail" role="tablist" aria-label="Yu-Gi-Oh! Era Vault Drawers">
+        {drawers.map((d) => {
+          if (d.era.id === 'other' && d.collections.length === 0) return null;
+          const isOn = !query.trim() && d.era.id === effectiveEra;
+          return (
+            <button
+              key={d.era.id}
+              type="button"
+              role="tab"
+              aria-selected={isOn}
+              className={`era-drawer-tab ${isOn ? 'on' : ''}`}
+              style={{ '--era-accent': d.era.accent } as React.CSSProperties}
+              onClick={() => { setQuery(''); setActiveEra(d.era.id); }}
+            >
+              <span className="era-handle" aria-hidden />
+              <span className="era-tab-label">{d.era.shortLabel}</span>
+              <span className="era-tab-count mono">{d.collections.length}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="era-subbar">
+        <div className="era-subbar-meta">
+          {query.trim() ? (
+            <>
+              <strong>Search across all eras</strong>
+              <span className="muted small"> · {displayedSets.length} match{displayedSets.length === 1 ? '' : 'es'}</span>
+            </>
+          ) : (
+            <>
+              <strong>{activeDrawer.era.label}</strong>
+              <span className="muted small">
+                {' '}· {activeDrawer.era.years} · {activeDrawer.collections.length} set{activeDrawer.collections.length === 1 ? '' : 's'} · {activeDrawer.ownedCards.toLocaleString()} cards owned
+              </span>
+            </>
+          )}
+        </div>
+        <input
+          className="input era-filter-input"
+          type="search"
+          placeholder="Filter sets or codes (PSV, LOB…)"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Filter sets by name or code"
+        />
+      </div>
+
+      {displayedSets.length === 0 ? (
+        <Empty>No sets in this vault drawer match “{query}”.</Empty>
+      ) : (
+        <div className="ps2-grid" role="list" aria-label={activeDrawer.era.label}>
+          {displayedSets.map((col) => (
+            <Ps2SetTile key={col.id} col={col} artVersion={artVersion} />
           ))}
         </div>
-        {!visible.length && <p className="empty">No collections match these filters.</p>}
-      </section>
-      {showTop && (
-        <button type="button" className="back-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>
       )}
-    </>
+    </div>
   );
 }
