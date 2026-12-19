@@ -64,16 +64,26 @@ export function Wishlist() {
         {rows.map(({ w, low }) => {
           const hit = low && low.price <= w.target;
           return (
-            <div key={w.id} className={`row wish-row ${hit ? 'hit' : ''}`}>
-              <button className="row-main" onClick={() => go(`/card/${encodeURIComponent(w.name)}`)}>
-                <span className="row-name">{w.name}</span>
-                <span className="row-sub"><span className="mono">{w.setCode || 'any printing'}</span>{w.rarity && <span className="chip">{w.rarity}</span>}{w.edition !== 'any' && <span className="chip">{w.edition === '1st' ? '1st Ed' : w.edition === 'le' ? 'Limited Edition' : 'Unlimited'}</span>}</span>
-              </button>
-              <span className="price mono" title="Current low">{infos[w.name] === undefined ? '…' : low ? money(low.price) : 'no price'}</span>
-              <label className="mono small">≤ <input className="input tiny" type="number" step="0.01" min="0" defaultValue={w.target} aria-label={`Target for ${w.name}`}
-                onBlur={(e) => { const v = parseFloat(e.target.value); if (v > 0 && v !== w.target) dispatch({ type: 'putWish', item: { ...w, target: Math.round(v * 100) / 100, updatedAt: new Date().toISOString() } }); }} /></label>
-              {hit ? <span className="ok small">✓ hit</span> : <span className="muted small">{low ? `${money(low.price - w.target)} over` : ''}</span>}
-              <button className="btn ghost small" onClick={() => dispatch({ type: 'putWish', item: { ...w, deleted: true, updatedAt: new Date().toISOString() } })} aria-label={`Remove ${w.name}`}>Remove</button>
+            <div key={w.id} className={`vault-wish-card ${hit ? 'is-hit' : ''}`}>
+              <div className="vault-wish-top">
+                <button type="button" className="vault-wish-name-btn" onClick={() => go(`/card/${encodeURIComponent(w.name)}`)}>
+                  <span className="vault-wish-name">{w.name}</span>
+                </button>
+                <span className="vault-wish-price mono" title="Current low">{infos[w.name] === undefined ? '…' : low ? money(low.price) : 'no price'}</span>
+              </div>
+              <div className="vault-wish-chips">
+                <span className="chip mono">{w.setCode || 'any printing'}</span>
+                {w.rarity && <span className="chip">{w.rarity}</span>}
+                {w.edition !== 'any' && <span className="chip">{w.edition === '1st' ? '1st Ed' : w.edition === 'le' ? 'Limited Edition' : 'Unlimited'}</span>}
+              </div>
+              <div className="vault-wish-controls">
+                <label className="vault-wish-target mono small">Target ≤ <input className="input tiny" type="number" step="0.01" min="0" defaultValue={w.target} aria-label={`Target for ${w.name}`}
+                  onBlur={(e) => { const v = parseFloat(e.target.value); if (v > 0 && v !== w.target) dispatch({ type: 'putWish', item: { ...w, target: Math.round(v * 100) / 100, updatedAt: new Date().toISOString() } }); }} /></label>
+                <span className={`vault-wish-status small ${hit ? 'ok' : 'muted'}`}>
+                  {hit ? '✓ At Target' : low ? `${money(low.price - w.target)} over` : ''}
+                </span>
+                <button type="button" className="btn ghost small" onClick={() => dispatch({ type: 'putWish', item: { ...w, deleted: true, updatedAt: new Date().toISOString() } })} aria-label={`Remove ${w.name}`}>Remove</button>
+              </div>
             </div>
           );
         })}

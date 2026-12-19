@@ -47,8 +47,21 @@ export function CardSearch({ initialQ }: { initialQ: string }) {
 
   return (
     <>
-      <h1 className="title">Search cards</h1>
-      <p className="muted small">Search the public card database, or just the cards already in your collections.</p>
+      <div className="vault-scanner-hero">
+        <div className="vault-kicker">OPTICAL VAULT SCANNER &amp; CARD LOOKUP</div>
+        <h1 className="title" style={{ margin: '4px 0 6px' }}>Card Scanner</h1>
+        <p className="muted small" style={{ margin: 0 }}>Scan a card with your phone camera to jump straight into its trunk grid, or type a card name / set code below.</p>
+        {typeof window !== 'undefined' && window.CardVaultScanner && (
+          <button
+            type="button"
+            className="btn vault-brass-btn"
+            style={{ marginTop: 12 }}
+            onClick={() => window.CardVaultScanner?.open('', 0)}
+          >
+            📷 Launch Camera Scanner
+          </button>
+        )}
+      </div>
       <div className="filters">
         <input className="input grow" type="search" placeholder="Card name or set code…" value={q} autoFocus
           onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(`/search/${encodeURIComponent(q.trim())}`); }} aria-label="Search all cards" />

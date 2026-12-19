@@ -9,6 +9,7 @@ import { getShowArt, recordExport, setShowArt as saveShowArt } from '../lib/sett
 import { userFacingCollectionCount } from '../lib/stats';
 import { go } from '../lib/useHash';
 import { SyncSettings } from './SyncSettings';
+import { BackupBanner } from './BackupBanner';
 
 export function DataPage() {
   const { state, dispatch } = useStore();
@@ -70,7 +71,8 @@ export function DataPage() {
 
   return (
     <>
-      <h1 className="title">Import &amp; backup</h1>
+      <h1 className="title">Vault Settings &amp; Backup</h1>
+      <BackupBanner />
       {msg && <div className={`notice ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</div>}
 
       <section className="panel">

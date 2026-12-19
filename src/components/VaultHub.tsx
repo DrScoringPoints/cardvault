@@ -1,224 +1,316 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
-import { computeStats, money } from '../lib/stats';
-import { isStartedSet } from '../lib/vault-eras';
-import { VAULT_INTERIOR_BG_URL } from '../lib/vault-icons';
-import { rankTopCards } from '../lib/top25';
+import { buildEraDrawers, type VaultEraId } from '../lib/vault-eras';
+import { VAULT_CORRIDOR_FPV_URL, VAULT_DRAWER_OPEN_URL } from '../lib/vault-art-assets';
 import { useVaultAudio } from '../lib/vault-audio';
 import { go } from '../lib/useHash';
 
-function MiniSparkline({ values }: { values: number[] }) {
-  const pts = values.length >= 2 ? values : values.length === 1 ? [values[0] * 0.94, values[0]] : [10, 13, 12, 16, 18, 22];
-  const w = 88;
-  const h = 24;
-  const min = Math.min(...pts);
-  const max = Math.max(...pts);
-  const span = max - min || 1;
-  const coords = pts.map((v, i) => {
-    const x = (i / (pts.length - 1)) * (w - 4) + 2;
-    const y = h - 3 - ((v - min) / span) * (h - 6);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-  const line = coords.join(' ');
-  const area = `2,${h} ${line} ${(w - 2).toFixed(1)},${h}`;
-  const last = coords[coords.length - 1].split(',');
+type PlaqueId =
+  | 'collections'
+  | 'binders'
+  | 'shop-hunt'
+  | 'top25'
+  | 'portfolio'
+  | 'scanner'
+  | 'wishlists'
+  | 'settings';
 
-  return (
-    <svg className="gm-sparkline" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
-      <defs>
-        <linearGradient id="vaultGmSparkFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#f5d06c" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#f5d06c" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={area} fill="url(#vaultGmSparkFill)" />
-      <polyline points={line} fill="none" stroke="#f5d06c" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={last[0]} cy={last[1]} r="2.4" fill="#34d399" />
-    </svg>
-  );
+interface PlaqueHotspot {
+  id: PlaqueId;
+  label: string;
+  left: string;
+  top: string;
+  width: string;
+  height: string;
+  wall: 'left' | 'center' | 'right';
 }
 
-export function VaultHub({ onNew, onReplayIntro }: { onNew: () => void; onReplayIntro: () => void }) {
+const PLAQUES: PlaqueHotspot[] = [
+  // Left wall safety-deposit drawers
+  { id: 'collections', label: 'Collections', left: '1.5%', top: '25.5%', width: '18.5%', height: '13%', wall: 'left' },
+  { id: 'binders', label: 'Binders', left: '1.5%', top: '42.5%', width: '18.5%', height: '10.5%', wall: 'left' },
+  { id: 'shop-hunt', label: 'Shop Hunt', left: '1.5%', top: '57.5%', width: '18.5%', height: '12.5%', wall: 'left' },
+  // Center back safe doors
+  { id: 'top25', label: 'Top 25 Poll', left: '35.5%', top: '24%', width: '33%', height: '13%', wall: 'center' },
+  { id: 'portfolio', label: 'Portfolio', left: '35.5%', top: '38%', width: '33%', height: '13.5%', wall: 'center' },
+  { id: 'scanner', label: 'Card Scanner', left: '35.5%', top: '53%', width: '33%', height: '14.5%', wall: 'center' },
+  // Right wall safety-deposit drawers
+  { id: 'wishlists', label: 'Wishlists', left: '81%', top: '26%', width: '18%', height: '12.5%', wall: 'right' },
+  { id: 'settings', label: 'Settings', left: '81%', top: '43%', width: '18%', height: '10.5%', wall: 'right' },
+];
+
+/** Exact diegetic hitboxes over the 4 physical metallic divider tabs on vault-drawer-open.webp */
+const DRAWER_MAIN_TABS: Array<{
+  id: VaultEraId;
+  label: string;
+  left: string;
+  top: string;
+  width: string;
+  height: string;
+}> = [
+  { id: 'started', label: 'My Started Sets', left: '12%', top: '44.5%', width: '26%', height: '6.5%' },
+  { id: 'dm', label: 'Duel Monsters', left: '20%', top: '49%', width: '25%', height: '6.5%' },
+  { id: 'gx', label: 'GX', left: '28%', top: '53%', width: '25%', height: '6.5%' },
+  { id: '5ds', label: "5D's", left: '36%', top: '56.5%', width: '26%', height: '11%' },
+];
+
+const DRAWER_EXTRA_ERAS: Array<{ id: VaultEraId; short: string; label: string }> = [
+  { id: 'zexal', short: 'ZEXAL', label: 'ZEXAL' },
+  { id: 'arcv', short: 'ARC-V', label: 'ARC-V' },
+  { id: 'vrains', short: 'VRAINS', label: 'VRAINS' },
+  { id: 'modern', short: 'MODERN', label: 'Modern' },
+  { id: 'other', short: 'OTHER', label: 'Other & Custom' },
+];
+
+type TransitionState =
+  | null
+  | { kind: 'drawer-pop'; label: string }
+  | { kind: 'folder-open'; label: string; subtitle: string };
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function VaultHub({ onReplayIntro }: { onNew?: () => void; onReplayIntro: () => void }) {
   const { state } = useStore();
-  const { enabled: audioOn, toggle: toggleAudio, playClick } = useVaultAudio();
-  const hasNativeScanner = typeof window !== 'undefined' && Boolean(window.CardVaultScanner);
+  const { enabled: audioOn, toggle: toggleAudio, playUnlock, playFlip } = useVaultAudio();
+  const [activePlaque, setActivePlaque] = useState<PlaqueId | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [transition, setTransition] = useState<TransitionState>(null);
+  const timerRef = useRef<number>(0);
 
-  const summary = useMemo(() => {
-    const cols = state.data.collections;
-    let startedSets = 0;
-    let ownedCards = 0;
-    let totalValue = 0;
-    let missingStarted = 0;
-    for (let i = 0; i < cols.length; i++) {
-      const c = cols[i];
-      const s = computeStats(c.cards);
-      ownedCards += s.owned;
-      totalValue += s.ownedValue;
-      if (c.kind === 'set' && isStartedSet(c)) {
-        startedSets++;
-        missingStarted += Math.max(0, s.total - s.owned);
-      }
-    }
-    const binders = cols.filter((c) => c.kind === 'binder').length + state.data.trunks.length;
-    const snaps = (state.data.snapshots ?? [])
-      .slice(-14)
-      .map((s) => s.worth)
-      .filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
-    if (totalValue > 0 && (snaps.length === 0 || snaps[snaps.length - 1] !== totalValue)) {
-      snaps.push(totalValue);
-    }
-    const top1 = rankTopCards(cols, 1)[0] ?? null;
-    return {
-      startedSets,
-      totalSets: cols.filter((c) => c.kind === 'set').length,
-      ownedCards,
-      totalValue,
-      binders,
-      missingStarted,
-      sparkValues: snaps,
-      top1Name: top1?.name ?? null,
-      top1Value: top1?.value ?? null,
-    };
-  }, [state.data.collections, state.data.trunks, state.data.snapshots]);
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const nav = (path: string) => {
-    playClick();
-    go(path);
+  const eraCounts = useMemo(() => {
+    const map = new Map<VaultEraId, number>();
+    for (const d of buildEraDrawers(state.data.collections)) {
+      map.set(d.era.id, d.collections.length);
+    }
+    return map;
+  }, [state.data.collections]);
+
+  const navigateWithTransition = (
+    next: TransitionState,
+    action: () => void,
+    ms: number,
+  ) => {
+    window.clearTimeout(timerRef.current);
+    if (prefersReducedMotion()) {
+      action();
+      return;
+    }
+    setTransition(next);
+    timerRef.current = window.setTimeout(() => {
+      // Navigate first and drop the cover only after the next view has painted (two frames),
+      // so there is never an uncovered frame between the cover and the destination.
+      action();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        setTransition(null);
+        setActivePlaque(null);
+        setDrawerOpen(false);
+      }));
+    }, ms);
   };
 
-  const openScanner = () => {
-    playClick();
-    if (window.CardVaultScanner) {
-      window.CardVaultScanner.open('', 0);
-    } else {
-      go('/search');
+  const handlePlaqueTap = (plaque: PlaqueHotspot) => {
+    if (transition) return;
+    setActivePlaque(plaque.id);
+    playUnlock();
+
+    if (plaque.id === 'collections') {
+      setDrawerOpen(true);
+      return;
     }
+
+    if (plaque.id === 'binders') {
+      playFlip();
+      navigateWithTransition(
+        { kind: 'folder-open', label: 'Vault Binders', subtitle: 'Opening Stitched-Leather Binder…' },
+        () => go('/binders'),
+        270,
+      );
+      return;
+    }
+
+    const routes: Record<Exclude<PlaqueId, 'collections' | 'binders'>, () => void> = {
+      'shop-hunt': () => go('/shop-hunt'),
+      top25: () => go('/top25'),
+      portfolio: () => go('/portfolio'),
+      scanner: () => {
+        if (window.CardVaultScanner) {
+          window.CardVaultScanner.open('', 0);
+        } else {
+          go('/search');
+        }
+      },
+      wishlists: () => go('/wishlist'),
+      settings: () => go('/data'),
+    };
+
+    navigateWithTransition(
+      { kind: 'drawer-pop', label: plaque.label },
+      routes[plaque.id],
+      260,
+    );
+  };
+
+  const handleEraSelect = (eraId: VaultEraId, eraLabel: string) => {
+    if (transition) return;
+    playFlip();
+    // Keep the open drawer on screen under the opaque transition cover. Closing it here exposed the
+    // corridor behind the cover while it faded in, which read as a split-second flash.
+    navigateWithTransition(
+      { kind: 'folder-open', label: eraLabel, subtitle: 'Opening Chibi Collector Case…' },
+      () => go(`/collections?era=${eraId}`),
+      260,
+    );
+  };
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    setActivePlaque(null);
   };
 
   return (
-    <div className="vault-game-menu">
-      {/* Full-bleed interior bank vault background (exact final frame of Buster Blader walk-in) */}
+    <div className="vault-fpv-root">
+      {/* Blurred full-bleed ambient corridor backdrop */}
       <img
-        src={VAULT_INTERIOR_BG_URL}
-        alt="Inside the CardVault golden bank vault with Buster Blader"
-        className="vault-gm-bg"
+        src={drawerOpen ? VAULT_DRAWER_OPEN_URL : VAULT_CORRIDOR_FPV_URL}
+        alt=""
+        aria-hidden="true"
+        className="vault-fpv-ambient"
         decoding="async"
       />
-      <div className="vault-gm-scrim" aria-hidden="true" />
 
-      {/* Top compact Game HUD */}
-      <header className="vault-gm-top">
-        <div className="vault-gm-brand">
-          <span className="vault-gm-crest" aria-hidden="true">⚔</span>
-          <span className="vault-gm-title">CARDVAULT</span>
-        </div>
-        <div className="vault-gm-hud-right">
+      {/* First-Person Safety-Deposit Vault Corridor */}
+      <div className={`vault-corridor-stage ${drawerOpen ? 'is-dimmed' : ''}`}>
+        <img
+          src={VAULT_CORRIDOR_FPV_URL}
+          alt="First-person view inside the CardVault safety-deposit vault corridor"
+          className="vault-corridor-img"
+          decoding="async"
+        />
+
+        {PLAQUES.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`vault-plaque-hitbox wall-${p.wall} ${activePlaque === p.id ? 'is-active' : ''}`}
+            style={{ left: p.left, top: p.top, width: p.width, height: p.height }}
+            aria-label={p.label}
+            data-plaque={p.id}
+            onClick={() => handlePlaqueTap(p)}
+          />
+        ))}
+      </div>
+
+      {/* Discreet corner controls */}
+      {!drawerOpen && (
+        <div className="vault-corner-controls">
           <button
             type="button"
-            className="vault-gm-pill"
-            onClick={() => nav('/portfolio')}
-            aria-label="Open Portfolio"
-          >
-            <strong className="mono">{money(summary.totalValue)}</strong>
-            <span className="vault-gm-pill-sep">·</span>
-            <span>{summary.ownedCards.toLocaleString()} cards</span>
-          </button>
-          <button
-            type="button"
-            className={`vault-gm-icon-btn ${audioOn ? 'is-on' : ''}`}
+            className={`vault-corner-icon ${audioOn ? 'is-on' : ''}`}
             onClick={toggleAudio}
-            aria-label={audioOn ? 'Mute vault audio' : 'Enable vault audio'}
-            title={audioOn ? 'Vault audio on' : 'Vault audio muted'}
+            aria-label={audioOn ? 'Mute vault audio' : 'Unmute vault audio'}
+            title={audioOn ? 'Mute vault audio' : 'Play vault music & SFX'}
           >
             {audioOn ? '🔊' : '🔇'}
           </button>
-        </div>
-      </header>
-
-      {/* Center spacer lets Buster Blader & the golden vault shine through */}
-      <div className="vault-gm-hero-window" aria-hidden="true" />
-
-      {/* Main Game Menu Command Tiles (2x3 console-RPG hub layout) */}
-      <section className="vault-gm-commands" aria-label="Vault Game Menu">
-        <div className="vault-gm-grid">
-          <button type="button" className="gm-tile gm-tile-gold" onClick={() => nav('/collections')}>
-            <div className="gm-tile-head">
-              <span className="gm-tile-ico" aria-hidden="true">🏛️</span>
-              <span className="gm-tile-tag">ERA DRAWERS</span>
-            </div>
-            <div className="gm-tile-title">Collections</div>
-            <div className="gm-tile-sub">{summary.startedSets} started · {summary.totalSets} sets</div>
-          </button>
-
-          <button type="button" className="gm-tile gm-tile-crimson" onClick={() => nav('/top25')}>
-            <div className="gm-tile-head">
-              <span className="gm-tile-ico" aria-hidden="true">🏆</span>
-              <span className="gm-tile-tag">AP POLL</span>
-            </div>
-            <div className="gm-tile-title">Top 25</div>
-            <div className="gm-tile-sub">
-              {summary.top1Name ? `#1 ${summary.top1Name}` : 'Most valuable cards'}
-            </div>
-          </button>
-
-          <button type="button" className="gm-tile gm-tile-emerald" onClick={() => nav('/portfolio')}>
-            <div className="gm-tile-head">
-              <span className="gm-tile-ico" aria-hidden="true">📈</span>
-              <MiniSparkline values={summary.sparkValues} />
-            </div>
-            <div className="gm-tile-title">Portfolio</div>
-            <div className="gm-tile-sub">Grails · Ledger · Chart</div>
-          </button>
-
-          <button type="button" className="gm-tile gm-tile-amber" onClick={() => nav('/binders')}>
-            <div className="gm-tile-head">
-              <span className="gm-tile-ico" aria-hidden="true">🔐</span>
-              <span className="gm-tile-tag">SAFE &amp; A–Z</span>
-            </div>
-            <div className="gm-tile-title">Binders</div>
-            <div className="gm-tile-sub">Golden Safe · {summary.binders} vols</div>
-          </button>
-
-          <button type="button" className="gm-tile gm-tile-cyan" onClick={openScanner}>
-            <div className="gm-tile-head">
-              <span className="gm-tile-ico" aria-hidden="true">📷</span>
-              <span className="gm-tile-tag">{hasNativeScanner ? 'CAMERA' : 'LOOKUP'}</span>
-            </div>
-            <div className="gm-tile-title">{hasNativeScanner ? 'Scanner' : 'Quick Scan'}</div>
-            <div className="gm-tile-sub">Jump straight to trunk</div>
-          </button>
-
-          <button type="button" className="gm-tile gm-tile-violet" onClick={() => nav('/shop-hunt')}>
-            <div className="gm-tile-head">
-              <span className="gm-tile-ico" aria-hidden="true">🎯</span>
-              <span className="gm-tile-tag">CARD SHOP</span>
-            </div>
-            <div className="gm-tile-title">Shop Hunt</div>
-            <div className="gm-tile-sub">
-              {summary.missingStarted > 0 ? `${summary.missingStarted.toLocaleString()} holes under cap` : 'Missing binder holes'}
-            </div>
+          <button
+            type="button"
+            className="vault-corner-icon"
+            onClick={() => { playUnlock(); onReplayIntro(); }}
+            aria-label="Replay Buster Blader walk-in"
+            title="Replay Buster Blader walk-in"
+          >
+            ↻
           </button>
         </div>
+      )}
 
-        {/* Compact bottom game-menu action rail */}
-        <nav className="vault-gm-dock" aria-label="Secondary vault actions">
-          <button type="button" className="gm-dock-btn" onClick={() => nav('/search')}>
-            <span>🔎</span><span>Search</span>
-          </button>
-          <button type="button" className="gm-dock-btn" onClick={() => nav('/wishlist')}>
-            <span>★</span><span>Wishlists</span>
-          </button>
-          <button type="button" className="gm-dock-btn" onClick={() => nav('/data')}>
-            <span>⚙</span><span>Settings</span>
-          </button>
-          <button type="button" className="gm-dock-btn" onClick={() => { playClick(); onNew(); }}>
-            <span>＋</span><span>New Set</span>
-          </button>
-          <button type="button" className="gm-dock-btn" onClick={() => { playClick(); onReplayIntro(); }}>
-            <span>▶</span><span>Intro</span>
-          </button>
-        </nav>
-      </section>
+      {/* REAL Unobstructed Open Brushed-Steel Safety-Deposit Drawer for COLLECTIONS */}
+      {drawerOpen && (
+        <div
+          className="vault-open-drawer-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Open Collections Safety-Deposit Drawer"
+        >
+          <div className="vault-open-drawer-stage">
+            <img
+              src={VAULT_DRAWER_OPEN_URL}
+              alt="Open brushed-steel Collections safety-deposit vault drawer"
+              className="vault-corridor-img"
+              decoding="async"
+            />
+
+            {/* Subtle engraved brass return tab at top-left */}
+            <button
+              type="button"
+              className="vault-brass-return-tab"
+              onClick={closeDrawer}
+              aria-label="Back to Vault Corridor"
+            >
+              ← Vault
+            </button>
+
+            {/* 4 Diegetic hitboxes directly on the physical glowing steel divider tabs (MY SETS, DM, GX, 5D'S) */}
+            {DRAWER_MAIN_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="vault-drawer-divider-hitbox"
+                style={{ left: t.left, top: t.top, width: t.width, height: t.height }}
+                data-era-tab={t.id}
+                aria-label={`${t.label} (${eraCounts.get(t.id) ?? 0} sets)`}
+                onClick={() => handleEraSelect(t.id, t.label)}
+              />
+            ))}
+
+            {/* Sleek engraved-brass secondary Era strip tucked along the bottom steel lip */}
+            <div className="vault-drawer-brass-lip" role="group" aria-label="More Eras">
+              {DRAWER_EXTRA_ERAS.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="vault-lip-tab"
+                  data-era-tab={e.id}
+                  onClick={() => handleEraSelect(e.id, e.label)}
+                >
+                  <span>{e.short}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fast GPU-accelerated Drawer Unlock / 3D Collector Folder-Open Transition */}
+      {transition && (
+        <div
+          className={`vault-transition-overlay is-${transition.kind}`}
+          aria-live="polite"
+        >
+          {transition.kind === 'folder-open' ? (
+            <div className="vault-folder-anim">
+              <div className="vault-folder-back" />
+              <div className="vault-folder-pages" />
+              <div className="vault-folder-cover">
+                <span className="vault-folder-crest">CARDVAULT</span>
+                <strong className="vault-folder-label">{transition.label}</strong>
+                <span className="vault-folder-sub">{transition.subtitle}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="vault-slide-anim">
+              <div className="vault-slide-plate">
+                <span className="vault-slide-kicker">UNLOCKING VAULT</span>
+                <strong className="vault-slide-label">{transition.label}</strong>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

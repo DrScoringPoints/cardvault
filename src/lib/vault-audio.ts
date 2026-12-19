@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { vaultAssetUrl } from './vault-icons';
+import { CARD_FLIP_SFX_URL, VAULT_UNLOCK_SFX_URL } from './vault-audio-assets';
 
 const AUDIO_KEY = 'cardvault_vault_audio';
 
@@ -12,6 +13,12 @@ const listeners = new Set<() => void>();
 let ctx: AudioContext | null = null;
 let bgmEl: HTMLAudioElement | null = null;
 let bgmMissing = false;
+let unlockPool: HTMLAudioElement[] = [];
+let flipPool: HTMLAudioElement[] = [];
+let unlockIdx = 0;
+let flipIdx = 0;
+let sfxFallbackOnly = false;
+let gestureHooked = false;
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -27,6 +34,28 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
+function ensureSfxPools() {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined' || sfxFallbackOnly) return;
+  if (!unlockPool.length) {
+    unlockPool = [0, 1].map(() => {
+      const a = new Audio(VAULT_UNLOCK_SFX_URL);
+      a.preload = 'auto';
+      a.volume = 0.65;
+      a.addEventListener('error', () => { sfxFallbackOnly = true; });
+      return a;
+    });
+  }
+  if (!flipPool.length) {
+    flipPool = [0, 1, 2].map(() => {
+      const a = new Audio(CARD_FLIP_SFX_URL);
+      a.preload = 'auto';
+      a.volume = 0.55;
+      a.addEventListener('error', () => { sfxFallbackOnly = true; });
+      return a;
+    });
+  }
+}
+
 function syncBgm() {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
   if (!audioEnabled) {
@@ -37,13 +66,32 @@ function syncBgm() {
   }
   if (bgmMissing) return;
   if (!bgmEl) {
-    const el = new Audio(vaultAssetUrl('vault-audio/vault-bgm.mp3'));
+    const el = new Audio(vaultAssetUrl('vault-audio/vault-bgm.ogg'));
     el.loop = true;
-    el.volume = 0.28;
+    el.preload = 'auto';
+    el.volume = 0.32;
     el.addEventListener('error', () => { bgmMissing = true; });
     bgmEl = el;
   }
-  void bgmEl.play().catch(() => { /* autoplay blocked or file not yet dropped in */ });
+  void bgmEl.play().catch(() => {
+    // Autoplay blocked until first user gesture; hook once to start cleanly on next tap.
+    if (!gestureHooked) {
+      gestureHooked = true;
+      const resume = () => {
+        gestureHooked = false;
+        window.removeEventListener('pointerdown', resume, true);
+        if (audioEnabled && bgmEl && !bgmMissing) {
+          void bgmEl.play().catch(() => {});
+        }
+      };
+      window.addEventListener('pointerdown', resume, true);
+    }
+  });
+}
+
+// If audio was previously enabled by the user, resume BGM on first interaction.
+if (typeof window !== 'undefined' && audioEnabled) {
+  syncBgm();
 }
 
 export function isVaultAudioEnabled(): boolean {
@@ -54,13 +102,14 @@ export function setVaultAudioEnabled(next: boolean): void {
   audioEnabled = next;
   try { localStorage.setItem(AUDIO_KEY, next ? 'on' : 'off'); } catch { /* ignore */ }
   syncBgm();
-  if (next) playVaultClick();
+  if (next) {
+    ensureSfxPools();
+    playVaultUnlock();
+  }
   listeners.forEach((fn) => fn());
 }
 
-/** Subtle metallic bank-safe click SFX (only plays when audio is unmuted). */
-export function playVaultClick(): void {
-  if (!audioEnabled) return;
+function fallbackClick(): void {
   const c = getCtx();
   if (!c) return;
   try {
@@ -79,9 +128,7 @@ export function playVaultClick(): void {
   } catch { /* ignore */ }
 }
 
-/** Crisp Tag Force–style card-flip SFX (only plays when audio is unmuted). */
-export function playCardFlip(): void {
-  if (!audioEnabled) return;
+function fallbackFlip(): void {
   const c = getCtx();
   if (!c) return;
   try {
@@ -100,9 +147,7 @@ export function playCardFlip(): void {
   } catch { /* ignore */ }
 }
 
-/** Deep gold vault chime when entering the vault (only plays when audio is unmuted). */
-export function playVaultUnlock(): void {
-  if (!audioEnabled) return;
+function fallbackUnlock(): void {
   const c = getCtx();
   if (!c) return;
   try {
@@ -120,6 +165,63 @@ export function playVaultUnlock(): void {
       osc.stop(now + i * 0.05 + 0.3);
     });
   } catch { /* ignore */ }
+}
+
+/** Subtle metallic click SFX (only plays when audio is unmuted). */
+export function playVaultClick(): void {
+  if (!audioEnabled) return;
+  syncBgm();
+  if (!sfxFallbackOnly && typeof Audio !== 'undefined') {
+    ensureSfxPools();
+    const el = flipPool[flipIdx++ % flipPool.length];
+    if (el) {
+      try {
+        el.currentTime = 0;
+        el.volume = 0.4;
+        void el.play().catch(fallbackClick);
+        return;
+      } catch { /* fall through */ }
+    }
+  }
+  fallbackClick();
+}
+
+/** Beat's custom card-flip.ogg SFX (only plays when audio is unmuted). */
+export function playCardFlip(): void {
+  if (!audioEnabled) return;
+  syncBgm();
+  if (!sfxFallbackOnly && typeof Audio !== 'undefined') {
+    ensureSfxPools();
+    const el = flipPool[flipIdx++ % flipPool.length];
+    if (el) {
+      try {
+        el.currentTime = 0;
+        el.volume = 0.58;
+        void el.play().catch(fallbackFlip);
+        return;
+      } catch { /* fall through */ }
+    }
+  }
+  fallbackFlip();
+}
+
+/** Beat's custom metallic vault-unlock.ogg SFX (only plays when audio is unmuted). */
+export function playVaultUnlock(): void {
+  if (!audioEnabled) return;
+  syncBgm();
+  if (!sfxFallbackOnly && typeof Audio !== 'undefined') {
+    ensureSfxPools();
+    const el = unlockPool[unlockIdx++ % unlockPool.length];
+    if (el) {
+      try {
+        el.currentTime = 0;
+        el.volume = 0.68;
+        void el.play().catch(fallbackUnlock);
+        return;
+      } catch { /* fall through */ }
+    }
+  }
+  fallbackUnlock();
 }
 
 export function useVaultAudio() {

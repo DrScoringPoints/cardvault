@@ -2357,3 +2357,2348 @@ body {
   filter: none;
   box-shadow: 0 0 10px rgba(245, 208, 108, 0.35);
 }
+
+
+/* === CardVault 1.1.1 First-Person Safety-Deposit Corridor, Pop-Out Drawer, Folder-Open & Unwrapped Top 25 === */
+.vault-fpv-root {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0a0806;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.vault-fpv-ambient {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(22px) brightness(0.45) saturate(1.1);
+  transform: scale(1.12);
+  pointer-events: none;
+}
+.vault-corridor-stage {
+  position: relative;
+  width: min(100vw, calc(100dvh * 9 / 16));
+  aspect-ratio: 9 / 16;
+  max-height: 100dvh;
+  z-index: 1;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.75);
+}
+.vault-corridor-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+}
+.vault-plaque-hitbox {
+  position: absolute;
+  z-index: 3;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: box-shadow 180ms ease, background-color 180ms ease, transform 140ms ease;
+}
+.vault-plaque-hitbox:hover,
+.vault-plaque-hitbox:focus-visible {
+  background: radial-gradient(ellipse at center, rgba(245, 208, 108, 0.22) 0%, rgba(245, 208, 108, 0) 76%);
+  box-shadow: inset 0 0 18px rgba(245, 208, 108, 0.35), 0 0 24px rgba(245, 208, 108, 0.28);
+}
+.vault-plaque-hitbox:active,
+.vault-plaque-hitbox.is-active {
+  background: radial-gradient(ellipse at center, rgba(254, 240, 138, 0.38) 0%, rgba(245, 208, 108, 0.06) 75%);
+  box-shadow: inset 0 0 22px rgba(254, 240, 138, 0.55), 0 0 32px rgba(245, 208, 108, 0.48);
+  transform: scale(0.985);
+}
+
+.vault-corner-controls {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+}
+.vault-corner-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 208, 108, 0.3);
+  background: rgba(14, 11, 8, 0.52);
+  color: rgba(254, 243, 199, 0.9);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+}
+.vault-corner-icon.is-on {
+  border-color: rgba(245, 208, 108, 0.75);
+  background: rgba(180, 130, 34, 0.38);
+  box-shadow: 0 0 14px rgba(245, 208, 108, 0.35);
+}
+.vault-corner-icon:active { transform: scale(0.92); }
+
+/* Slide-Out Safety-Deposit Drawer Overlay */
+.vault-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 5, 4, 0.76);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  animation: vaultFadeIn 220ms ease-out both;
+}
+.vault-drawer-modal {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: 88dvh;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(245, 208, 108, 0.45);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 36px rgba(245, 208, 108, 0.22);
+  background: #14100b;
+  display: flex;
+  flex-direction: column;
+  animation: vaultDrawerSlideOut 310ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.vault-drawer-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.42;
+  pointer-events: none;
+}
+.vault-drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 12, 8, 0.72) 0%, rgba(16, 12, 8, 0.58) 38%, rgba(12, 9, 6, 0.92) 100%);
+  pointer-events: none;
+}
+.vault-drawer-content {
+  position: relative;
+  z-index: 2;
+  padding: 18px 16px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vault-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vault-drawer-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f5d06c;
+}
+.vault-drawer-title {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff8e1;
+}
+.vault-drawer-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 208, 108, 0.4);
+  background: rgba(15, 12, 8, 0.72);
+  color: #fef3c7;
+  font-size: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.vault-drawer-hint {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(254, 243, 199, 0.85);
+}
+.vault-era-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vault-era-tab {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 208, 108, 0.34);
+  border-left: 4px solid var(--tab-accent, #f5d06c);
+  background: linear-gradient(90deg, rgba(36, 28, 18, 0.88), rgba(20, 16, 11, 0.9));
+  color: #fff8e1;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.vault-era-tab:hover,
+.vault-era-tab:active {
+  transform: translateX(4px);
+  border-color: rgba(245, 208, 108, 0.75);
+  box-shadow: 0 6px 18px rgba(245, 208, 108, 0.18);
+}
+.vault-era-tab-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vault-era-tab-label {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fef3c7;
+}
+.vault-era-tab-years {
+  font-size: 11px;
+  color: rgba(245, 208, 108, 0.75);
+}
+.vault-era-tab-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 208, 108, 0.14);
+  border: 1px solid rgba(245, 208, 108, 0.3);
+  border-radius: 999px;
+  padding: 4px 10px;
+  flex-shrink: 0;
+}
+
+/* 3D Collector Folder-Open & Metallic Vault Unlock Transitions */
+.vault-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(8, 6, 4, 0.82);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  animation: vaultFadeIn 140ms ease-out both;
+}
+.vault-folder-anim {
+  position: relative;
+  width: 240px;
+  height: 300px;
+  transform-style: preserve-3d;
+}
+.vault-folder-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #2b2113, #120d08);
+  border: 2px solid rgba(245, 208, 108, 0.45);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8);
+}
+.vault-folder-pages {
+  position: absolute;
+  inset: 8px;
+  border-radius: 10px;
+  background: radial-gradient(circle at center, rgba(245, 208, 108, 0.42), rgba(20, 15, 9, 0.92));
+  box-shadow: inset 0 0 28px rgba(254, 240, 138, 0.45);
+}
+.vault-folder-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3c2e19 0%, #1d150c 60%, #110c07 100%);
+  border: 2px solid #f5d06c;
+  transform-origin: left center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 12px 36px rgba(245, 208, 108, 0.25);
+  animation: vaultFolderSwingOpen 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.vault-folder-crest {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: #f5d06c;
+}
+.vault-folder-label {
+  font-size: 20px;
+  font-weight: 900;
+  color: #fffbeb;
+}
+.vault-folder-sub {
+  font-size: 12px;
+  color: rgba(254, 243, 199, 0.82);
+}
+
+.vault-slide-anim {
+  position: relative;
+  padding: 26px 32px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 208, 108, 0.65);
+  background: linear-gradient(145deg, rgba(44, 34, 20, 0.96), rgba(18, 14, 10, 0.98));
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.85), 0 0 38px rgba(245, 208, 108, 0.28);
+  text-align: center;
+  animation: vaultPlatePop 260ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.vault-slide-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: #f5d06c;
+  margin-bottom: 4px;
+}
+.vault-slide-label {
+  font-size: 22px;
+  font-weight: 900;
+  color: #fffbeb;
+}
+
+.vault-folder-enter {
+  animation: vaultFolderPageReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vaultFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes vaultDrawerSlideOut {
+  from { opacity: 0; transform: perspective(900px) translateX(-28px) translateZ(-80px) scale(0.92); }
+  to { opacity: 1; transform: perspective(900px) translateX(0) translateZ(0) scale(1); }
+}
+@keyframes vaultFolderSwingOpen {
+  0% { transform: rotateY(0deg) scale(1); opacity: 1; }
+  100% { transform: rotateY(-78deg) scale(1.04); opacity: 0.25; }
+}
+@keyframes vaultPlatePop {
+  0% { opacity: 0; transform: perspective(800px) translateZ(-120px) scale(0.86); }
+  100% { opacity: 1; transform: perspective(800px) translateZ(0) scale(1.02); }
+}
+@keyframes vaultFolderPageReveal {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-drawer-modal,
+  .vault-folder-cover,
+  .vault-slide-anim,
+  .vault-folder-enter {
+    animation: none !important;
+  }
+}
+
+/* === Top 25 Zero-Clip Overrides & Full-Screen Card Detail View === */
+.top25-page {
+  overflow-x: visible;
+}
+.top25-page .poll-champ-body {
+  align-items: flex-start;
+}
+.top25-page .poll-champ-name {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.28;
+}
+.top25-page .poll-row {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  min-height: 64px;
+  height: auto;
+  overflow: visible;
+}
+.top25-page .poll-rank-col {
+  flex-shrink: 0;
+  min-width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding-top: 2px;
+}
+.top25-page .poll-thumb {
+  width: 38px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(245, 208, 108, 0.35);
+  background: #0b0e1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.top25-page .poll-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.top25-page .poll-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}
+.top25-page .poll-card-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.32;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.top25-page .poll-price-col {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-left: 4px;
+}
+.top25-page .poll-price {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde68a;
+  white-space: nowrap;
+}
+.top25-page .poll-kpi-label,
+.top25-page .poll-kpi-val,
+.top25-page .poll-title,
+.top25-page .poll-sub,
+.top25-page .poll-arv-title,
+.top25-page .poll-arv-sub {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: break-word;
+}
+
+/* Full-Screen Top 25 Card Detail View */
+.poll-detail-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: radial-gradient(circle at top, #1d160c 0%, #0b0d14 60%, #06070c 100%);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: vaultFadeIn 180ms ease-out both;
+}
+.poll-detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(245, 208, 108, 0.25);
+  background: rgba(10, 11, 18, 0.88);
+  flex-shrink: 0;
+}
+.poll-detail-back {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 208, 108, 0.4);
+  background: rgba(245, 208, 108, 0.12);
+  color: #fef3c7;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+.poll-detail-rank-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fde68a;
+}
+.poll-detail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 16px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.poll-detail-art-wrap {
+  width: min(260px, 70vw);
+  aspect-ratio: 421 / 614;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid rgba(245, 208, 108, 0.65);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(245, 208, 108, 0.22);
+  background: #0d101c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.poll-detail-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.poll-detail-art-fallback {
+  font-size: 42px;
+  font-weight: 900;
+  color: #f5d06c;
+}
+.poll-detail-body {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.poll-detail-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #fffbeb;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.poll-detail-price-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(245, 208, 108, 0.45);
+  background: linear-gradient(135deg, rgba(245, 208, 108, 0.16), rgba(20, 16, 10, 0.85));
+}
+.poll-detail-price-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(254, 243, 199, 0.78);
+}
+.poll-detail-price-val {
+  font-size: 28px;
+  font-weight: 900;
+  color: #fde68a;
+}
+.poll-detail-unit-wrap {
+  text-align: right;
+}
+.poll-detail-unit {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fef3c7;
+}
+.poll-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.poll-detail-cell {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 20, 34, 0.82);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.poll-detail-cell-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(148, 163, 184, 0.88);
+}
+.poll-detail-cell-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.poll-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.poll-detail-actions .btn {
+  flex: 1 1 160px;
+  justify-content: center;
+}
+
+
+/* ============================================================================
+   CardVault 1.1.1 v2 — Unified Luxury Bank-Vault Design System
+   Obsidian #0b0c0e · Brushed Gunmetal Steel · Backlit Engraved Brass #d4af37
+   Charcoal Velvet #0e0f12 · Warm Golden Spotlights
+   ============================================================================ */
+
+.vault-theme.is-vault-sub {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.14) 0%, rgba(11, 12, 14, 0) 48%),
+    linear-gradient(180deg, #131417 0%, #0b0c0e 40%, #09090b 100%);
+  color: #f3efe4;
+  min-height: 100dvh;
+}
+.vault-theme.is-vault-sub .vault-sub-header {
+  background: linear-gradient(180deg, #1e1d1b 0%, #141416 100%);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+}
+.vault-theme.is-vault-sub .vault-back-btn,
+.vault-theme.is-vault-sub .vault-mini-btn {
+  background: linear-gradient(180deg, #2b2419 0%, #191510 100%);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #f5d77f;
+}
+.vault-theme.is-vault-sub .vault-sub-title {
+  color: #f5d77f;
+  letter-spacing: 0.16em;
+  font-weight: 900;
+  text-shadow: 0 1px 10px rgba(212, 175, 55, 0.25);
+}
+.vault-theme.is-vault-sub .panel,
+.vault-steel-panel {
+  background: linear-gradient(160deg, #1a1b1f 0%, #111215 65%, #0d0e10 100%);
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.08), 0 12px 30px rgba(0, 0, 0, 0.6);
+  color: #f3efe4;
+}
+.vault-theme.is-vault-sub .title {
+  color: #fbf4dd;
+}
+.vault-theme.is-vault-sub .vault-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #d4af37;
+  text-transform: uppercase;
+}
+.vault-brass-btn,
+.vault-theme.is-vault-sub .btn:not(.ghost) {
+  background: linear-gradient(180deg, #e5c467 0%, #b88b2a 100%);
+  border: 1px solid #f7df94;
+  color: #161108;
+  font-weight: 800;
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.25);
+}
+.vault-theme.is-vault-sub .btn.ghost,
+.vault-brass-mini {
+  background: linear-gradient(180deg, #24211b 0%, #151412 100%);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  color: #f5d77f;
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.vault-theme.is-vault-sub .input,
+.vault-brass-input {
+  background: #0d0e11;
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  color: #f8f3e3;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  width: 100%;
+}
+.vault-theme.is-vault-sub .input:focus,
+.vault-brass-input:focus {
+  outline: none;
+  border-color: #f5d77f;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.22);
+}
+.vault-theme.is-vault-sub .chip {
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  color: #f5e2a8;
+}
+
+/* === 1. Buster Blader Preload Buffer + Slow Follow-In === */
+.vault-splash-img.is-slow-push {
+  animation: vaultSlowFollowIn 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+@keyframes vaultSlowFollowIn {
+  from { transform: scale(1); filter: brightness(1); }
+  to { transform: scale(1.16); filter: brightness(1.1); }
+}
+.vault-splash-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 28px;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  transition: opacity 380ms ease;
+}
+.vault-splash-hud.is-hidden { opacity: 0; }
+.vault-splash-brass-text {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.26em;
+  color: #f5d77f;
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 0 18px rgba(212, 175, 55, 0.55);
+}
+.vault-splash-gold-line {
+  width: min(240px, 68vw);
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.24);
+  overflow: hidden;
+  position: relative;
+}
+.vault-splash-gold-line span {
+  display: block;
+  height: 100%;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, #f5d77f, #fff3c4, transparent);
+  animation: vaultGoldSweep 1.3s ease-in-out infinite;
+}
+.vault-splash-gold-line span.is-full {
+  width: 100%;
+  animation: none;
+  background: linear-gradient(90deg, #b88b2a, #fff3c4, #b88b2a);
+}
+@keyframes vaultGoldSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+/* === 2. Real Unobstructed Open Brushed-Steel Drawer (COLLECTIONS) === */
+.vault-corridor-stage.is-dimmed {
+  opacity: 0.12;
+  transition: opacity 220ms ease;
+}
+.vault-open-drawer-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 7, 5, 0.65);
+  animation: vaultDrawerSlideOut 300ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.vault-open-drawer-stage {
+  position: relative;
+  width: min(100vw, calc(100dvh * 9 / 16));
+  aspect-ratio: 9 / 16;
+  max-height: 100dvh;
+  box-shadow: 0 0 64px rgba(0, 0, 0, 0.85);
+}
+.vault-brass-return-tab {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 14px;
+  z-index: 6;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 215, 127, 0.6);
+  background: linear-gradient(180deg, rgba(48, 37, 21, 0.88) 0%, rgba(22, 17, 10, 0.92) 100%);
+  color: #f5d77f;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+}
+.vault-drawer-divider-hitbox {
+  position: absolute;
+  z-index: 5;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: box-shadow 160ms ease, background-color 160ms ease;
+}
+.vault-drawer-divider-hitbox:hover,
+.vault-drawer-divider-hitbox:active,
+.vault-drawer-divider-hitbox:focus-visible {
+  background: radial-gradient(ellipse at center, rgba(245, 215, 127, 0.32) 0%, rgba(245, 215, 127, 0) 75%);
+  box-shadow: inset 0 0 18px rgba(245, 215, 127, 0.55), 0 0 24px rgba(212, 175, 55, 0.45);
+}
+.vault-drawer-brass-lip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: nowrap;
+  padding: 7px 8px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(30, 26, 20, 0.9) 0%, rgba(15, 13, 10, 0.95) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+}
+.vault-lip-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: linear-gradient(180deg, #3c2f1a 0%, #20180d 100%);
+  color: #f5d77f;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-align: center;
+}
+.vault-lip-tab:active {
+  background: linear-gradient(180deg, #d4af37 0%, #9b7320 100%);
+  color: #141008;
+}
+
+/* === 3. Menu 1 — Velvet-Lined Steel Chibi Collector Case (mockup-menu-1) === */
+.vault-case-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.vault-case-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 2px 4px 0;
+  scrollbar-width: none;
+}
+.vault-case-tabs::-webkit-scrollbar { display: none; }
+.vault-case-tab {
+  flex: 0 0 auto;
+  padding: 9px 13px 8px;
+  border-radius: 10px 10px 0 0;
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  border-bottom: none;
+  background: linear-gradient(180deg, #382e1e 0%, #211a10 100%);
+  color: rgba(245, 215, 127, 0.8);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.vault-case-tab.is-active {
+  background: linear-gradient(180deg, #f3d274 0%, #b58826 100%);
+  color: #171209;
+  border-color: #fde9a8;
+  box-shadow: 0 -4px 18px rgba(212, 175, 55, 0.35);
+}
+.vault-case-tray {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.1) 0%, transparent 45%),
+    linear-gradient(180deg, #1b1c20 0%, #111215 100%);
+  border: 2px solid rgba(212, 175, 55, 0.42);
+  border-radius: 0 14px 14px 14px;
+  padding: 12px;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.85), 0 16px 40px rgba(0, 0, 0, 0.7);
+}
+.vault-case-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.vault-case-rail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.vault-case-era-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #fbf4dd;
+}
+.vault-case-era-sub {
+  font-size: 11px;
+  color: #d4af37;
+}
+.vault-case-rail-actions {
+  display: flex;
+  gap: 6px;
+}
+.vault-case-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.velvet-bay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 680px) {
+  .velvet-bay-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 980px) {
+  .velvet-bay-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.velvet-bay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 10px 10px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 34%, #1a1b20 0%, #0d0e11 72%, #08090b 100%);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  box-shadow: inset 0 6px 22px rgba(0, 0, 0, 0.9), inset 0 -1px 0 rgba(212, 175, 55, 0.14);
+  cursor: pointer;
+  text-align: center;
+  color: #f3efe4;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.velvet-bay:hover,
+.velvet-bay:active {
+  transform: translateY(-2px);
+  border-color: rgba(245, 215, 127, 0.65);
+  box-shadow: inset 0 6px 22px rgba(0, 0, 0, 0.9), 0 0 22px rgba(212, 175, 55, 0.22);
+}
+.velvet-bay-stage {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.velvet-chibi-img {
+  max-width: 108px;
+  max-height: 108px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 12px rgba(212, 175, 55, 0.16));
+}
+.velvet-sig-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.75);
+}
+.velvet-sig-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.velvet-emblem {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(212, 175, 55, 0.42);
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.16), rgba(10, 10, 12, 0.92));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f5d77f;
+  font-weight: 900;
+  font-size: 16px;
+}
+.velvet-new-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #d4af37;
+  color: #141008;
+}
+.velvet-brass-plaque {
+  margin-top: 6px;
+  padding: 4px 14px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #b8923a 0%, #7d5d1e 55%, #5b4314 100%);
+  border: 1px solid rgba(248, 224, 148, 0.75);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 245, 200, 0.45);
+}
+.velvet-brass-code {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #161006;
+  text-shadow: 0 1px 0 rgba(255, 238, 175, 0.45);
+}
+.velvet-progress-glow {
+  width: 68%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.16);
+  margin: 8px 0 6px;
+  overflow: hidden;
+}
+.velvet-progress-glow span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #d4af37, #fff1b8);
+  box-shadow: 0 0 10px rgba(245, 215, 127, 0.85);
+  border-radius: 999px;
+}
+.velvet-bay-meta {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.velvet-set-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ebe4d2;
+  line-height: 1.25;
+}
+.velvet-set-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(235, 228, 210, 0.72);
+  margin-top: 2px;
+}
+
+/* === 4. Menu 2 — Obsidian & Brass Top 25 Vault Poll Leaderboard (mockup-menu-2) === */
+.vault-poll-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vault-poll-header-plaque {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #b8913a 0%, #7a5c1f 60%, #5c4415 100%);
+  border: 1.5px solid #f7df94;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75), 0 0 24px rgba(212, 175, 55, 0.25);
+}
+.vault-poll-plaque-text {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.14em;
+  color: #161006 !important;
+  text-shadow: 0 1px 0 rgba(255, 240, 185, 0.45);
+}
+.vault-poll-rivet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff5cc, #5a4011);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.vault-poll-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.vault-poll-stat {
+  background: linear-gradient(180deg, #1b1b1e 0%, #101114 100%);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vault-poll-stat .poll-kpi-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(245, 215, 127, 0.75);
+}
+.vault-poll-stat .poll-kpi-val {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fef3c7;
+}
+.vault-champ-plaque {
+  width: 100%;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 16px 16px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #c69d43 0%, #8e6b24 48%, #5e4414 100%) !important;
+  border: 2px solid #fbe49d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 214, 0.65), 0 16px 40px rgba(0, 0, 0, 0.78), 0 0 32px rgba(212, 175, 55, 0.25) !important;
+  text-align: center !important;
+  cursor: pointer;
+}
+.vault-champ-crown { font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6)); }
+.vault-champ-rank {
+  font-size: 26px;
+  font-weight: 900;
+  color: #1c1406;
+  text-shadow: 0 1px 0 rgba(255, 240, 180, 0.55);
+  line-height: 1;
+}
+.vault-champ-crystal {
+  width: 104px;
+  height: 148px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 250, 230, 0.85);
+  box-shadow: 0 0 26px rgba(255, 248, 214, 0.45), 0 10px 26px rgba(0, 0, 0, 0.7);
+  background: #0d0e11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vault-champ-crystal img { width: 100%; height: 100%; object-fit: cover; }
+.vault-champ-name {
+  font-size: 19px !important;
+  font-weight: 900 !important;
+  color: #150f05 !important;
+  text-shadow: 0 1px 0 rgba(255, 240, 180, 0.45);
+}
+.vault-champ-price {
+  font-size: 24px !important;
+  font-weight: 900 !important;
+  color: #fff9db !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+.vault-champ-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vault-nameplate-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vault-nameplate-bar {
+  background: linear-gradient(180deg, #27231d 0%, #171512 58%, #11100e 100%) !important;
+  border: 1px solid rgba(212, 175, 55, 0.42) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.14), 0 5px 16px rgba(0, 0, 0, 0.65);
+}
+.vault-nameplate-bar.is-top5 {
+  border-color: rgba(245, 215, 127, 0.68) !important;
+}
+.vault-crystal-thumb {
+  border: 1.5px solid rgba(245, 215, 127, 0.65) !important;
+  box-shadow: 0 0 12px rgba(245, 215, 127, 0.2);
+}
+.vault-bar-rank .poll-rank-num {
+  color: #f5d77f !important;
+  font-weight: 900;
+}
+
+/* === 5. Menu 3 — Glass & Brass Portfolio + Trophy Display Case (mockup-menu-3) === */
+.vault-cabinet-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vault-cabinet-bezel {
+  background: linear-gradient(180deg, #1d1e22 0%, #121316 100%);
+  border: 2px solid rgba(212, 175, 55, 0.42);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.8), 0 14px 36px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vault-cabinet-lights {
+  display: flex;
+  justify-content: space-around;
+  padding: 0 24px;
+}
+.vault-cabinet-lights span {
+  width: 28px;
+  height: 4px;
+  border-radius: 999px;
+  background: #fff3c4;
+  box-shadow: 0 2px 18px 4px rgba(245, 215, 127, 0.65);
+}
+.vault-cabinet-top-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 390px) {
+  .vault-cabinet-top-grid { grid-template-columns: 1fr; }
+}
+.vault-brass-wealth-plate {
+  position: relative;
+  padding: 14px 14px 12px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #c9a148 0%, #8f6b24 58%, #634815 100%);
+  border: 1.5px solid #fae39c;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 215, 0.55), 0 8px 20px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vault-plate-screw {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff4cc, #4f390e);
+}
+.vault-plate-screw.tl { top: 6px; left: 6px; }
+.vault-plate-screw.tr { top: 6px; right: 6px; }
+.vault-plate-screw.bl { bottom: 6px; left: 6px; }
+.vault-plate-screw.br { bottom: 6px; right: 6px; }
+.vault-wealth-kicker {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #211706;
+}
+.vault-wealth-amount {
+  font-size: 24px;
+  font-weight: 900;
+  color: #150f05;
+  text-shadow: 0 1px 0 rgba(255, 240, 185, 0.45);
+}
+.vault-wealth-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(25, 18, 6, 0.85);
+}
+.vault-smoked-spark-box {
+  background: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.15), #0b0c0e 80%);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+.vault-etched-spark {
+  width: 100%;
+  height: 58px;
+  filter: drop-shadow(0 0 8px rgba(245, 215, 127, 0.75));
+}
+.vault-cabinet-poll-link {
+  background: transparent;
+  border: none;
+  color: #f5d77f;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+/* Engraved Brass Selector Tabs (shared by Portfolio & Binders) */
+.vault-brass-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.vault-brass-tab {
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: linear-gradient(180deg, #352b1b 0%, #1d170e 100%);
+  color: rgba(245, 215, 127, 0.82);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  text-align: center;
+}
+.vault-brass-tab.is-active {
+  background: linear-gradient(180deg, #ebc96a 0%, #ab8024 100%);
+  color: #161006;
+  border-color: #fde9a8;
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+}
+
+/* Trophy Case Velvet Shelves + Crystal Acrylic Cases */
+.vault-cabinet-page .trophy-case-wrap {
+  background: linear-gradient(180deg, #161513 0%, #0d0d0f 100%);
+  border: 2px solid rgba(212, 175, 55, 0.38);
+  border-radius: 16px;
+  padding: 14px 12px;
+  box-shadow: inset 0 12px 34px rgba(0, 0, 0, 0.9);
+}
+.vault-cabinet-page .trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.vault-cabinet-page .trophy-slot {
+  background: radial-gradient(circle at 50% 0%, rgba(245, 215, 127, 0.14), #0c0d10 70%) !important;
+  border: 1px solid rgba(212, 175, 55, 0.32) !important;
+  border-bottom: 3px solid #b58826 !important;
+  border-radius: 10px !important;
+  padding: 8px 6px !important;
+}
+.vault-cabinet-page .trophy-card-frame {
+  border: 2px solid rgba(255, 250, 235, 0.65) !important;
+  box-shadow: 0 0 14px rgba(255, 245, 210, 0.25), 0 8px 18px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* === 6. Menu 4 — Open Stitched-Leather 9-Pocket Binder on Vault Desk (mockup-menu-4) === */
+.vault-binders-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vault-leather-desk-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vault-binder-desk-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vault-desk-title {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: #fbf4dd;
+}
+.vault-desk-value-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.vault-desk-val {
+  font-size: 18px;
+  font-weight: 900;
+  color: #f5d77f;
+}
+.vault-leather-binder {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 8px;
+  padding: 12px 12px 12px 8px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #221f1c 0%, #141210 65%, #0e0d0c 100%);
+  border: 2px solid #3c342a;
+  outline: 1px dashed rgba(212, 175, 55, 0.28);
+  outline-offset: -6px;
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 240, 200, 0.08);
+}
+.vault-binder-rings {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10px 0;
+  background: linear-gradient(90deg, #523d15 0%, #b88f37 45%, #f5d77f 60%, #5b4316 100%);
+  border-radius: 10px;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.6);
+}
+.vault-binder-ring {
+  width: 24px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff1be 0%, #b88b2a 55%, #4a3510 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+}
+.vault-nine-pocket-page {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding: 8px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(16, 17, 20, 0.82) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.vault-pocket-slot {
+  position: relative;
+  aspect-ratio: 421 / 614;
+  border-radius: 7px;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 11, 14, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.vault-pocket-slot.is-owned {
+  border-color: rgba(245, 215, 127, 0.68);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
+}
+.vault-pocket-slot.is-missing {
+  opacity: 0.45;
+  filter: grayscale(0.65);
+}
+.vault-pocket-slot.is-empty {
+  cursor: default;
+  background: rgba(14, 15, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.vault-pocket-emboss {
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.vault-pocket-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vault-pocket-fallback {
+  font-size: 10px;
+  font-weight: 700;
+  color: #e5dcc5;
+  padding: 4px;
+  text-align: center;
+}
+.vault-pocket-price {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fef3c7;
+  background: rgba(10, 9, 8, 0.84);
+  border-radius: 4px;
+  padding: 1px 4px;
+  text-align: center;
+}
+.vault-binder-desk-lip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1d1c1a 0%, #101012 100%);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+.vault-brass-arrow-btn {
+  width: 44px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #f5d77f;
+  background: linear-gradient(180deg, #d7b154 0%, #8f6a21 100%);
+  color: #161006;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.vault-brass-arrow-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.vault-desk-page-label {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #f5d77f;
+}
+.vault-trunks-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vault-trunk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.vault-trunk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vault-trunk-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #1d1b18 0%, #121110 100%);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  color: #f3efe4;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* === 7. Wishlist Zero-Overlap Vault Cards & Card Scanner Hero === */
+.vault-wish-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1b1a17 0%, #111113 100%);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  margin-bottom: 8px;
+}
+.vault-wish-card.is-hit {
+  border-color: rgba(52, 211, 153, 0.65);
+}
+.vault-wish-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vault-wish-name-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.vault-wish-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fbf4dd;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.vault-wish-price {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 900;
+  color: #f5d77f;
+}
+.vault-wish-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vault-wish-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(212, 175, 55, 0.14);
+}
+.vault-wish-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #e5dcc5;
+}
+.vault-wish-target .input.tiny {
+  width: 78px;
+  padding: 5px 8px;
+}
+.vault-scanner-hero {
+  background: linear-gradient(155deg, #1d1b17 0%, #111215 100%);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+/* 1.1.1 v2.1 Splash centering + seamless chibi velvet blend */
+.vault-splash-stage {
+  position: relative;
+  width: 100% !important;
+  height: 100dvh !important;
+  overflow: hidden;
+  background: #09090b;
+}
+.vault-splash-img,
+.vault-splash-video,
+.vault-splash-interior {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+.vault-splash-hud {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  transform: none !important;
+  text-align: center !important;
+  bottom: max(36px, env(safe-area-inset-bottom)) !important;
+}
+.velvet-chibi-img {
+  border-radius: 14px;
+  -webkit-mask-image: radial-gradient(ellipse 68% 70% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 68% 70% at 50% 50%, #000 58%, transparent 100%);
+}
+
+/* 1.1.1 v2.2 Clean Buster Blader Loader -> Slow First-Person POV Walk Into Vault */
+.vault-splash-img {
+  transform-origin: 41% 45%;
+  will-change: transform, filter;
+}
+/* CSS zoom walk removed: the walk-in is now the real vault-walkin.mp4 video */
+@keyframes vault-pov-walkin {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: brightness(1);
+  }
+  22% {
+    transform: scale(1.18) translate3d(0.4%, -0.7%, 0);
+    filter: brightness(1.03);
+  }
+  46% {
+    transform: scale(1.48) translate3d(-0.3%, 0.4%, 0);
+    filter: brightness(1.08);
+  }
+  72% {
+    transform: scale(1.98) translate3d(0.2%, -0.5%, 0);
+    filter: brightness(1.18);
+  }
+  100% {
+    transform: scale(3.05) translate3d(0, 0, 0);
+    filter: brightness(1.32);
+  }
+}
+.vault-splash-bloom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 41% 45%, rgba(255, 224, 145, 0.72) 0%, rgba(212, 165, 58, 0.28) 38%, rgba(10, 10, 14, 0) 72%);
+  transition: opacity 1.6s ease-in;
+}
+.vault-splash-bloom.is-active {
+  opacity: 1;
+}
+.vault-splash-interior {
+  opacity: 0;
+  transform: scale(1.08);
+  transition: opacity 0.65s ease-out, transform 0.75s ease-out;
+  z-index: 3;
+}
+.vault-splash-interior.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.vault-splash-hud {
+  z-index: 5;
+  transition: opacity 0.35s ease-out;
+}
+.vault-splash-hud.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ===== 1.1.1 v3: photographic vault backdrops + real walk-in video ===== */
+.vault-splash-video {
+  object-fit: cover !important;
+  object-position: center !important;
+  z-index: 2;
+  opacity: 0;
+  transition: none;
+}
+.vault-splash-video.is-visible { opacity: 1; z-index: 4; }
+.vault-splash-img { transform: none !important; animation: none !important; filter: none !important; z-index: 3; }
+.vault-splash-interior { z-index: 5; transform: none; }
+
+/* Shared photographic backdrop for vault sub-screens */
+.app.is-vault-sub main { position: relative; }
+.vault-binders-desk,
+.vault-case-frame,
+.portfolio-page.vault-cabinet-page,
+.top25-page.vault-poll-wall {
+  position: relative;
+  isolation: isolate;
+  background-color: #0a0a0c;
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: 100% 100%;
+}
+
+/* ---------- BINDERS: stitched leather binder photo ---------- */
+.vault-binders-desk {
+  background-image: none;
+  padding: 6px 8px 8px;
+  min-height: calc(100dvh - var(--top-h, 56px));
+  display: flex;
+  flex-direction: column;
+}
+.vault-binders-desk .vault-brass-tabs { margin: 2px 4px 6px; flex: 0 0 auto; }
+.vault-leather-desk-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.vault-binder-value-plaque {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  margin: 0 0 6px;
+  border-radius: 6px;
+  border: 1px solid #8a6a24;
+  background: linear-gradient(180deg, #f1d27a 0%, #c9a13f 45%, #9c7722 100%);
+  color: #2a1d05;
+  box-shadow: 0 2px 6px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.45);
+  font-weight: 700;
+  letter-spacing: .04em;
+  max-width: 100%;
+}
+.vault-binder-value-name {
+  font-size: 12px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 46vw;
+}
+.vault-binder-value-plaque .vault-desk-val { color: #2a1d05; font-size: 15px; }
+.vault-binder-value-plaque .vault-brass-mini { font-size: 11px; padding: 2px 8px; }
+.vault-binder-empty-note {
+  align-self: center;
+  font-size: 11px;
+  color: #e8cf86;
+  margin-bottom: 4px;
+  text-shadow: 0 1px 2px #000;
+}
+.vault-leather-binder-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 720 / 1280;
+  max-height: calc(100dvh - var(--top-h, 56px) - 118px);
+  margin: 0 auto;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 0 !important;
+}
+/* When height is capped, keep the photo proportional by sizing width from height */
+@supports (aspect-ratio: 1) {
+  .vault-leather-binder-photo {
+    width: min(100%, calc((100dvh - var(--top-h, 56px) - 118px) * 720 / 1280));
+  }
+}
+.vault-binder-photo-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+.vault-nine-pocket-photo {
+  position: absolute !important;
+  left: 22.6% !important;
+  top: 23.6% !important;
+  width: 67.2% !important;
+  height: 51.2% !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  grid-template-rows: repeat(3, 1fr) !important;
+  gap: 2.2% 2.4% !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.vault-nine-pocket-photo .vault-pocket-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 3.5% !important;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vault-nine-pocket-photo .vault-pocket-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.55));
+}
+.vault-nine-pocket-photo .vault-pocket-slot.is-missing .vault-pocket-card-img {
+  opacity: .38;
+  filter: grayscale(.7);
+}
+.vault-nine-pocket-photo .vault-pocket-emboss { display: none; }
+.vault-nine-pocket-photo .vault-pocket-fallback {
+  font-size: 9px;
+  line-height: 1.15;
+  color: #f3e2ad;
+  text-align: center;
+  padding: 2px;
+  text-shadow: 0 1px 2px #000;
+}
+.vault-nine-pocket-photo .vault-pocket-price {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 4%;
+  font-size: 9px;
+  text-align: center;
+  color: #ffe9a8;
+  background: rgba(10, 8, 4, .62);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+/* Page controls sit on the brushed-steel desk lip of the photo */
+.vault-leather-desk-wrap .vault-binder-desk-lip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 5.5%;
+  width: min(86%, 420px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  z-index: 3;
+}
+
+/* ---------- COLLECTIONS: brushed-steel velvet collector case ---------- */
+.vault-case-frame {
+  background-image: url('/vault-art/vault-bg-chibi-case.webp');
+  background-size: 100% 100%;
+  padding: 9% 7% 7% !important;
+  min-height: calc(100dvh - var(--top-h, 56px));
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.vault-case-frame .vault-case-tray {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.vault-case-frame .velvet-bay {
+  background: linear-gradient(180deg, rgba(8,8,10,.18), rgba(8,8,10,.42)) !important;
+  border: 1px solid rgba(212,175,55,.28) !important;
+  box-shadow: inset 0 0 18px rgba(0,0,0,.45) !important;
+}
+.vault-case-frame .vault-case-tab,
+.vault-binders-desk .vault-brass-tab,
+.portfolio-page .vault-brass-tab {
+  background: linear-gradient(180deg, #e9c86a 0%, #b98f33 55%, #7d5d1a 100%) !important;
+  color: #2a1d05 !important;
+  border: 1px solid #6d5016 !important;
+  text-shadow: 0 1px 0 rgba(255,240,190,.45);
+  box-shadow: 0 2px 4px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4) !important;
+}
+.vault-case-frame .vault-case-tab:not(.is-active),
+.vault-binders-desk .vault-brass-tab:not(.is-active),
+.portfolio-page .vault-brass-tab:not(.is-active) {
+  background: linear-gradient(180deg, #8d6c28 0%, #5e4716 100%) !important;
+  color: #f6e3a6 !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.7);
+}
+
+/* ---------- PORTFOLIO: glass-and-brass trophy cabinet ---------- */
+.portfolio-page.vault-cabinet-page {
+  background-image: url('/vault-art/vault-bg-trophy-cabinet.webp');
+  background-size: 100% auto;
+  background-position: center top;
+  min-height: calc(100dvh - var(--top-h, 56px));
+  padding: 0 !important;
+  border: 0 !important;
+}
+.portfolio-page .vault-cabinet-bezel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  position: relative;
+  height: calc(min(100vw, 720px) * 1280 / 720 * 0.40);
+  min-height: 250px;
+}
+.portfolio-page .vault-cabinet-lights { display: none; }
+.portfolio-page .vault-cabinet-top-grid {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 8%;
+  height: 52%;
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  gap: 10px;
+  align-items: center;
+}
+.portfolio-page .vault-brass-wealth-plate {
+  background: linear-gradient(160deg, #f3d98a 0%, #c8a044 42%, #8d6a1f 100%) !important;
+  color: #2a1d05 !important;
+  border: 1px solid #6b4e14 !important;
+  box-shadow: 0 4px 10px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5) !important;
+}
+.portfolio-page .vault-brass-wealth-plate .vault-wealth-kicker,
+.portfolio-page .vault-brass-wealth-plate .vault-wealth-amount,
+.portfolio-page .vault-brass-wealth-plate .vault-wealth-sub { color: #2a1d05 !important; }
+.portfolio-page .vault-smoked-spark-box {
+  background: rgba(6, 8, 10, .35) !important;
+  border: 1px solid rgba(212,175,55,.35) !important;
+}
+.portfolio-page .vault-cabinet-bezel > .vault-brass-tabs {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 74%;
+  height: 18%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0 !important;
+}
+.portfolio-page .trophy-case-wrap {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 7% 4% !important;
+}
+.portfolio-page .trophy-case-head { display: none; }
+.portfolio-page .trophy-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 10px 8px !important;
+  background: transparent !important;
+}
+.portfolio-page .trophy-slot {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.portfolio-page .trophy-card-frame {
+  background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.05) 40%, rgba(180,210,230,.12)) !important;
+  border: 1px solid rgba(230,240,255,.55) !important;
+  border-radius: 6px !important;
+  padding: 4px !important;
+  box-shadow: 0 6px 12px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.18) !important;
+}
+.portfolio-page .trophy-plaque {
+  background: linear-gradient(180deg, #e6c56a, #a37f2c) !important;
+  color: #2a1d05 !important;
+  border: 1px solid #6b4e14 !important;
+}
+.portfolio-page .trophy-plaque .trophy-name,
+.portfolio-page .trophy-plaque .trophy-meta,
+.portfolio-page .trophy-plaque .trophy-val { color: #2a1d05 !important; }
+.portfolio-page .panel,
+.portfolio-page .summary,
+.portfolio-page .trophy-case-wrap > .panel {
+  background: rgba(10, 10, 12, .72) !important;
+  border: 1px solid rgba(212,175,55,.35) !important;
+}
+
+/* ---------- TOP 25: steel vault wall ---------- */
+.top25-page.vault-poll-wall {
+  background-image: url('/vault-art/vault-bg-vault-wall.webp');
+  background-size: cover;
+  background-attachment: scroll;
+  padding: 12px 14px 18px !important;
+  min-height: calc(100dvh - var(--top-h, 56px));
+}
+.top25-page .vault-steel-panel {
+  background: rgba(12, 12, 14, .55) !important;
+  border: 1px solid rgba(212,175,55,.4) !important;
+}
+.top25-page .vault-nameplate-bar,
+.top25-page .poll-row.vault-nameplate-bar {
+  background: linear-gradient(180deg, #6d7076 0%, #3e4147 48%, #2a2c31 100%) !important;
+  border: 1px solid #8d9098 !important;
+  border-bottom-color: #151619 !important;
+  box-shadow: 0 3px 6px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25) !important;
+  color: #f4efe2 !important;
+}
+.top25-page .vault-champ-plaque {
+  background: linear-gradient(165deg, #f6dc8c 0%, #d4af37 38%, #9a7420 78%, #6e5214 100%) !important;
+  border: 2px solid #f1d98a !important;
+  color: #2a1d05 !important;
+  box-shadow: 0 8px 18px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+.top25-page .vault-champ-name,
+.top25-page .vault-champ-price,
+.top25-page .vault-champ-rank { color: #2a1d05 !important; }
+
+/* v3.1 binder fit + lip placement + chibi blend */
+.vault-leather-binder-photo {
+  width: 100% !important;
+  max-height: none !important;
+  aspect-ratio: 720 / 1280;
+  display: block !important;
+}
+.vault-leather-binder-photo .vault-binder-desk-lip {
+  position: absolute !important;
+  left: 7% !important;
+  right: 7% !important;
+  width: auto !important;
+  transform: none !important;
+  top: 82.5% !important;
+  bottom: auto !important;
+}
+.vault-binders-desk { padding-bottom: 0; }
+.velvet-chibi-img {
+  -webkit-mask-image: radial-gradient(ellipse 62% 64% at 50% 50%, #000 46%, rgba(0,0,0,.55) 66%, transparent 84%) !important;
+  mask-image: radial-gradient(ellipse 62% 64% at 50% 50%, #000 46%, rgba(0,0,0,.55) 66%, transparent 84%) !important;
+}
+.vault-case-frame .velvet-bay-stage { background: transparent !important; }
+
+/* v3.2: kill bottom padding that forced a page scroll; full-bleed splash fit; velvet bays without boxes */
+.app.is-vault-sub { padding-bottom: 0 !important; }
+.app.is-vault-sub main { padding-bottom: 0 !important; }
+.vault-splash-stage { background: #050506; }
+.vault-splash-img,
+.vault-splash-video,
+.vault-splash-interior {
+  object-fit: contain !important;
+  object-position: center center !important;
+}
+.vault-case-frame .velvet-bay,
+.vault-case-frame .velvet-bay.is-started,
+.vault-case-frame .velvet-bay.is-complete {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.vault-case-frame .velvet-chibi-img {
+  mix-blend-mode: normal;
+}
+
+.vault-splash-fill {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px) !important;
+  height: calc(100% + 48px) !important;
+  object-fit: cover !important;
+  filter: blur(22px) brightness(0.45) !important;
+  z-index: 1 !important;
+  pointer-events: none;
+}
+
+/* v3.3 portfolio: Top 9 grails stand on the 3 lit cabinet shelves, one viewport */
+.portfolio-page.vault-cabinet-page {
+  background-size: 100% 100% !important;
+  height: calc((100vw - 32px) * 1280 / 720);
+  max-height: none;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+.portfolio-page .trophy-case-wrap {
+  position: absolute !important;
+  left: 8% !important;
+  right: 8% !important;
+  top: 39.6% !important;
+  height: 51.5% !important;
+  padding: 0 !important;
+}
+.portfolio-page .trophy-grid {
+  height: 100%;
+  grid-template-rows: 28.6% 14.6% 27.6% 14.6% 14.6% !important;
+  gap: 0 8px !important;
+  align-items: end;
+}
+.portfolio-page .trophy-slot:nth-child(-n+3) { grid-row: 1; }
+.portfolio-page .trophy-slot:nth-child(n+4):nth-child(-n+6) { grid-row: 3; }
+.portfolio-page .trophy-slot:nth-child(n+7) { grid-row: 5; }
+.portfolio-page .trophy-slot {
+  position: relative;
+  height: 100%;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 0;
+}
+.portfolio-page .trophy-card-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  aspect-ratio: 0.69;
+  width: auto !important;
+  max-width: 100%;
+  display: flex;
+  padding: 2px !important;
+}
+.portfolio-page .trophy-card-frame img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.portfolio-page .trophy-plaque {
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: 2px !important;
+  padding: 1px 3px !important;
+  line-height: 1.1;
+}
+.portfolio-page .trophy-plaque .trophy-name { font-size: 8.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.portfolio-page .trophy-plaque .trophy-meta { font-size: 7px !important; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portfolio-page .trophy-plaque .trophy-val { font-size: 9px !important; display: block; }
+.portfolio-page .trophy-rank { font-size: 8px !important; padding: 0 4px !important; top: 2px !important; left: 50% !important; transform: translateX(-130%); }
+
+/* v3.4 */
+.vault-splash-fill { filter: blur(16px) brightness(0.85) saturate(1.1) !important; }
+.vault-binders-desk { min-height: 0 !important; }
+.vault-leather-desk-wrap { flex: 0 0 auto !important; }
+
+.portfolio-page .trophy-grid {
+  position: relative !important;
+  display: block !important;
+  height: 100% !important;
+}
+.portfolio-page .trophy-slot {
+  position: absolute !important;
+  width: 31% !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  grid-row: auto !important;
+}
+.portfolio-page .trophy-slot:nth-child(3n+1) { left: 1.5%; }
+.portfolio-page .trophy-slot:nth-child(3n+2) { left: 34.5%; }
+.portfolio-page .trophy-slot:nth-child(3n) { left: 67.5%; }
+.portfolio-page .trophy-slot:nth-child(-n+3) { top: 1%; height: 28.5%; }
+.portfolio-page .trophy-slot:nth-child(n+4):nth-child(-n+6) { top: 36%; height: 28.5%; }
+.portfolio-page .trophy-slot:nth-child(n+7) { top: 70.5%; height: 29%; }
+.portfolio-page .trophy-card-frame {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 0.686;
+  height: calc(100% - 30px) !important;
+  width: auto !important;
+}
+.portfolio-page .trophy-plaque { height: 28px; overflow: hidden; }
+
+/* v3.5 splash: feather the 9:16 frame edges into the blurred fill on taller phones */
+.vault-splash-fill { filter: blur(18px) brightness(1.25) saturate(1.15) !important; }
+.vault-splash-img,
+.vault-splash-video {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 9.5%, #000 15%, #000 85%, transparent 90.5%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent 9.5%, #000 15%, #000 85%, transparent 90.5%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* v3.6 bigger grails: plaque overlaps the bottom edge of the acrylic frame */
+.portfolio-page .trophy-card-frame { height: calc(100% - 14px) !important; }
+.portfolio-page .trophy-plaque { height: 24px; margin-top: -10px !important; position: relative; z-index: 2; width: 104% !important; }
+
+/* === 1.1.1 final polish === */
+/* Transition cover: fully opaque from the first frame (no fade-in that shows the vault through it), solid folder. */
+.vault-transition-overlay {
+  background: radial-gradient(circle at 50% 42%, #1a140b 0%, #080604 70%) !important;
+  animation: none !important;
+  opacity: 1 !important;
+}
+.vault-transition-overlay.is-folder-open .vault-folder-pages { background: radial-gradient(circle at center, #3a2c14, #140f09 75%); }
+@keyframes vaultFolderSwingOpenSolid {
+  0% { transform: rotateY(0deg) scale(1); }
+  100% { transform: rotateY(-78deg) scale(1.04); }
+}
+.vault-transition-overlay .vault-folder-cover { animation-name: vaultFolderSwingOpenSolid !important; opacity: 1; }
+/* Collections chibi case: no fade-in from transparent after the cover lifts. */
+.vault-case-frame.vault-folder-enter { animation: none !important; }
+
+/* Portfolio: Top 25 Poll button never wraps or clips, even on narrow phones. */
+.vault-cabinet-poll-link {
+  white-space: nowrap !important;
+  max-width: 100%;
+  letter-spacing: 0.02em;
+  font-size: clamp(9px, 2.7vw, 11px);
+  padding: 2px 2px;
+}
+.vault-smoked-spark-box { min-width: 0; overflow: visible; }
+
+/* Portfolio trophy cabinet: plaques sit fully below each card, names wrap to 2 lines instead of truncating. */
+.portfolio-page .trophy-card-frame { height: calc(100% - 40px) !important; }
+.portfolio-page .trophy-plaque {
+  height: 38px !important;
+  margin-top: 2px !important;
+  width: 100% !important;
+  padding: 2px 3px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+.portfolio-page .trophy-plaque .trophy-name {
+  font-size: 8px !important;
+  line-height: 1.12;
+  white-space: normal !important;
+  overflow: hidden;
+  text-overflow: clip !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.portfolio-page .trophy-plaque .trophy-meta { display: none !important; }
+.portfolio-page .trophy-plaque .trophy-val { font-size: 8.5px !important; line-height: 1.1; }
+
+/* === 1.1.1 Phoenix Metro TCG Shop Map (Shop Hunt) === */
+.shophunt-view-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
+.phx-map-wrap {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px;
+  background: linear-gradient(150deg, #15120d 0%, #0a0907 100%);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 10px 28px rgba(0,0,0,.6), inset 0 1px 0 rgba(255, 236, 170, 0.12);
+}
+.phx-map-head h1 { margin: 2px 0 0; font-size: 13px; color: #f6e3a6; font-weight: 800; letter-spacing: .02em; }
+.phx-map-head .shophunt-kicker { color: #d4af37; }
+.phx-area-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.phx-area-pills::-webkit-scrollbar { display: none; }
+.phx-area-pills .sh-pill { flex: 0 0 auto; white-space: nowrap; }
+.phx-map-stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid rgba(212,175,55,.35); background: #070605; }
+.phx-map-svg { display: block; width: 100%; height: auto; }
+.phx-hwy-label { font-size: 6px; font-weight: 800; fill: rgba(245, 215, 127, 0.55); letter-spacing: .04em; }
+.phx-city-label { font-size: 7px; font-weight: 800; fill: rgba(226, 214, 180, 0.5); letter-spacing: .08em; }
+.phx-pin { cursor: pointer; outline: none; transition: opacity .15s; }
+.phx-pin.is-dim { opacity: .22; }
+.phx-pin.is-selected { filter: drop-shadow(0 0 5px rgba(255, 226, 130, .95)); }
+.phx-pin-halo { fill: rgba(245, 208, 108, .18); stroke: rgba(255, 230, 150, .9); stroke-width: 1; }
+.phx-pin:focus-visible circle { stroke: #fff; }
+.phx-detail {
+  margin: 0; padding: 10px 12px;
+  background: linear-gradient(160deg, rgba(34, 27, 16, .98), rgba(12, 10, 7, .98));
+  border-top: 1px solid rgba(212, 175, 55, .55);
+  color: #f6e3a6;
+}
+.phx-detail-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.phx-detail-name { display: block; font-size: 15px; color: #ffe9a3; }
+.phx-detail-area { display: block; font-size: 11px; color: rgba(246, 227, 166, .75); margin-top: 1px; }
+.phx-detail-close { background: transparent; border: 0; color: #d4af37; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.phx-detail-address { font-size: 12px; color: #e8dcc0; margin: 6px 0 8px; }
+.phx-detail-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.phx-link {
+  display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 8px; text-decoration: none;
+  font-size: 12px; font-weight: 800; letter-spacing: .03em;
+  color: #f6e3a6; border: 1px solid rgba(212,175,55,.6);
+  background: linear-gradient(180deg, #352b1b, #1d170e);
+}
+.phx-link-dir { color: #2a1d05; border-color: #6b4e14; background: linear-gradient(160deg, #f3d98a, #c8a044 45%, #8d6a1f); }
+.phx-map-hint { margin: 0; }
+
+/* === 1.1.1 Phoenix Metro TCG Shop Map (Shop Hunt) === */
+.shophunt-view-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
+.phx-map-wrap {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px;
+  background: linear-gradient(150deg, #15120d 0%, #0a0907 100%);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 10px 28px rgba(0,0,0,.6), inset 0 1px 0 rgba(255, 236, 170, 0.12);
+}
+.phx-map-head h1 { margin: 2px 0 0; font-size: 13px; color: #f6e3a6; font-weight: 800; letter-spacing: .02em; }
+.phx-map-head .shophunt-kicker { color: #d4af37; }
+.phx-area-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.phx-area-pills::-webkit-scrollbar { display: none; }
+.phx-area-pills .sh-pill { flex: 0 0 auto; white-space: nowrap; }
+.phx-map-stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid rgba(212,175,55,.35); background: #070605; }
+.phx-map-svg { display: block; width: 100%; height: auto; }
+.phx-hwy-label { font-size: 6px; font-weight: 800; fill: rgba(245, 215, 127, 0.55); letter-spacing: .04em; }
+.phx-city-label { font-size: 7px; font-weight: 800; fill: rgba(226, 214, 180, 0.5); letter-spacing: .08em; }
+.phx-pin { cursor: pointer; outline: none; transition: opacity .15s; }
+.phx-pin.is-dim { opacity: .22; }
+.phx-pin.is-selected { filter: drop-shadow(0 0 5px rgba(255, 226, 130, .95)); }
+.phx-pin-halo { fill: rgba(245, 208, 108, .18); stroke: rgba(255, 230, 150, .9); stroke-width: 1; }
+.phx-detail {
+  margin: 0; padding: 10px 12px;
+  background: linear-gradient(160deg, rgba(34, 27, 16, .98), rgba(12, 10, 7, .98));
+  border-top: 1px solid rgba(212, 175, 55, .55);
+  color: #f6e3a6;
+}
+.phx-detail-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.phx-detail-name { display: block; font-size: 15px; color: #ffe9a3; }
+.phx-detail-area { display: block; font-size: 11px; color: rgba(246, 227, 166, .75); margin-top: 1px; }
+.phx-detail-close { background: transparent; border: 0; color: #d4af37; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.phx-detail-address { font-size: 12px; color: #e8dcc0; margin: 6px 0 8px; }
+.phx-detail-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.phx-link {
+  display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 8px; text-decoration: none;
+  font-size: 12px; font-weight: 800; letter-spacing: .03em;
+  color: #f6e3a6; border: 1px solid rgba(212,175,55,.6);
+  background: linear-gradient(180deg, #352b1b, #1d170e);
+}
+.phx-link-dir { color: #2a1d05; border-color: #6b4e14; background: linear-gradient(160deg, #f3d98a, #c8a044 45%, #8d6a1f); }
+.phx-map-hint { margin: 0; }
+.phx-area-pills { flex-wrap: wrap; overflow-x: visible; }

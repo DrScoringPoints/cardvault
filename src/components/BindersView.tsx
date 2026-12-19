@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { binderStats, groupSetsByBinder, isPersonalBinder, setIsStarted, standaloneBinders, visibleNoneBinderSets } from '../lib/binders';
 import { SPECIAL_BINDER_ID } from '../lib/binder-dedupe';
-import { scopeCardCount } from '../lib/dashboard-order';
 import { money } from '../lib/printings';
 import { computeStats } from '../lib/stats';
+import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
+import { playCardFlip, playVaultClick } from '../lib/vault-audio';
 import { go } from '../lib/useHash';
+import { vaultAssetUrl } from '../lib/vault-icons';
 import { useStore } from '../lib/useStore';
-import { Empty, Progress } from './ui';
+import { Progress } from './ui';
 
 const SPINE_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
 
-/** Binders Wing: Golden Safe Personal Binder, Lettered A-Z Bookshelf, and Vault Binder Compartments (Trunk Vol. 1-4). */
 export function BindersView() {
   const { state, dispatch } = useStore();
   const standalone = standaloneBinders(state.data.collections);
@@ -18,15 +19,42 @@ export function BindersView() {
   const [renaming, setRenaming] = useState('');
   const [draft, setDraft] = useState('');
   const [showAllNone, setShowAllNone] = useState(false);
+  const [activeTab, setActiveTab] = useState<'personal' | 'az' | 'trunks'>('personal');
+  const [binderPage, setBinderPage] = useState(0);
+  const [, setArtTick] = useState(0);
+
+  const personalCol = standalone.find((c) => isPersonalBinder(c)) ?? standalone[0] ?? null;
+  const azCol = standalone.find((c) => c.id === SPECIAL_BINDER_ID || /special binder|a.?z/i.test(c.name)) ?? null;
+  const otherStandalone = standalone.filter((c) => c !== personalCol && c !== azCol);
+
+  // Cards for the live 9-pocket stitched-leather binder desk view
+  const deskCollection = activeTab === 'az' && azCol ? azCol : personalCol;
+  const totalPages = Math.max(1, Math.ceil((deskCollection?.cards.length ?? 0) / 9));
+  const safePage = Math.min(binderPage, totalPages - 1);
+  const pageCards = useMemo(() => {
+    const src = deskCollection?.cards ?? [];
+    const slice = src.slice(safePage * 9, safePage * 9 + 9);
+    return Array.from({ length: 9 }, (_, i) => slice[i] ?? null);
+  }, [deskCollection, safePage]);
+
+  useEffect(() => {
+    let dead = false;
+    void hydrateCachedCardIds().then(() => {
+      if (!dead) setArtTick((n) => n + 1);
+      const missing = pageCards
+        .filter((c): c is NonNullable<typeof c> => Boolean(c))
+        .map((c) => c.name)
+        .filter((n) => getCachedCardId(n) == null);
+      if (!missing.length) return;
+      void Promise.all(missing.map((n) => resolveCardArtId(n))).then(() => {
+        if (!dead) setArtTick((n) => n + 1);
+      });
+    });
+    return () => { dead = true; };
+  }, [pageCards]);
 
   if (!state.loaded) return <div className="empty">Unlocking binders…</div>;
-  if (!standalone.length && !state.data.collections.some((c) => c.kind === 'set') && !state.data.trunks.length) {
-    return <Empty>No binders or sets yet. Import your sheet or open Collections, then assign a binder on a set page.</Empty>;
-  }
-
-  const personalCol = standalone.find((c) => isPersonalBinder(c));
-  const azCol = standalone.find((c) => c.id === SPECIAL_BINDER_ID || /special binder|a.?z/i.test(c.name));
-  const otherStandalone = standalone.filter((c) => c !== personalCol && c !== azCol);
+  const nothingYet = !standalone.length && !state.data.collections.some((c) => c.kind === 'set') && !state.data.trunks.length;
 
   const saveRename = (from: string) => {
     const to = draft.trim();
@@ -35,182 +63,244 @@ export function BindersView() {
     setDraft('');
   };
 
+  const personalStats = personalCol ? computeStats(personalCol.cards) : null;
+
   return (
-    <div className="vault-binders">
-      <div className="vault-section-head">
-        <div>
-          <div className="vault-kicker">GOLDEN SAFE ALCOVE · BINDERS &amp; TRUNKS</div>
-          <h1 className="title" style={{ margin: 0 }}>Binders</h1>
-        </div>
-        <div className="vault-section-actions">
-          <button type="button" className="btn ghost small" onClick={() => go('/')}>← Vault Door</button>
-          <button type="button" className="btn ghost small" onClick={() => go('/collections')}>Collections</button>
-        </div>
+    <div className="vault-binders-desk vault-folder-enter">
+      {/* Engraved Brass Top Selector Tabs */}
+      <div className="vault-brass-tabs" role="tablist" aria-label="Vault Binders">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'personal'}
+          className={`vault-brass-tab ${activeTab === 'personal' ? 'is-active' : ''}`}
+          onClick={() => { playVaultClick(); setActiveTab('personal'); setBinderPage(0); }}
+        >
+          GOLDEN SAFE
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'az'}
+          className={`vault-brass-tab ${activeTab === 'az' ? 'is-active' : ''}`}
+          onClick={() => { playVaultClick(); setActiveTab('az'); setBinderPage(0); }}
+        >
+          A–Z SHELF
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'trunks'}
+          className={`vault-brass-tab ${activeTab === 'trunks' ? 'is-active' : ''}`}
+          onClick={() => { playVaultClick(); setActiveTab('trunks'); }}
+        >
+          TRUNKS
+        </button>
       </div>
 
-      {/* Featured Row: Golden Safe (Personal Binder) + Lettered Bookshelf (Special Binder A-Z) */}
-      <div className="vault-featured-binders">
-        {personalCol && (() => {
-          const stats = computeStats(personalCol.cards);
-          return (
+      {/* Open Stitched-Leather 9-Pocket Binder on the Illuminated Vault Desk */}
+      {activeTab === 'personal' && (
+        <section className="vault-leather-desk-wrap" aria-label="Personal Binder 9-Pocket Page">
+          {/* Standing rule: Show market value, NO progress bar on Personal Binder */}
+          <div className="vault-binder-value-plaque">
+            <span className="vault-binder-value-name">{personalCol?.name ?? 'Personal Binder'}</span>
+            <span className="vault-desk-val mono">{money(personalStats?.ownedValue ?? 0)}</span>
+            {personalCol && (
+              <button
+                type="button"
+                className="vault-brass-mini"
+                onClick={() => { playCardFlip(); go(`/c/${personalCol.id}`); }}
+              >
+                Open Full →
+              </button>
+            )}
+          </div>
+          {nothingYet && (
+            <div className="vault-binder-empty-note">No cards yet · import your sheet in Settings</div>
+          )}
+
+          <div className="vault-leather-binder vault-leather-binder-photo">
+            <img
+              className="vault-binder-photo-bg"
+              src={vaultAssetUrl('vault-art/vault-bg-binder.webp')}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+            />
+            {/* Real cards sit inside the 3x3 clear sleeves printed on the leather binder */}
+            <div className="vault-nine-pocket-page vault-nine-pocket-photo">
+              {pageCards.map((card, i) => {
+                if (!card) {
+                  return (
+                    <div key={`empty-${safePage}-${i}`} className="vault-pocket-slot is-empty" aria-label={`Empty pocket ${i + 1}`}>
+                      <div className="vault-pocket-emboss" aria-hidden="true" />
+                    </div>
+                  );
+                }
+                const cid = getCachedCardId(card.name);
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className={`vault-pocket-slot ${card.owned ? 'is-owned' : 'is-missing'}`}
+                    onClick={() => { playCardFlip(); go(`/card/${encodeURIComponent(card.name)}`); }}
+                    aria-label={card.name}
+                  >
+                    {cid ? (
+                      <img
+                        src={`https://images.ygoprodeck.com/images/cards_small/${cid}.jpg`}
+                        alt={card.name}
+                        className="vault-pocket-card-img"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span className="vault-pocket-fallback">{card.name}</span>
+                    )}
+                    {card.price != null && card.price > 0 && (
+                      <span className="vault-pocket-price mono">{money(card.price)}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          {/* Tactile Engraved Brass Page-Turn Controls on the Brushed-Steel Desk Lip */}
+          <div className="vault-binder-desk-lip">
             <button
               type="button"
-              className="golden-safe-card"
-              onClick={() => go(`/c/${personalCol.id}`)}
-              aria-label={`Open ${personalCol.name}`}
+              className="vault-brass-arrow-btn"
+              disabled={safePage <= 0}
+              onClick={() => { playCardFlip(); setBinderPage((p) => Math.max(0, p - 1)); }}
+              aria-label="Previous binder page"
             >
-              <div className="golden-safe-dial" aria-hidden>
-                <div className="golden-safe-dial-inner" />
-              </div>
-              <div className="golden-safe-body">
-                <span className="golden-safe-kicker">GOLDEN SAFE</span>
-                <h2 className="golden-safe-title">{personalCol.name}</h2>
-                <p className="golden-safe-sub">
-                  {stats.total.toLocaleString()} card{stats.total === 1 ? '' : 's'} secured inside
-                </p>
-                {/* Standing rule: Show market value, NO progress bar on Personal Binder */}
-                <div className="golden-safe-value mono">{money(stats.ownedValue)}</div>
-              </div>
-              <span className="golden-safe-arrow" aria-hidden>→</span>
+              ←
             </button>
-          );
-        })()}
-
-        {azCol && (() => {
-          const stats = computeStats(azCol.cards);
-          return (
-            <div className="az-bookshelf-card">
-              <div className="az-bookshelf-head">
-                <div>
-                  <span className="az-kicker">LETTERED BOOKSHELF</span>
-                  <h2 className="az-title">{azCol.name}</h2>
-                  <p className="muted small" style={{ margin: '2px 0 0' }}>
-                    {stats.owned.toLocaleString()} / {stats.total.toLocaleString()} cards · {Math.round(stats.pct)}% · <span className="mono gold-text">{money(stats.ownedValue)}</span>
-                  </p>
-                </div>
-                <button type="button" className="btn small" onClick={() => go(`/c/${azCol.id}`)}>Open All →</button>
-              </div>
-              <div className="az-shelf-spines" role="group" aria-label="Jump to letter in A-Z Bookshelf">
-                {SPINE_LETTERS.map((L) => (
-                  <button
-                    key={L}
-                    type="button"
-                    className="az-spine-btn"
-                    onClick={() => go(`/c/${azCol.id}?letter=${L}`)}
-                    title={`Open ${L} volume`}
-                  >
-                    {L}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-      </div>
-
-      {otherStandalone.length > 0 && (
-        <section className="group binder-group vault-compartment">
-          <div className="binder-group-head">
-            <h2>Other Card Binders</h2>
+            <span className="vault-desk-page-label mono">
+              PAGE {safePage + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="vault-brass-arrow-btn"
+              disabled={safePage >= totalPages - 1}
+              onClick={() => { playCardFlip(); setBinderPage((p) => Math.min(totalPages - 1, p + 1)); }}
+              aria-label="Next binder page"
+            >
+              →
+            </button>
           </div>
-          <div className="table" style={{ marginTop: 8 }}>
-            {otherStandalone.map((c) => {
-              const personal = isPersonalBinder(c);
-              const stats = computeStats(c.cards);
-              return (
-                <button type="button" className="row row-as-btn binder-set-row" key={c.id} onClick={() => go(`/c/${c.id}`)}>
-                  <div className="row-main">
-                    <span className="row-name">{c.name}</span>
-                    <span className="row-sub">
-                      <span>{stats.owned.toLocaleString()} / {stats.total.toLocaleString()} cards · {Math.round(stats.pct)}%</span>
-                    </span>
-                    {!personal && stats.total > 0 && <Progress pct={stats.pct} label={`${c.name} completion`} />}
-                  </div>
-                  <span className="muted small mono binder-set-stat">{money(stats.ownedValue)}</span>
-                </button>
-              );
-            })}
           </div>
         </section>
       )}
 
-      {/* Vault Binder Compartments (Trunk Vol. 1, 2, 3, 4, etc.) */}
-      {groups.map((g) => {
-        const stats = binderStats(g.cols);
-        const groupVal = g.cols.reduce((sum, c) => sum + computeStats(c.cards).ownedValue, 0);
-        const shownSets = g.none ? visibleNoneBinderSets(g.cols, showAllNone) : g.cols;
-        const hiddenNone = g.none ? g.cols.length - shownSets.length : 0;
-        return (
-          <section key={g.none ? '__none__' : g.name} className="group binder-group vault-compartment">
-            <div className="binder-group-head">
-              <div>
-                <span className="vault-comp-badge">{g.none ? 'UNASSIGNED' : 'VAULT COMPARTMENT'}</span>
-                <h2 style={{ margin: '2px 0 0' }}>{g.title}</h2>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="mono gold-text small">{money(groupVal)}</span>
-                {!g.none && renaming !== g.name && (
-                  <button type="button" className="btn ghost small" onClick={() => { setRenaming(g.name); setDraft(g.name); }}>Rename</button>
-                )}
-              </div>
-            </div>
-            {g.description && <p className="muted small">{g.description}</p>}
-            {!g.none && renaming === g.name && (
-              <div className="binder-picker-edit" style={{ margin: '6px 0 10px' }}>
-                <input
-                  className="input"
-                  aria-label={`Rename ${g.name}`}
-                  value={draft}
-                  autoFocus
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') saveRename(g.name);
-                    if (e.key === 'Escape') { setRenaming(''); setDraft(''); }
-                  }}
-                />
-                <button type="button" className="btn small" onClick={() => saveRename(g.name)}>Save</button>
-                <button type="button" className="btn ghost small" onClick={() => { setRenaming(''); setDraft(''); }}>Cancel</button>
-              </div>
-            )}
+      {/* A-Z Bookshelf Tab */}
+      {activeTab === 'az' && (
+        <section className="vault-steel-panel">
+          {azCol ? (() => {
+            const stats = computeStats(azCol.cards);
+            return (
+              <>
+                <div className="az-bookshelf-head">
+                  <div>
+                    <span className="vault-kicker">LETTERED BOOKSHELF</span>
+                    <h2 className="az-title">{azCol.name}</h2>
+                    <p className="muted small" style={{ margin: '2px 0 0' }}>
+                      {stats.owned.toLocaleString()} / {stats.total.toLocaleString()} cards · {Math.round(stats.pct)}% · <span className="mono gold-text">{money(stats.ownedValue)}</span>
+                    </p>
+                  </div>
+                  <button type="button" className="btn vault-brass-btn small" onClick={() => { playCardFlip(); go(`/c/${azCol.id}`); }}>Open All →</button>
+                </div>
+                <div className="az-shelf-spines" role="group" aria-label="Jump to letter in A-Z Bookshelf">
+                  {SPINE_LETTERS.map((L) => (
+                    <button
+                      key={L}
+                      type="button"
+                      className="az-spine-btn"
+                      onClick={() => { playCardFlip(); go(`/c/${azCol.id}?letter=${L}`); }}
+                      title={`Open ${L} volume`}
+                    >
+                      {L}
+                    </button>
+                  ))}
+                </div>
+              </>
+            );
+          })() : (
+            <div className="empty">No A–Z Special Binder yet.</div>
+          )}
+        </section>
+      )}
 
-            <p className="muted small" style={{ margin: '4px 0 8px' }}>
-              {g.cols.length} set{g.cols.length === 1 ? '' : 's'} · {stats.owned.toLocaleString()} / {stats.total.toLocaleString()} cards owned
-            </p>
-
-            {shownSets.length > 0 ? (
-              <div className="table">
-                {shownSets.map((c) => {
-                  const s = computeStats(c.cards);
-                  const count = scopeCardCount(c);
+      {/* Trunks & Other Binders Tab */}
+      {activeTab === 'trunks' && (
+        <section className="vault-trunks-stack">
+          {otherStandalone.length > 0 && (
+            <div className="vault-steel-panel">
+              <div className="vault-kicker">CUSTOM BINDERS</div>
+              <div className="vault-trunk-list">
+                {otherStandalone.map((c) => {
+                  const stats = computeStats(c.cards);
+                  const personal = isPersonalBinder(c);
                   return (
-                    <button type="button" className="row row-as-btn binder-set-row" key={c.id} onClick={() => go(`/c/${c.id}`)}>
-                      <div className="row-main">
-                        <span className="row-name">{c.name}</span>
-                        <span className="row-sub">
-                          {c.setCode && <span className="mono">{c.setCode}</span>}
-                          <span>{s.owned} / {count} cards</span>
-                          {c.pages && <span>· pages {c.pages}</span>}
-                          {!setIsStarted(c) && <span className="muted">· unstarted</span>}
-                        </span>
-                        {count > 0 && <Progress pct={s.pct} label={`${c.name} completion`} />}
-                      </div>
-                      <span className="muted small mono binder-set-stat">{money(s.ownedValue)}</span>
+                    <button key={c.id} type="button" className="vault-trunk-row" onClick={() => { playCardFlip(); go(`/c/${c.id}`); }}>
+                      <span>{c.name}</span>
+                      <span className="mono gold-text">{stats.owned}/{stats.total} · {money(stats.ownedValue)}</span>
+                      {!personal && stats.total > 0 && <Progress pct={stats.pct} />}
                     </button>
                   );
                 })}
               </div>
-            ) : (
-              <p className="muted small">No sets assigned yet.</p>
-            )}
+            </div>
+          )}
 
-            {g.none && hiddenNone > 0 && (
-              <button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setShowAllNone(true)}>
-                Show {hiddenNone} unstarted set{hiddenNone === 1 ? '' : 's'}
-              </button>
-            )}
-          </section>
-        );
-      })}
+          {groups.map((g) => {
+            const st = binderStats(g.cols);
+            const shownSets = g.none
+              ? visibleNoneBinderSets(g.cols, showAllNone)
+              : g.cols;
+            const startedCount = g.cols.filter(setIsStarted).length;
+            return (
+              <div key={g.none ? '__none__' : g.name} className="vault-steel-panel">
+                <div className="vault-trunk-head">
+                  <div>
+                    <div className="vault-kicker">{!g.none ? 'VAULT TRUNK COMPARTMENT' : 'UNASSIGNED SETS'}</div>
+                    {renaming === g.name ? (
+                      <div className="filters" style={{ marginTop: 4 }}>
+                        <input className="input" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="New binder name" />
+                        <button type="button" className="btn small" onClick={() => saveRename(g.name)}>Save</button>
+                        <button type="button" className="btn ghost small" onClick={() => setRenaming('')}>Cancel</button>
+                      </div>
+                    ) : (
+                      <h2 style={{ margin: '2px 0 0' }}>{g.title}</h2>
+                    )}
+                    <div className="muted small mono" style={{ marginTop: 2 }}>
+                      {st.sets} sets · {st.owned}/{st.total} cards · {Math.round(st.pct)}%
+                    </div>
+                  </div>
+                  {!g.none && renaming !== g.name && (
+                    <button type="button" className="vault-brass-mini" onClick={() => { setRenaming(g.name!); setDraft(g.name!); }}>Rename</button>
+                  )}
+                </div>
+                <div className="vault-trunk-list">
+                  {shownSets.map((c) => {
+                    const cs = computeStats(c.cards);
+                    return (
+                      <button key={c.id} type="button" className="vault-trunk-row" onClick={() => { playCardFlip(); go(`/c/${c.id}`); }}>
+                        <span>{c.name}</span>
+                        <span className="mono gold-text">{cs.owned}/{cs.total}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {g.none && g.cols.length > startedCount && (
+                  <button type="button" className="vault-brass-mini" style={{ marginTop: 10 }} onClick={() => setShowAllNone((v) => !v)}>
+                    {showAllNone ? 'Show started only' : `Show all ${g.cols.length} unassigned sets`}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
     </div>
   );
 }

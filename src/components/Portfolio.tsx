@@ -151,7 +151,7 @@ export function Portfolio() {
   const g = useMemo(() => currentGain(collections), [collections]);
   const d7 = gainChange(snaps, g.gain, 7), d30 = gainChange(snaps, g.gain, 30);
   const [mode, setMode] = useState<'value' | 'gain'>('value');
-  const [tab, setTab] = useState<'overview' | 'trophy' | 'ledger'>('overview');
+  const [tab, setTab] = useState<'overview' | 'trophy' | 'ledger'>('trophy');
   const [, setArtTick] = useState(0);
   const since = monthYear(state.data.gainsSince);
 
@@ -199,45 +199,73 @@ export function Portfolio() {
     return list.slice(0, 15);
   }, [collections, top]);
 
-  return (
-    <div className="portfolio-page">
-      <div className="portfolio-head-row">
-        <h1 className="title">Portfolio</h1>
-        <button type="button" className="btn portfolio-top25-btn" onClick={() => { playVaultClick(); go('/top25'); }}>
-          🏆 CFB Top 25 Poll →
-        </button>
-      </div>
+  const sparkPts = (() => {
+    const vals = snaps.slice(-12).map((s) => s.worth).filter((v) => Number.isFinite(v) && v >= 0);
+    if (worth.value > 0 && (vals.length === 0 || vals[vals.length - 1] !== worth.value)) vals.push(worth.value);
+    const pts = vals.length >= 2 ? vals : [Math.max(1, worth.value * 0.88), Math.max(1, worth.value * 0.94), Math.max(1, worth.value * 0.92), Math.max(1, worth.value)];
+    const w = 136, h = 62;
+    const min = Math.min(...pts), max = Math.max(...pts), span = max - min || 1;
+    return pts.map((v, i) => `${((i / (pts.length - 1)) * (w - 12) + 6).toFixed(1)},${(h - 8 - ((v - min) / span) * (h - 16)).toFixed(1)}`).join(' ');
+  })();
 
-      {/* Vault Segmented Sub-Views (no giant scroll wall!) */}
-      <div className="vault-seg-tabs" role="tablist" aria-label="Portfolio sections">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'overview'}
-          className={`vault-seg-tab ${tab === 'overview' ? 'on' : ''}`}
-          onClick={() => { playVaultClick(); setTab('overview'); }}
-        >
-          📈 Overview
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'trophy'}
-          className={`vault-seg-tab ${tab === 'trophy' ? 'on' : ''}`}
-          onClick={() => { playVaultClick(); setTab('trophy'); }}
-        >
-          🏛️ Trophy Case
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'ledger'}
-          className={`vault-seg-tab ${tab === 'ledger' ? 'on' : ''}`}
-          onClick={() => { playVaultClick(); setTab('ledger'); }}
-        >
-          📜 Vault Ledger
-        </button>
-      </div>
+  return (
+    <div className="portfolio-page vault-cabinet-page">
+      {/* Glass-and-Brass Vault Display Cabinet Header */}
+      <section className="vault-cabinet-bezel">
+        <div className="vault-cabinet-lights" aria-hidden="true">
+          <span /><span /><span />
+        </div>
+        <div className="vault-cabinet-top-grid">
+          <div className="vault-brass-wealth-plate">
+            <span className="vault-plate-screw tl" aria-hidden="true" />
+            <span className="vault-plate-screw tr" aria-hidden="true" />
+            <span className="vault-plate-screw bl" aria-hidden="true" />
+            <span className="vault-plate-screw br" aria-hidden="true" />
+            <span className="vault-wealth-kicker">TOTAL VAULT VALUE</span>
+            <strong className="vault-wealth-amount mono">{money(worth.value)}</strong>
+            <span className="vault-wealth-sub mono">{worth.owned.toLocaleString()} unique · {worth.copies.toLocaleString()} copies</span>
+          </div>
+          <div className="vault-smoked-spark-box" aria-hidden="true">
+            <svg viewBox="0 0 136 62" className="vault-etched-spark">
+              <polyline points={sparkPts} fill="none" stroke="#f5d77f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <button type="button" className="vault-cabinet-poll-link" onClick={() => { playVaultClick(); go('/top25'); }}>
+              Top 25 Poll →
+            </button>
+          </div>
+        </div>
+
+        {/* Engraved Brass Selector Tabs */}
+        <div className="vault-brass-tabs" role="tablist" aria-label="Portfolio sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'overview'}
+            className={`vault-brass-tab ${tab === 'overview' ? 'is-active' : ''}`}
+            onClick={() => { playVaultClick(); setTab('overview'); }}
+          >
+            OVERVIEW
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'trophy'}
+            className={`vault-brass-tab ${tab === 'trophy' ? 'is-active' : ''}`}
+            onClick={() => { playVaultClick(); setTab('trophy'); }}
+          >
+            TROPHY CASE
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'ledger'}
+            className={`vault-brass-tab ${tab === 'ledger' ? 'is-active' : ''}`}
+            onClick={() => { playVaultClick(); setTab('ledger'); }}
+          >
+            LEDGER
+          </button>
+        </div>
+      </section>
 
       {tab === 'overview' && (
         <>

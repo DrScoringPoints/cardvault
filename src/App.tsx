@@ -10,7 +10,6 @@ import { CrossList } from './components/CrossList';
 import { DataPage } from './components/DataPage';
 import { CardPage } from './components/CardPage';
 import { CardSearch } from './components/CardSearch';
-import { BackupBanner } from './components/BackupBanner';
 import { NewCollectionModal } from './components/NewCollectionModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { runCatalogSync } from './lib/catalog';
@@ -44,7 +43,7 @@ function subScreenTitle(kind: string): string {
     case 'wishlist': return 'Wishlists';
     case 'needs': return 'Need List';
     case 'boxcheck': return 'Box Check';
-    case 'search': return 'Search';
+    case 'search': return 'Card Scanner';
     case 'card': return 'Card Details';
     case 'c': return 'Vault Set';
     case 'data': return 'Settings & Sync';
@@ -212,6 +211,7 @@ export function App() {
   const filterQ = qsParams.get('q') ?? '';
   const focusKey = qsParams.get('focus') ?? '';
   const letterParam = qsParams.get('letter') ?? '';
+  const eraParam = qsParams.get('era') ?? '';
   const searchQ = kind === 'search' ? decodeURIComponent(arg) : '';
   const scanCode = kind === 'card' ? new URLSearchParams(qs ?? '').get('scan') ?? '' : '';
   const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
@@ -220,7 +220,7 @@ export function App() {
 
   return (
     <div className={`app vault-theme ${isHome ? 'is-vault-home' : 'is-vault-sub'}`}>
-      <VaultSplash loaded={state.loaded} replayToken={replayToken} />
+      <VaultSplash loaded={state.loaded} listsLeft={listsLeft} replayToken={replayToken} />
       {!isHome && (
         <header className="top vault-sub-header" ref={topRef}>
           <button
@@ -253,11 +253,10 @@ export function App() {
           )}
         </header>
       )}
-      {!isHome && <BackupBanner />}
-      <main className={isHome ? 'vault-home-main' : ''}>
+            <main className={isHome ? 'vault-home-main' : ''}>
         <ErrorBoundary key={hash}>
           {isHome && <VaultHub onNew={() => setNewOpen(true)} onReplayIntro={() => setReplayToken((n) => n + 1)} />}
-          {kind === 'collections' && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} listsLeft={listsLeft} />}
+          {kind === 'collections' && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} listsLeft={listsLeft} initialEra={eraParam || undefined} />}
           {kind === 'top25' && <Top25View />}
           {kind === 'binders' && <BindersView />}
           {kind === 'portfolio' && <Portfolio />}
@@ -273,7 +272,7 @@ export function App() {
       </main>
       {newOpen && <NewCollectionModal onClose={() => setNewOpen(false)} />}
       <ScanToast />
-      {!isHome && (
+      {kind === 'data' && (
         <footer>
           <p>CardVault is an independent, personal-use tracker. Not affiliated with, endorsed by, or sponsored by Konami or any card publisher; all game names and card artwork belong to their owners. Card text, set lists, printings, and art are fetched on demand from the <a href="https://ygoprodeck.com/api-guide/" target="_blank" rel="noreferrer noopener">YGOPRODeck API</a> and cached on this device. Your collection never leaves this device unless you export a backup or turn on Sync.</p>
         </footer>

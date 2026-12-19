@@ -6,6 +6,7 @@ import { money, rarityClass } from '../lib/stats';
 import { rowKey } from '../lib/row-identity';
 import { playVaultClick } from '../lib/vault-audio';
 import { go } from '../lib/useHash';
+import { PhoenixShopMap } from './PhoenixShopMap';
 
 const PRICE_CAPS: Array<{ label: string; value: number | null }> = [
   { label: 'Under $1', value: 1 },
@@ -23,6 +24,7 @@ export function ShopHuntView() {
   const [setId, setSetId] = useState('');
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(80);
+  const [view, setView] = useState<'map' | 'list'>('map');
 
   const startedSets = useMemo(
     () => state.data.collections.filter((c) => c.kind === 'set' && isStartedSet(c)).sort((a, b) => a.name.localeCompare(b.name)),
@@ -58,6 +60,16 @@ export function ShopHuntView() {
 
   return (
     <div className="shophunt-page">
+      <div className="vault-brass-tabs shophunt-view-tabs" role="tablist" aria-label="Shop Hunt views">
+        <button type="button" role="tab" aria-selected={view === 'map'} className={`vault-brass-tab ${view === 'map' ? 'is-active' : ''}`}
+          onClick={() => { playVaultClick(); setView('map'); }}>PHOENIX MAP</button>
+        <button type="button" role="tab" aria-selected={view === 'list'} className={`vault-brass-tab ${view === 'list' ? 'is-active' : ''}`}
+          onClick={() => { playVaultClick(); setView('list'); }}>HUNT LIST</button>
+      </div>
+
+      {view === 'map' && <PhoenixShopMap />}
+
+      {view === 'list' && (<>
       <section className="shophunt-hero">
         <div className="shophunt-hero-top">
           <div>
@@ -197,6 +209,7 @@ export function ShopHuntView() {
           </>
         )}
       </section>
+      </>)}
     </div>
   );
 }
