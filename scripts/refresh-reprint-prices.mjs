@@ -9,6 +9,8 @@ import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { mapGroup } from './tcgcsv-map.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outPath = join(root, 'public/tcgcsv-prices.json');
 const families = JSON.parse(readFileSync(join(root, 'src/data/reprint-families.json'), 'utf8'));
@@ -16,84 +18,10 @@ const BASE = 'https://tcgcsv.com/tcgplayer/2';
 const UA = 'CardVault-tcgcsv-prices/1.0.2';
 const CONCURRENCY = 6;
 
-function ext(p, key) {
-  return (p.extendedData ?? []).find((e) => e.name === key)?.value ?? '';
-}
-
-function parseSetNumber(number) {
-  const m = String(number).toUpperCase().trim().match(/^([A-Z0-9]+)-(EN|E)?(\d+)$/);
-  if (!m) return null;
-  return { code: m[1], region: m[2] ?? '', suffix: Number(m[3]) };
-}
-
-function numberMatchesSpec(number, spec) {
-  if (!spec) return true;
-  const p = parseSetNumber(number);
-  return !!p && p.code === spec.code.toUpperCase() && p.region === spec.region;
-}
-
-function market(row) {
-  const n = row?.marketPrice;
-  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
-}
-
-function isLimitedSubtype(name) {
-  const t = (name ?? '').trim().toLowerCase();
-  return t === 'limited' || t === 'limited edition';
-}
-
-function pickUnlimitedMarket(rows) {
-  if (!rows.length) return null;
-  const unl = rows.find((r) => (r.subTypeName ?? '').trim().toLowerCase() === 'unlimited');
-  if (unl) return market(unl);
-  // Limited is its own edition; a "Normal" sealed-product row next to it is not the card price.
-  if (rows.some((r) => isLimitedSubtype(r.subTypeName))) return null;
-  const playable = rows.filter((r) => !/1st edition/i.test(r.subTypeName ?? ''));
-  const normal = playable.find((r) => (r.subTypeName ?? '').trim().toLowerCase() === 'normal');
-  // Modern TCG rows are often 1st Edition only. A lone 1st Edition market is the card's
-  // listed price (also stored as price1st). Do not drop it.
-  const row = playable.length === 1 ? playable[0] : normal ?? (rows.length === 1 ? rows[0] : undefined);
-  return market(row);
-}
-
-function pickFirstEditionMarket(rows) {
-  const row = rows.find((r) => /1st edition/i.test(r.subTypeName ?? ''));
-  return market(row);
-}
-
-function pickLimitedEditionMarket(rows) {
-  const row = rows.find((r) => isLimitedSubtype(r.subTypeName));
-  return market(row);
-}
-
 async function getJson(url) {
   const res = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error(`${url} -> ${res.status}`);
   return res.json();
-}
-
-function mapGroup(products, prices, spec) {
-  const byId = new Map();
-  for (const row of prices) {
-    const list = byId.get(row.productId) ?? [];
-    list.push(row);
-    byId.set(row.productId, list);
-  }
-  // One row per number + rarity: MAMO-EN001 Ultra Rare and Starlight Rare are different prices.
-  const seen = new Map();
-  for (const p of products) {
-    const number = ext(p, 'Number');
-    if (spec && !numberMatchesSpec(number, spec)) continue;
-    const parsed = parseSetNumber(number);
-    if (!parsed) continue;
-    const rarity = ext(p, 'Rarity');
-    const rows = byId.get(p.productId) ?? [];
-    const rec = { number, rarity, price: pickUnlimitedMarket(rows), price1st: pickFirstEditionMarket(rows), priceLe: pickLimitedEditionMarket(rows) };
-    const key = `${number.toUpperCase()}|${rarity.toLowerCase()}`;
-    const prev = seen.get(key);
-    if (!prev || (prev[1].price == null && rec.price != null)) seen.set(key, [parsed.suffix, rec]);
-  }
-  return [...seen.values()].sort((a, b) => a[0] - b[0] || a[1].number.localeCompare(b[1].number) || a[1].rarity.localeCompare(b[1].rarity));
 }
 
 async function fetchGroup(groupId, spec) {
@@ -169,7 +97,7 @@ async function main() {
   const snapshot = {
     fetchedAt: new Date().toISOString(),
     format: 3,
-    source: 'https://tcgcsv.com/tcgplayer/2 — Unlimited market per number + rarity, plus 1st Edition and Limited Edition where listed (never invented)',
+    source: 'https://tcgcsv.com/tcgplayer/2 — Unlimited market per number + rarity (art variants such as Extended Art keep their own rarity row), plus 1st Edition and Limited Edition where listed (never invented)',
     index,
     groups,
   };

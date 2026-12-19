@@ -1,15 +1,17 @@
 import { rowKey } from '../lib/row-identity';
 import { useStore } from '../lib/useStore';
+import { liveExtras, rowOwnsRarity } from '../lib/extra-owned';
+import { ExtraOwnedList } from './ExtraOwnedList';
 import { CONDITIONS, type CardCondition } from '../lib/types';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { shortDate } from '../lib/format';
 import type { Collection } from '../lib/types';
 import { isLimitedEditionCard } from '../lib/limited-edition';
-import { samePrintingId } from '../lib/rarity';
-import { formatCardPrice, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, setRarityVariants, usesNamePrintings, usesSetRarityChoice } from '../lib/printings';
+import { formatBinderCardPrice, formatCardPrice, money, missingFirstEditionPrice, numberFor, ownedEditionOf, ownedPrintingLabel, ownedPrintingOf, rarityFor, setRarityVariants, usesNamePrintings, usesSetRarityChoice } from '../lib/printings';
 import type { CardPrinting } from '../lib/types';
 import type { OwnedEdition } from '../lib/types';
-import { isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
+import { computeStats, isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
+import { isPersonalBinder } from '../lib/binders';
 import type { FilterState, Item } from '../lib/filter';
 
 export function Logo({ size = 28 }: { size?: number }) {
@@ -58,11 +60,13 @@ export function Empty({ children }: { children: ReactNode }) {
 export function CollectionTile({ col, onOpen, pinned, onTogglePin, compact }: {
   col: Collection; onOpen: () => void; pinned?: boolean; onTogglePin?: () => void; compact?: boolean;
 }) {
+  const personal = isPersonalBinder(col);
   const t = useMemo(() => tileProgress(col), [col]);
+  const stats = useMemo(() => (personal ? computeStats(col.cards) : null), [col, personal]);
   const star = onTogglePin ? (
     <button type="button" className={`tile-star ${pinned ? 'on' : ''}`} aria-pressed={!!pinned} aria-label={pinned ? `Unpin ${col.name}` : `Pin ${col.name}`} onClick={onTogglePin}>★</button>
   ) : null;
-  const pct = t.pending ? '—' : `${t.pct.toFixed(t.pct === 100 ? 0 : 1)}%`;
+  const pct = personal ? (stats ? money(stats.ownedValue) : '') : (t.pending ? '—' : `${t.pct.toFixed(t.pct === 100 ? 0 : 1)}%`);
   if (compact) {
     return (
       <div className="tile tile-list">
@@ -70,7 +74,7 @@ export function CollectionTile({ col, onOpen, pinned, onTogglePin, compact }: {
         <button type="button" className="tile-open" onClick={onOpen}>
           <span className="mono tile-code">{col.setCode || '—'}</span>
           <span className="tile-name">{col.name}</span>
-          <Progress pct={t.pct} label={`${col.name} completion`} />
+          {!personal && <Progress pct={t.pct} label={`${col.name} completion`} />}
           <span className="tile-pct">{pct}</span>
         </button>
       </div>
@@ -84,10 +88,10 @@ export function CollectionTile({ col, onOpen, pinned, onTogglePin, compact }: {
           <div className="tile-name">{col.name}{col.isNew && <span className="badge-new">New</span>}{isUpcomingDate(col.tcgDate) && <span className="badge-upcoming">Upcoming {col.tcgDate}</span>}</div>
           <div className="tile-pct">{pct}</div>
         </div>
-        <Progress pct={t.pct} label={`${col.name} completion`} />
+        {!personal && <Progress pct={t.pct} label={`${col.name} completion`} />}
         <div className="tile-meta">
-          <span>{t.countLabel}</span>
-          <span>{t.status}</span>
+          <span>{personal ? `${col.cards.length} card${col.cards.length === 1 ? '' : 's'}` : t.countLabel}</span>
+          <span>{personal ? '' : t.status}</span>
         </div>
         {col.trunk && <div className="tile-sub">Binder {col.trunk}{col.pages ? ` · pages ${col.pages}` : ''}</div>}
         {col.pages && !col.trunk && <div className="tile-sub">Binder pages {col.pages}</div>}
@@ -209,6 +213,7 @@ function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRem
         )}
         {onPickSetRarity && usesSetRarityChoice(col) && <SetRarityChips it={it} onPick={onPickSetRarity} />}
         {card.owned && <OwnedMeta it={it} />}
+        {liveExtras(card).length > 0 && <ExtraOwnedList col={col} card={card} />}
         {onSetEdition && card.owned && (
           <span className="printing-chips">
             {limited || ownedEditionOf(card) === 'le' ? (
@@ -228,7 +233,7 @@ function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRem
         )}
       </div>
       {!nameOnly && <Rarity r={rarityFor(card, col)} />}
-      {!nameOnly && <span className="price mono">{formatCardPrice(card, col)}</span>}
+      <span className="price mono">{isPersonalBinder(col) ? formatBinderCardPrice(card, col) : formatCardPrice(card, col)}</span>
       {!nameOnly && <span className="slot mono">{card.page ? `p${card.page}${card.slot ? `·${card.slot}` : ''}` : ''}</span>}
       {onRemove && <button className="btn ghost row-remove" onClick={() => onRemove(it)} aria-label={`Remove ${card.name}`}>Remove</button>}
     </div>
@@ -253,16 +258,15 @@ export function OwnedMeta({ it }: { it: Item }) {
   );
 }
 
-/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Tap to mark owned as that rarity. */
-function SetRarityChips({ it, onPick }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void }) {
+/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Lit when that rarity is owned. Tap to own it; another owned rarity of the row stays owned (1.0.5.8). */
+export function SetRarityChips({ it, onPick, extra = [] }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void; extra?: CardPrinting[] }) {
   const { card, col } = it;
-  const variants = setRarityVariants(card);
+  const variants = setRarityVariants(card, extra);
   if (variants.length < 2) return null;
-  const selected = card.owned ? ownedPrintingOf(card, col) : undefined;
   return (
     <span className="printing-chips set-rarity-chips" role="group" aria-label={`Rarity of ${card.name} in ${col.name}`}>
       {variants.map((p) => {
-        const on = !!selected && samePrintingId(selected, p.id);
+        const on = rowOwnsRarity(card, p.id);
         return (
           <button
             key={p.id}

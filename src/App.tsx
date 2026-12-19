@@ -27,6 +27,8 @@ import { Portfolio } from './components/Portfolio';
 import { Wishlist } from './components/Wishlist';
 import { BoxCheck } from './components/BoxCheck';
 import { SetSearchBox } from './components/SetSearchBox';
+import { ScanButton } from './components/ScanButton';
+import { ScanToast } from './components/ScanToast';
 
 export function App() {
   const hash = useHash();
@@ -63,22 +65,26 @@ export function App() {
   useEffect(() => {
     if (!state.loaded) return;
     let dead = false;
-    void trackPrices((async () => {
-      for (const col of dataRef.current.collections) {
-        if (dead || !needsPrintingHydration(col)) continue;
-        try {
-          const cards = await hydrateCollectionPrintings(col);
-          if (dead || !cards) continue;
-          const latest = dataRef.current.collections.find((c) => c.id === col.id);
-          if (!latest || latest.cards.length !== cards.length) continue;
-          // Pair rows by stable key (set code + name), not the array id: duplicate ids after a sync with an older copy
-          // made this copy a ghost row's owned fields onto a different card.
-          const merged = carryOwnedByRow(cards, latest.cards, pickOwned);
-          dispatch({ type: 'setCards', collectionId: col.id, cards: merged });
-        } catch { /* keep listed prices until a later open */ }
-      }
-    })());
-    return () => { dead = true; };
+    const t = window.setTimeout(() => {
+      void trackPrices((async () => {
+        for (const col of dataRef.current.collections) {
+          if (dead || !needsPrintingHydration(col)) continue;
+          try {
+            const cards = await hydrateCollectionPrintings(col);
+            if (dead || !cards) continue;
+            const latest = dataRef.current.collections.find((c) => c.id === col.id);
+            if (!latest || latest.cards.length !== cards.length) continue;
+            // Pair rows by stable key (set code + name), not the array id: duplicate ids after a sync with an older copy
+            // made this copy a ghost row's owned fields onto a different card.
+            const merged = carryOwnedByRow(cards, latest.cards, pickOwned);
+            dispatch({ type: 'setCards', collectionId: col.id, cards: merged });
+            // Yield so user taps and scrolling always stay responsive between collections.
+            await new Promise((r) => setTimeout(r, 0));
+          } catch { /* keep listed prices until a later open */ }
+        }
+      })());
+    }, 250);
+    return () => { dead = true; window.clearTimeout(t); };
   }, [state.loaded, hydrateKey, dataRef, dispatch]);
 
   useEffect(() => {
@@ -103,7 +109,18 @@ export function App() {
     void (async () => {
       await new Promise((r) => setTimeout(r, 3000));
       const todo = dataRef.current.collections.filter((c) => c.kind === 'set' && setListNeedsReload(c)).map((c) => c.id);
+      if (!todo.length) return;
       setListsLeft(todo.length);
+      const BATCH = 8;
+      let pending: Array<{ collectionId: string; cards: import('./lib/types').Card[] }> = [];
+      let done = 0;
+      const flush = () => {
+        if (pending.length) {
+          dispatch({ type: 'setCardsBatch', items: pending });
+          pending = [];
+        }
+        setListsLeft(Math.max(0, todo.length - done));
+      };
       for (const id of todo) {
         if (dead) return;
         const col = dataRef.current.collections.find((c) => c.id === id);
@@ -111,10 +128,16 @@ export function App() {
           try {
             const infos = await getCardsInSet(col.name);
             const latest = dataRef.current.collections.find((c) => c.id === id);
-            if (latest && infos.length) dispatch({ type: 'setCards', collectionId: id, cards: attachSetCards(latest, cardsFromSetInfo(infos, latest.name, latest.setCode ?? '', id)).cards });
+            if (latest && infos.length) {
+              pending.push({ collectionId: id, cards: attachSetCards(latest, cardsFromSetInfo(infos, latest.name, latest.setCode ?? '', id)).cards });
+            }
           } catch { /* offline: try next launch */ }
         }
-        setListsLeft((n) => Math.max(0, n - 1));
+        done++;
+        if (pending.length >= BATCH || done === todo.length) {
+          flush();
+          await new Promise((r) => setTimeout(r, 250));
+        }
       }
     })();
     return () => { dead = true; };
@@ -132,11 +155,12 @@ export function App() {
       const next = buildSnapshot(cur.collections, cur.snapshots, cur.priceMarks);
       if (next) dispatch({ type: 'snapshot', ...next });
     };
-    capture();
-    if (listsLeft > 0 || pricesBusyNow()) {
-      window.clearTimeout(snapTimer.current);
-      snapTimer.current = window.setTimeout(() => setPriceTick((n) => n + 1), 2000);
-    }
+    const busy = listsLeft > 0 || pricesBusyNow();
+    window.clearTimeout(snapTimer.current);
+    snapTimer.current = window.setTimeout(() => {
+      capture();
+      if (listsLeft > 0 || pricesBusyNow()) setPriceTick((n) => n + 1);
+    }, busy ? 1500 : 300);
     return () => window.clearTimeout(snapTimer.current);
   }, [state.loaded, state.data.updatedAt, listsLeft, priceTick, dataRef, dispatch]);
 
@@ -162,6 +186,7 @@ export function App() {
   const arg = rest.join('/');
   const filterQ = new URLSearchParams(qs ?? '').get('q') ?? '';
   const searchQ = kind === 'search' ? decodeURIComponent(arg) : '';
+  const scanCode = kind === 'card' ? new URLSearchParams(qs ?? '').get('scan') ?? '' : '';
   const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
 
   return (
@@ -179,7 +204,10 @@ export function App() {
           <a href="#/data" className={kind === 'data' ? 'on' : ''}>Import</a>
         </nav>
         <button className="btn top-new" onClick={() => setNewOpen(true)} aria-label="New collection">+</button>
-        <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
+        <div className="search-row">
+          <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
+          <ScanButton />
+        </div>
       </header>
       <BackupBanner />
       <main>
@@ -192,11 +220,12 @@ export function App() {
           {kind === 'c' && <CollectionView key={`${arg}:${filterQ}`} id={arg} initialQ={filterQ} onOpen={open} />}
           {kind === 'needs' && <CrossList key="needs" mode="needs" onOpen={open} />}
           {kind === 'search' && <CardSearch key={`s${searchQ}`} initialQ={searchQ} />}
-          {kind === 'card' && <CardPage key={cardName} name={cardName} />}
+          {kind === 'card' && <CardPage key={`${cardName}:${scanCode}`} name={cardName} scan={scanCode} />}
           {kind === 'data' && <DataPage />}
         </ErrorBoundary>
       </main>
       {newOpen && <NewCollectionModal onClose={() => setNewOpen(false)} />}
+      <ScanToast />
       <footer>
         <p>CardVault is an independent, personal-use tracker. Not affiliated with, endorsed by, or sponsored by Konami or any card publisher; all game names and card artwork belong to their owners. Card text, set lists, printings, and art are fetched on demand from the <a href="https://ygoprodeck.com/api-guide/" target="_blank" rel="noreferrer noopener">YGOPRODeck API</a> and cached on this device. Your collection never leaves this device unless you export a backup or turn on Sync.</p>
       </footer>

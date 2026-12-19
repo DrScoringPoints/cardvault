@@ -6,8 +6,9 @@ import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, usesS
 import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
-import { itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
+import { COLLECTION_DEFAULT_SORT, itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
 import { BinderPicker } from './BinderPicker';
+import { isPersonalBinder } from '../lib/binders';
 import { BinderView } from './BinderView';
 import { assignStableSlots, moveBinderSlot } from '../lib/binder-slots';
 import { PrintingPicker } from './PrintingPicker';
@@ -25,7 +26,7 @@ import { useStayInAddBox } from '../lib/stay-in-add-box';
 export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string }) {
   const { state, dispatch } = useStore();
   const col = state.data.collections.find((c) => c.id === id);
-  const [f, set] = useFilters({ groupBy: 'none', q: initialQ });
+  const [f, set] = useFilters({ groupBy: 'none', q: initialQ, sort: COLLECTION_DEFAULT_SORT });
   const [more, setMore] = useState(false);
   const [allRar, setAllRar] = useState(false);
   const [binder, setBinder] = useState(() => { try { return localStorage.getItem('cardvault-view') === 'binder'; } catch { return false; } });
@@ -243,7 +244,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
         <span className="muted small set-nav-hint">Swipe left or right on this bar or the summary to change sets (swipes over the card list scroll instead) · ← → keys on a keyboard</span>
       </nav>
       <section className="summary" data-set-nav-swipe>
-        <Ring pct={stats.pct} />
+        {!isPersonalBinder(col) && <Ring pct={stats.pct} />}
         <div className="grow">
           <h1 className="title">{col.name}</h1>
           <div className="muted small">
@@ -253,12 +254,14 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
             {col.tcgDate ? (isUpcomingDate(col.tcgDate) ? ` · Upcoming ${col.tcgDate}` : ` · ${col.tcgDate}`) : ''}
           </div>
           {col.kind === 'set' && <BinderPicker col={col} />}
-          <Progress pct={stats.pct} label="Completion" />
+          {!isPersonalBinder(col) && <Progress pct={stats.pct} label="Completion" />}
         </div>
         <div className="stats">
-          <Stat label="Owned" value={`${stats.owned} / ${stats.total || col.officialCount || 0}`} />
-          <Stat label="Value owned" value={money(stats.ownedValue)} sub={<>{loadingSet ? 'Updating prices… · ' : ''}of {money(stats.value)}</>} />
-          <Stat label="To complete" value={formatCostToComplete(tileCost({ low: stats.cost, high: stats.costHigh, ranged: stats.costRanged, missing: stats.costMissing, includesFirstEdition: stats.costIncludesFirstEdition })).text} sub={<>{loadingSet ? <div className="muted small">Updating prices…</div> : null}{formatCostToComplete(tileCost({ low: stats.cost, high: stats.costHigh, ranged: stats.costRanged, missing: stats.costMissing, includesFirstEdition: stats.costIncludesFirstEdition })).note ?? badge}{stats.ownedFirstFallback ? <div className="muted small">{stats.ownedFirstFallback === 1 ? '1 owned 1st Ed card has no 1st Edition price; Unlimited used' : `${stats.ownedFirstFallback} owned 1st Ed cards have no 1st Edition price; Unlimited used`}</div> : null}</>} />
+          <Stat label={isPersonalBinder(col) ? 'Cards' : 'Owned'} value={isPersonalBinder(col) ? String(stats.total) : `${stats.owned} / ${stats.total || col.officialCount || 0}`} />
+          <Stat label={isPersonalBinder(col) ? 'Total value' : 'Value owned'} value={money(stats.ownedValue)} sub={isPersonalBinder(col) ? (loadingSet ? 'Updating prices…' : undefined) : <>{loadingSet ? 'Updating prices… · ' : ''}of {money(stats.value)}</>} />
+          {!isPersonalBinder(col) && (
+            <Stat label="To complete" value={formatCostToComplete(tileCost({ low: stats.cost, high: stats.costHigh, ranged: stats.costRanged, missing: stats.costMissing, includesFirstEdition: stats.costIncludesFirstEdition })).text} sub={<>{loadingSet ? <div className="muted small">Updating prices…</div> : null}{formatCostToComplete(tileCost({ low: stats.cost, high: stats.costHigh, ranged: stats.costRanged, missing: stats.costMissing, includesFirstEdition: stats.costIncludesFirstEdition })).note ?? badge}{stats.ownedFirstFallback ? <div className="muted small">{stats.ownedFirstFallback === 1 ? '1 owned 1st Ed card has no 1st Edition price; Unlimited used' : `${stats.ownedFirstFallback} owned 1st Ed cards have no 1st Edition price; Unlimited used`}</div> : null}</>} />
+          )}
         </div>
       </section>
 
@@ -397,7 +400,7 @@ export function CollectionView({ id, onOpen, initialQ = '' }: { id: string; onOp
           />
         ) : null}
         onPickSetRarity={usesSetRarityChoice(col) ? (it, p) => dispatch({
-          type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: p.id, printing: p,
+          type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: p.id, printing: p, addRarity: true,
         }) : undefined}
         onSetPrinting={usesNamePrintings(col) || !familyForCollection(col) ? undefined : (it, id) => dispatch({ type: 'setOwnedPrinting', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), printingId: id })}
         onSetEdition={(it, edition) => dispatch({ type: 'setOwnedEdition', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card), edition })}

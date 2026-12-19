@@ -8,7 +8,7 @@ import { CardTable, Empty } from './ui';
 import { FilterBar } from './Filters';
 import { Rarity } from './ui';
 import { SetHitList } from './SetSearchBox';
-import { looksLikeCardNumber, looksLikeSetCode, matchSets, shouldSearchCardNames } from '../lib/set-search';
+import { looksLikeCardNumber, looksLikeSetCode, searchCollections, shouldSearchCardNames } from '../lib/set-search';
 import { searchPrintings } from '../lib/printing-search';
 
 export function CardSearch({ initialQ }: { initialQ: string }) {
@@ -20,7 +20,7 @@ export function CardSearch({ initialQ }: { initialQ: string }) {
   const [f, set] = useFilters({ q: initialQ, sort: 'name' });
   const local = useFiltered(useMemo(() => itemsOf(state.data.collections), [state.data.collections]), { ...f, q });
   const rarities = useMemo(() => [...new Set(local.map((i) => i.card.rarity).filter(Boolean))].sort(), [local]);
-  const setHits = useMemo(() => q.trim().length >= 3 ? matchSets(q, state.data.collections) : [], [q, state.data.collections]);
+  const setHits = useMemo(() => q.trim().length >= 3 ? searchCollections(q, state.data.collections) : [], [q, state.data.collections]);
   const [printHits, setPrintHits] = useState<Array<{ name: string; setCode: string; rarity: string; setName: string }>>([]);
 
   useEffect(() => { setQ(initialQ); }, [initialQ]);

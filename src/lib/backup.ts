@@ -1,10 +1,32 @@
 import { pruneEmptyTrunks } from './binders';
 import { stripPrintings } from './printings';
-import { CONDITIONS, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type PriceMark, type SheetReported, type Trunk, type WishItem, type WorthSnapshot, type BrowsePrefs, type BrowseSort, type BrowseView } from './types';
+import { CONDITIONS, type AppData, type BoxCheck, type Card, type CardCondition, type Collection, type ExtraOwned, type PriceMark, type SheetReported, type Trunk, type WishItem, type WorthSnapshot, type BrowsePrefs, type BrowseSort, type BrowseView } from './types';
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const asStr = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : v == null ? fallback : String(v));
 const asNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+
+/** Extra owned rarities of a row (1.0.5.8). Bad entries are skipped, not fatal. */
+function parseExtraOwned(raw: unknown): ExtraOwned[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ExtraOwned[] = [];
+  for (const r of raw) {
+    if (!isRec(r)) continue;
+    const ownedPrinting = asStr(r.ownedPrinting).trim();
+    if (!ownedPrinting) continue;
+    const e: ExtraOwned = { ownedPrinting };
+    if (r.ownedEdition === '1st' || r.ownedEdition === 'unl' || r.ownedEdition === 'le') e.ownedEdition = r.ownedEdition;
+    if (CONDITIONS.includes(r.condition as CardCondition) && r.condition !== 'NM') e.condition = r.condition as CardCondition;
+    const qty = asNum(r.qty); if (qty != null && qty >= 1 && qty !== 1) e.qty = Math.floor(qty);
+    const basis = asNum(r.basis); if (basis != null && basis >= 0) e.basis = basis;
+    const paid = asNum(r.paid); if (paid != null && paid >= 0) e.paid = paid;
+    const addedAt = asStr(r.addedAt); if (addedAt) e.addedAt = addedAt;
+    const updatedAt = asStr(r.updatedAt); if (updatedAt) e.updatedAt = updatedAt;
+    if (r.deleted === true) e.deleted = true;
+    out.push(e);
+  }
+  return out;
+}
 
 function parseCard(raw: unknown, where: string): Card {
   if (!isRec(raw)) throw new Error(`${where} is not a card.`);
@@ -30,6 +52,8 @@ function parseCard(raw: unknown, where: string): Card {
   const basis = asNum(raw.basis); if (basis != null && basis >= 0) card.basis = basis;
   const paid = asNum(raw.paid); if (paid != null && paid >= 0) card.paid = paid;
   const addedAt = asStr(raw.addedAt); if (addedAt) card.addedAt = addedAt;
+  const extras = parseExtraOwned(raw.extraOwned);
+  if (extras.length) card.extraOwned = extras;
   // Unshipped mid-dev values 'original' | '25th' were briefly used as printing ids.
   if (!card.ownedPrinting && (raw.ownedEdition === 'original' || raw.ownedEdition === '25th')) {
     card.ownedPrinting = raw.ownedEdition;
@@ -65,7 +89,7 @@ function parseCard(raw: unknown, where: string): Card {
   return card;
 }
 
-const KNOWN_CARD_KEYS = new Set(['id', 'name', 'number', 'rarity', 'price', 'owned', 'page', 'slot', 'slotUpdatedAt', 'set', 'group', 'note', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'printings']);
+const KNOWN_CARD_KEYS = new Set(['extraOwned', 'id', 'name', 'number', 'rarity', 'price', 'owned', 'page', 'slot', 'slotUpdatedAt', 'set', 'group', 'note', 'ownedUpdatedAt', 'ownedPrinting', 'ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt', 'printings']);
 
 function parseReported(raw: unknown): SheetReported | undefined {
   if (!isRec(raw)) return undefined;

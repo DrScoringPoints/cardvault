@@ -29,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 
 /**
  * Hosts the bundled CardVault web app (assets/www) in a WebView.
@@ -46,6 +47,25 @@ class MainActivity : AppCompatActivity() {
         val cb = fileCallback
         fileCallback = null
         cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+    }
+
+    // Camera screen for the set-code scanner; its answer goes to the page's window.__cardvaultOnScan as a JSON string.
+    private val scanner = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        val json = JSONObject()
+        val text = data?.getStringExtra(ScannerActivity.EXTRA_TEXT)
+        if (result.resultCode != RESULT_OK || text == null) json.put("cancelled", true) else json.put(ScannerActivity.EXTRA_TEXT, text)
+        data?.getStringExtra(ScannerActivity.EXTRA_ERROR)?.let { json.put(ScannerActivity.EXTRA_ERROR, it) }
+        val payload = json.toString()
+        data?.getStringExtra(ScannerActivity.EXTRA_ERROR)?.let { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+        webView.evaluateJavascript("window.__cardvaultOnScan && window.__cardvaultOnScan(" + JSONObject.quote(payload) + ")", null)
+    }
+
+    fun openScanner(ignoreCode: String, ignoreMs: Long) {
+        if (isFinishing) return
+        scanner.launch(Intent(this, ScannerActivity::class.java)
+            .putExtra(ScannerActivity.EXTRA_IGNORE_CODE, ignoreCode)
+            .putExtra(ScannerActivity.EXTRA_IGNORE_MS, ignoreMs))
     }
 
     // Back walks the hash router's history (#/ -> #/search -> #/card/...) before it leaves the app.
@@ -110,6 +130,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.addJavascriptInterface(DownloadBridge(this), BRIDGE_NAME)
         webView.addJavascriptInterface(ShopBridge(this, webView), ShopBridge.NAME)
+        webView.addJavascriptInterface(ScannerBridge(this), ScannerBridge.NAME)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =

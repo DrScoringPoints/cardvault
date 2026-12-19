@@ -1,4 +1,5 @@
 import { scopeCardCount } from './dashboard-order';
+import { isAzBinder, SPECIAL_BINDER_ID } from './binder-dedupe';
 import type { AppData, Collection, Trunk } from './types';
 
 export function trimBinder(s: string | undefined | null): string {
@@ -35,8 +36,14 @@ function withoutSet(trunks: Trunk[], col: Collection): Trunk[] {
  * collection still has that binder name.
  */
 export function pruneEmptyTrunks(trunks: Trunk[], collections: Collection[]): Trunk[] {
+  // A binder stays while a set points at it, or while its own set list still names sets that exist. Before 1.0.5.15
+  // only the set's own binder field counted, so sets whose field was lost made every binder look empty and sync
+  // dropped them (the Dec 19 wipe).
+  const names = new Set(collections.map((c) => trimBinder(c.name).toLowerCase()));
+  const codes = new Set(collections.map((c) => trimBinder(c.setCode).toLowerCase()).filter(Boolean));
   return trunks.filter((t) =>
-    collections.some((c) => trimBinder(c.trunk).toLowerCase() === t.name.toLowerCase()),
+    collections.some((c) => trimBinder(c.trunk).toLowerCase() === t.name.toLowerCase()) ||
+    (t.sets ?? []).some((s) => names.has(trimBinder(s.name).toLowerCase()) || (s.code && codes.has(trimBinder(s.code).toLowerCase()))),
   );
 }
 
@@ -154,7 +161,18 @@ export function groupSetsByBinder(collections: Collection[], trunks: Trunk[]): B
   const placed = new Set<string>();
   const take = (want: string) => {
     const key = want.toLowerCase();
-    const cols = sets.filter((c) => trimBinder(c.trunk).toLowerCase() === key);
+    const listed = trunks.find((t) => trimBinder(t.name).toLowerCase() === key);
+    // Only trust the binder's own set list when no set points at this binder any more (fields lost),
+    // so a set the user unassigned from a binder that still has assigned sets stays unassigned.
+    const anyOwn = sets.some((c) => trimBinder(c.trunk).toLowerCase() === key);
+    const cols = sets.filter((c) => {
+      if (placed.has(c.id)) return false;
+      const own = trimBinder(c.trunk).toLowerCase();
+      if (own) return own === key;
+      if (anyOwn) return false;
+      return Boolean(listed?.sets?.some((s) => trimBinder(s.name).toLowerCase() === trimBinder(c.name).toLowerCase()
+        || (s.code && c.setCode && trimBinder(s.code).toLowerCase() === trimBinder(c.setCode).toLowerCase())));
+    });
     cols.forEach((c) => placed.add(c.id));
     return cols;
   };
@@ -172,7 +190,7 @@ export function groupSetsByBinder(collections: Collection[], trunks: Trunk[]): B
     placed.add(c.id);
   }
   for (const [name, cols] of extras) groups.push({ name, title: name, cols: orderSetsInBinder(cols), none: false });
-  const none = sets.filter((c) => !trimBinder(c.trunk));
+  const none = sets.filter((c) => !trimBinder(c.trunk) && !placed.has(c.id));
   if (none.length) groups.push({ name: '', title: 'No binder', cols: none, none: true });
   return groups;
 }
@@ -181,4 +199,26 @@ export function binderStats(cols: Collection[]): { sets: number; total: number; 
   const total = cols.reduce((n, c) => n + scopeCardCount(c), 0);
   const owned = cols.reduce((n, c) => n + c.cards.filter((x) => x.owned).length, 0);
   return { sets: cols.length, total, owned, pct: total ? (owned / total) * 100 : 0 };
+}
+
+/** True for Personal Binder (any binder collection other than Special Binder A-Z). */
+export function isPersonalBinder(col: Collection): boolean {
+  return isStandaloneBinder(col) && col.id !== SPECIAL_BINDER_ID && !isAzBinder({ ...col, kind: 'binder' }) && !/special binder/i.test(col.name);
+}
+
+/** Standalone binder collections (Personal Binder and Special Binder A-Z), Personal Binder first. */
+export function isStandaloneBinder(c: Collection): boolean {
+  if (c.kind === 'binder') return true;
+  if (c.kind === 'set') return false;
+  return c.id === SPECIAL_BINDER_ID || c.id === 'personal-binder' || isAzBinder({ ...c, kind: 'binder' }) || /^personal binder\b/i.test(c.name.trim());
+}
+
+export function standaloneBinders(collections: Collection[]): Collection[] {
+  return collections
+    .filter(isStandaloneBinder)
+    .sort((a, b) => {
+      const pa = isPersonalBinder(a) ? 0 : 1;
+      const pb = isPersonalBinder(b) ? 0 : 1;
+      return pa - pb || a.name.localeCompare(b.name);
+    });
 }
