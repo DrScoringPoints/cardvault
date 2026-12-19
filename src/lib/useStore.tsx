@@ -27,6 +27,7 @@ type Action =
   | { type: 'replace'; data: AppData }
   | { type: 'clear' }
   | { type: 'setCards'; collectionId: string; cards: Card[] }
+  | { type: 'setCardsBatch'; items: Array<{ collectionId: string; cards: Card[] }> }
   | { type: 'addCollection'; collection: Collection }
   | { type: 'patchCollection'; id: string; patch: Partial<Collection> }
   | { type: 'removeCollection'; id: string }
@@ -302,6 +303,25 @@ export function reducer(state: State, a: Action): State {
       const deduped = dropAzRowsInSets({ ...state.data, collections }).data;
       return { ...state, data: { ...deduped, ...(persistEqual && deduped.collections === collections ? {} : { updatedAt: now() }) } };
     }
+    case 'setCardsBatch': {
+      if (!a.items.length) return state;
+      const byId = new Map(a.items.map((x) => [x.collectionId, x.cards]));
+      let anyChanged = false;
+      let anyPersistChanged = false;
+      const ts = now();
+      const collections = state.data.collections.map((c) => {
+        const nextCards = byId.get(c.id);
+        if (!nextCards) return c;
+        const persistEqual = cardsPersistEqual(c.cards, nextCards);
+        if (persistEqual && c.cardsLoaded && !c.isNew && cardsWithPrintingsEqual(c.cards, nextCards)) return c;
+        anyChanged = true;
+        if (!persistEqual) anyPersistChanged = true;
+        return { ...c, cards: nextCards, cardsLoaded: true, isNew: undefined, ...(persistEqual ? {} : { updatedAt: ts }) };
+      });
+      if (!anyChanged) return state;
+      const deduped = dropAzRowsInSets({ ...state.data, collections }).data;
+      return { ...state, data: { ...deduped, ...(!anyPersistChanged && deduped.collections === collections ? {} : { updatedAt: ts }) } };
+    }
     case 'addCollection': {
       const collections = [...state.data.collections, { ...a.collection, updatedAt: a.collection.updatedAt ?? now() }];
       return { ...state, data: { ...state.data, collections, updatedAt: now() } };
@@ -444,14 +464,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     navigator.storage?.persist?.().catch(() => undefined);
   }, []);
 
+  const persistTimer = useRef<number>(0);
   useEffect(() => {
     if (!state.loaded) return;
     if (first.current) { first.current = false; return; }
-    void persist(state.data);
-  }, [state]);
+    window.clearTimeout(persistTimer.current);
+    persistTimer.current = window.setTimeout(() => {
+      persistTimer.current = 0;
+      void persist(latest.current.data);
+    }, 400);
+    return () => { window.clearTimeout(persistTimer.current); };
+  }, [state.loaded, state.data]);
 
   useEffect(() => {
-    const flush = () => persist(latest.current.data);
+    const flush = () => {
+      if (persistTimer.current) {
+        window.clearTimeout(persistTimer.current);
+        persistTimer.current = 0;
+      }
+      if (latest.current.loaded) void persist(latest.current.data);
+    };
     const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
     addEventListener('visibilitychange', onHide);
     addEventListener('pagehide', flush);
@@ -460,18 +492,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const azUnownedCount = state.loaded ? unownedAzNames(state.data.collections).length : -1;
   const azCheckedRef = useRef<Set<string>>(new Set());
+  const azMountedRef = useRef(true);
+  useEffect(() => () => { azMountedRef.current = false; }, []);
   useEffect(() => {
     if (azUnownedCount <= 0) return;
-    let dead = false;
     const t = window.setTimeout(() => {
       const names = unownedAzNames(dataRef.current.collections).filter((n) => !azCheckedRef.current.has(n.toLowerCase()));
       if (!names.length) return;
+      for (const n of names) azCheckedRef.current.add(n.toLowerCase());
       getCardInfos(names).then((res) => {
-        for (const n of names) azCheckedRef.current.add(n.toLowerCase());
-        if (!dead) dispatch({ type: 'foldAzCatalog', catalog: catalogCodeMap(res.values()) });
+        if (azMountedRef.current) dispatch({ type: 'foldAzCatalog', catalog: catalogCodeMap(res.values()) });
       }).catch(() => undefined);
     }, 4000);
-    return () => { dead = true; window.clearTimeout(t); };
+    return () => { window.clearTimeout(t); };
   }, [azUnownedCount]);
 
   const value = useMemo(() => ({ state, dispatch, dataRef }), [state]);

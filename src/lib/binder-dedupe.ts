@@ -18,7 +18,7 @@ export interface AzDrop {
 /** The "Special Binder (A-Z)" catch-all binder. Other binders (a personal binder) are the user's own lists and are left alone. */
 export const isAzBinder = (col: Collection): boolean => col.kind === 'binder' && /\bA\s*[-–—]\s*Z\b/i.test(col.name);
 
-const sameCard = (a: Card, b: Card) => a.number.trim().toUpperCase() === b.number.trim().toUpperCase() && foldName(a.name) === foldName(b.name);
+const cardMatchKey = (c: Card) => `${c.number.trim().toUpperCase()}\0${foldName(c.name)}`;
 
 /**
  * A card that belongs to a set/pack collection (Valiant Smashers VASM-EN008) is not also kept in the A-Z binder.
@@ -30,14 +30,37 @@ const sameCard = (a: Card, b: Card) => a.number.trim().toUpperCase() === b.numbe
 export function dropAzRowsInSets<T extends Pick<AppData, 'collections'>>(data: T, at = new Date().toISOString()): { data: T; report: AzDrop[] } {
   const report: AzDrop[] = [];
   if (!data.collections.some(isAzBinder)) return { data, report };
-  let cols = data.collections;
-  const setCols = () => cols.filter((c) => c.kind === 'set' && c.cards.length);
-  for (const az of data.collections.filter(isAzBinder)) {
+  // Index loaded set cards once in O(total set cards) instead of scanning every set card per A-Z row (which was O(N*M) and froze mobile on startup).
+  const setIndex = new Map<string, { colIdx: number; cardIdx: number }>();
+  for (let ci = 0; ci < data.collections.length; ci++) {
+    const col = data.collections[ci];
+    if (col.kind !== 'set' || !col.cards.length) continue;
+    for (let ki = 0; ki < col.cards.length; ki++) {
+      const k = cardMatchKey(col.cards[ki]);
+      if (!setIndex.has(k)) setIndex.set(k, { colIdx: ci, cardIdx: ki });
+    }
+  }
+  if (!setIndex.size) return { data, report };
+
+  let cols: Collection[] | null = null;
+  const mutCols = () => (cols ??= [...data.collections]);
+  const updateSetCard = (colIdx: number, cardIdx: number, next: Card) => {
+    const list = mutCols();
+    const cur = list[colIdx];
+    const cards = [...cur.cards];
+    cards[cardIdx] = next;
+    list[colIdx] = { ...cur, updatedAt: at, cards };
+  };
+
+  for (let azIdx = 0; azIdx < data.collections.length; azIdx++) {
+    const az = (cols ?? data.collections)[azIdx];
+    if (!isAzBinder(az)) continue;
     const gone = new Set<Card>();
     for (const row of az.cards) {
-      const home = setCols().find((s) => s.cards.some((c) => sameCard(c, row)));
-      if (!home) continue;
-      const target = home.cards.find((c) => sameCard(c, row))!;
+      const hit = setIndex.get(cardMatchKey(row));
+      if (!hit) continue;
+      const home = (cols ?? data.collections)[hit.colIdx];
+      const target = home.cards[hit.cardIdx];
       const note = (action: AzDrop['action']) => report.push({ name: row.name, number: row.number, rarity: row.rarity, action, set: home.name });
       if (!rowAnyOwned(row)) { gone.add(row); note('dropped'); continue; }
 
@@ -62,7 +85,7 @@ export function dropAzRowsInSets<T extends Pick<AppData, 'collections'>>(data: T
           next = { ...target, extraOwned: [...list, entry] };
           note('moved');
           gone.add(row);
-          cols = cols.map((c) => (c === home ? { ...c, updatedAt: at, cards: c.cards.map((x) => (x === target ? next! : x)) } : c));
+          updateSetCard(hit.colIdx, hit.cardIdx, next);
           continue;
         }
         const basis = target.basis != null || row.basis != null ? (target.basis ?? 0) + (row.basis ?? 0) : undefined;
@@ -70,18 +93,19 @@ export function dropAzRowsInSets<T extends Pick<AppData, 'collections'>>(data: T
         note('merged');
       }
       gone.add(row);
-      cols = cols.map((c) => (c === home ? { ...c, updatedAt: at, cards: c.cards.map((x) => (x === target ? next! : x)) } : c));
+      updateSetCard(hit.colIdx, hit.cardIdx, next);
     }
     if (!gone.size) continue;
     const keys = new Set([...gone].map(rowKey));
-    cols = cols.map((c) => (c.id !== az.id ? c : {
-      ...c,
+    const list = mutCols();
+    list[azIdx] = {
+      ...az,
       updatedAt: at,
-      cards: c.cards.filter((x) => !gone.has(x)),
-      removed: [...(c.removed ?? []).filter((r) => !keys.has(r.key)), ...[...keys].map((key) => ({ key, at }))],
-    }));
+      cards: az.cards.filter((x) => !gone.has(x)),
+      removed: [...(az.removed ?? []).filter((r) => !keys.has(r.key)), ...[...keys].map((key) => ({ key, at }))],
+    };
   }
-  return { data: report.some((r) => r.action !== 'kept') ? { ...data, collections: cols } : data, report };
+  return { data: cols && report.some((r) => r.action !== 'kept') ? { ...data, collections: cols } : data, report };
 }
 
 

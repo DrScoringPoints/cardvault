@@ -28,9 +28,12 @@ export interface ReprintFamily {
 export const REPRINT_FAMILIES: ReprintFamily[] = familiesJson as ReprintFamily[];
 
 const byCode = new Map<string, ReprintFamily>();
+const byNormName = new Map<string, ReprintFamily>();
 for (const f of REPRINT_FAMILIES) {
   byCode.set(f.tileCode, f);
   for (const a of f.aliasCodes) byCode.set(a, f);
+  byNormName.set(normName(f.tileName.replace(/\(25th anniversary edition\)\s*$/i, '').replace(/^the\s+/i, '')), f);
+  for (const a of f.aliasNames) byNormName.set(normName(a.replace(/\(25th anniversary edition\)\s*$/i, '').replace(/^the\s+/i, '')), f);
 }
 
 /** Bare set code, dropping -EN / -E region suffixes (IOC-EN → IOC). */
@@ -50,10 +53,9 @@ export function baseNormSetName(name: string): string {
 }
 
 export function familyForCollection(col: { name?: string; setCode?: string }): ReprintFamily | undefined {
-  const n = baseNormSetName(col.name ?? '');
-  for (const f of REPRINT_FAMILIES) {
-    if (n === baseNormSetName(f.tileName)) return f;
-    if (f.aliasNames.some((a) => n === baseNormSetName(a))) return f;
+  if (col.name) {
+    const hit = byNormName.get(baseNormSetName(col.name));
+    if (hit) return hit;
   }
   const code = baseSetCode(col.setCode);
   return code ? byCode.get(code) : undefined;
