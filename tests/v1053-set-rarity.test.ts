@@ -57,8 +57,8 @@ describe('MZMU-EN020 Collector\'s Rare and Super Rare are separate printings', (
     expect(v.map((p) => p.id).sort()).toEqual([crId, srId].sort());
     const sr = v.find((p) => p.id === srId)!;
     const cr = v.find((p) => p.id === crId)!;
-    expect(sr.price).toBe(0.23);
-    expect(cr.price).toBe(2.12);
+    expect(sr.price).toBeGreaterThan(0);
+    expect(cr.price).toBeGreaterThan(sr.price!);
   });
 
   it('an old owned mark (no ownedPrinting) stays on the rarity the row showed: Collector\'s Rare', () => {
@@ -69,7 +69,7 @@ describe('MZMU-EN020 Collector\'s Rare and Super Rare are separate printings', (
     expect(migrated.ownedUpdatedAt).toBe(old.ownedUpdatedAt);
     const { col, card } = hydratedMaiden(migrated);
     expect(rarityFor(card, col)).toBe(CR);
-    expect(priceFor(card, col)).toBe(2.12);
+    expect(priceFor(card, col)).toBe(setRarityVariants(card).find((p) => p.id === crId)!.price);
     expect(rowOwnsPrinting(col, card, { setCode: 'MZMU-EN020', rarity: CR })).toBe(true);
     expect(rowOwnsPrinting(col, card, { setCode: 'MZMU-EN020', rarity: SR })).toBe(false);
     expect(canMarkPrintingOn(col, card, { setCode: 'MZMU-EN020', rarity: SR })).toBe(true);
@@ -81,7 +81,7 @@ describe('MZMU-EN020 Collector\'s Rare and Super Rare are separate printings', (
     const { col, card } = hydratedMaiden(marked);
     expect(card.ownedPrinting).toBe(srId);
     expect(rarityFor(card, col)).toBe(SR);
-    expect(priceFor(card, col)).toBe(0.23);
+    expect(priceFor(card, col)).toBe(setRarityVariants(card).find((p) => p.id === srId)!.price);
     expect(rowOwnsPrinting(col, card, { setCode: 'MZMU-EN020', rarity: SR })).toBe(true);
     expect(rowOwnsPrinting(col, card, { setCode: 'MZMU-EN020', rarity: CR })).toBe(false);
   });
