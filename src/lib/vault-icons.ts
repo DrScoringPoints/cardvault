@@ -94,6 +94,8 @@ export const VAULT_CHIBI_ICONS: Record<string, ChibiIconEntry> = {
   PRIO: { code: 'PRIO', monster: 'Number 62: Galaxy-Eyes Prime Photon Dragon', url: VAULT_CHIBI_URLS.PRIO },
   DREV: { code: 'DREV', monster: 'Dragon Knight Draco-Equiste', url: VAULT_CHIBI_URLS.DREV },
   STBL: { code: 'STBL', monster: 'Shooting Star Dragon', url: VAULT_CHIBI_URLS.STBL },
+  // vc43: PGLD Slifer the Sky Dragon r3 (Devin 5:52 PM CT Dec 19 2026: "PGLD r3 looks good")
+  PGLD: { code: 'PGLD', monster: 'Slifer the Sky Dragon', url: VAULT_CHIBI_URLS.PGLD },
 };
 
 export function vaultAssetUrl(relPath: string): string {
