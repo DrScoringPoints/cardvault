@@ -83,3 +83,137 @@ export function dropAzRowsInSets<T extends Pick<AppData, 'collections'>>(data: T
   }
   return { data: report.some((r) => r.action !== 'kept') ? { ...data, collections: cols } : data, report };
 }
+
+
+import { officialCodesOf } from './set-search';
+import type { CardInfo } from './ygo';
+
+export const SPECIAL_BINDER_ID = 'special-binder-a-z';
+
+const codePrefixOf = (s: string | undefined) => (s ?? '').split('|')[0].trim().toUpperCase().split('-')[0];
+const codeFullOf = (s: string | undefined) => (s ?? '').split('|')[0].trim().toUpperCase();
+
+function effectiveNumber(c: Card): string {
+  return c.owned && c.ownedPrinting && c.ownedPrinting.includes('-') ? codeFullOf(c.ownedPrinting) : c.number.trim().toUpperCase();
+}
+
+const MAIN_SET_CODE = /^[A-Z0-9]{2,5}-(?:[A-Z]{1,2})?\d{3}$/;
+/** Promo codes sold alongside a set (e.g. PHHY-ENSP1) do not count as a main-set card. */
+export const isMainSetCode = (code: string): boolean => MAIN_SET_CODE.test(code.trim().toUpperCase());
+
+export interface MainSetHit {
+  collection: Collection;
+  number: string;
+  owned: boolean;
+}
+
+/**
+ * Checks whether a card belongs to any tracked main set (loaded rows, YGOPRODeck printings, or owned set rows).
+ * Promo codes do not count. Personal binders are never treated as main sets.
+ */
+export function mainSetHolding(collections: Collection[], name: string, catalogPrintings: string[] = []): MainSetHit | null {
+  const lower = name.trim().toLowerCase();
+  const sets = collections.filter((c) => c.kind === 'set' && c.id !== SPECIAL_BINDER_ID);
+  let ownedHit: MainSetHit | null = null;
+  for (const col of sets) {
+    const row = col.cards.find((c) => c.name.trim().toLowerCase() === lower);
+    if (row) {
+      if (!row.owned) return { collection: col, number: row.number.trim().toUpperCase(), owned: false };
+      ownedHit ??= { collection: col, number: row.number.trim().toUpperCase(), owned: true };
+    }
+  }
+  if (catalogPrintings.length) {
+    const byPrefix = new Map<string, Collection>();
+    for (const col of sets) {
+      for (const code of officialCodesOf(col)) {
+        const p = codePrefixOf(code);
+        if (p && !byPrefix.has(p)) byPrefix.set(p, col);
+      }
+    }
+    for (const sc of catalogPrintings) {
+      if (!isMainSetCode(sc)) continue;
+      const col = byPrefix.get(codePrefixOf(sc));
+      if (col && !col.cards.some((c) => c.name.trim().toLowerCase() === lower && c.owned)) {
+        return { collection: col, number: sc.trim().toUpperCase(), owned: false };
+      }
+    }
+  }
+  return ownedHit;
+}
+
+export function catalogCodeMap(infos: Iterable<CardInfo | null | undefined>): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const info of infos) {
+    if (info?.name) {
+      map.set(
+        info.name.trim().toLowerCase(),
+        info.printings.map((p) => (p.setCode ?? '').trim().toUpperCase()).filter(Boolean),
+      );
+    }
+  }
+  return map;
+}
+
+export function unownedAzNames(collections: Collection[]): string[] {
+  const az = collections.find((c) => c.id === SPECIAL_BINDER_ID);
+  return [...new Set((az?.cards ?? []).filter((c) => !c.owned).map((c) => c.name.trim()))];
+}
+
+function trackedSetInfo(collections: Collection[]): { codes: Set<string>; names: Set<string> } {
+  const codes = new Set<string>();
+  const names = new Set<string>();
+  for (const col of collections) {
+    if (col.kind === 'set' && col.id !== SPECIAL_BINDER_ID) {
+      for (const code of officialCodesOf(col)) codes.add(codePrefixOf(code));
+      for (const card of col.cards) names.add(card.name.trim().toLowerCase());
+    }
+  }
+  codes.delete('');
+  return { codes, names };
+}
+
+function catalogMatchesTracked(catalog: Map<string, string[]> | undefined, name: string, trackedCodes: Set<string>): boolean {
+  const list = catalog?.get(name.trim().toLowerCase());
+  return Boolean(list && list.some((c) => isMainSetCode(c) && trackedCodes.has(codePrefixOf(c))));
+}
+
+/**
+ * Launch cleanup for Special Binder (special-binder-a-z): drops unowned duplicate rows whose card belongs to
+ * any tracked main set (by set code prefix, loaded set rows, or YGOPRODeck printings). Untracked-only cards
+ * (like RA04-only) stay in Special Binder, and Personal Binders are untouched.
+ */
+export function foldAz<T extends Pick<AppData, 'collections'>>(data: T, at = new Date().toISOString(), catalog?: Map<string, string[]>): T {
+  const azIdx = data.collections.findIndex((c) => c.id === SPECIAL_BINDER_ID);
+  if (azIdx < 0) return data;
+  const az = data.collections[azIdx];
+  if (!az.cards.length) return data;
+  const tracked = trackedSetInfo(data.collections);
+  if (!tracked.codes.size && !tracked.names.size) return data;
+
+  const kept: Card[] = [];
+  const dropped: Array<{ key: string; at: string }> = [];
+  for (const card of az.cards) {
+    const isUnownedDup = !card.owned && (
+      tracked.codes.has(codePrefixOf(effectiveNumber(card))) ||
+      tracked.names.has(card.name.trim().toLowerCase()) ||
+      catalogMatchesTracked(catalog, card.name, tracked.codes)
+    );
+    if (isUnownedDup) {
+      dropped.push({ key: rowKey(card), at: card.ownedUpdatedAt && card.ownedUpdatedAt > at ? card.ownedUpdatedAt : at });
+    } else {
+      kept.push(card);
+    }
+  }
+  if (kept.length === az.cards.length) return data;
+  const removedMap = new Map((az.removed ?? []).map((r) => [r.key, r.at]));
+  for (const d of dropped) {
+    const prev = removedMap.get(d.key);
+    if (!prev || prev < d.at) removedMap.set(d.key, d.at);
+  }
+  const collections = data.collections.map((c, idx) =>
+    idx !== azIdx
+      ? c
+      : { ...c, cards: kept, removed: [...removedMap].map(([key, removedAt]) => ({ key, at: removedAt })), updatedAt: at },
+  );
+  return { ...data, collections };
+}

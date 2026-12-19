@@ -29,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 
 /**
  * Hosts the bundled CardVault web app (assets/www) in a WebView.
@@ -48,22 +49,23 @@ class MainActivity : AppCompatActivity() {
         cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
     }
 
-    // Camera screen for the set-code scanner; its answer goes to the page's window.__cvScanCb.
+    // Camera screen for the set-code scanner; its answer goes to the page's window.__cardvaultOnScan as a JSON string.
     private val scanner = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
-        val status = data?.getStringExtra(ScannerActivity.EXTRA_STATUS) ?: "cancel"
-        if (status == "codes") ignoreScanCode = data?.getStringArrayListExtra(ScannerActivity.EXTRA_CODES)?.firstOrNull()?.let { ScannerActivity.gate(it) }
-        val json = org.json.JSONObject().put("status", status)
-            .put("codes", org.json.JSONArray(data?.getStringArrayListExtra(ScannerActivity.EXTRA_CODES) ?: emptyList<String>()))
-        webView.evaluateJavascript("window.__cvScanCb && window.__cvScanCb($json)", null)
+        val json = JSONObject()
+        val text = data?.getStringExtra(ScannerActivity.EXTRA_TEXT)
+        if (result.resultCode != RESULT_OK || text == null) json.put("cancelled", true) else json.put(ScannerActivity.EXTRA_TEXT, text)
+        data?.getStringExtra(ScannerActivity.EXTRA_ERROR)?.let { json.put(ScannerActivity.EXTRA_ERROR, it) }
+        val payload = json.toString()
+        data?.getStringExtra(ScannerActivity.EXTRA_ERROR)?.let { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+        webView.evaluateJavascript("window.__cardvaultOnScan && window.__cardvaultOnScan(" + JSONObject.quote(payload) + ")", null)
     }
 
-    // The set code the last scan returned: the next camera screen ignores it until it has been out of view, so returning to the
-    // camera with the same card still in front of it does not add it again.
-    private var ignoreScanCode: String? = null
-
-    fun launchScanner() {
-        scanner.launch(Intent(this, ScannerActivity::class.java).putExtra(ScannerActivity.EXTRA_IGNORE, ignoreScanCode))
+    fun openScanner(ignoreCode: String, ignoreMs: Long) {
+        if (isFinishing) return
+        scanner.launch(Intent(this, ScannerActivity::class.java)
+            .putExtra(ScannerActivity.EXTRA_IGNORE_CODE, ignoreCode)
+            .putExtra(ScannerActivity.EXTRA_IGNORE_MS, ignoreMs))
     }
 
     // Back walks the hash router's history (#/ -> #/search -> #/card/...) before it leaves the app.
@@ -128,7 +130,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.addJavascriptInterface(DownloadBridge(this), BRIDGE_NAME)
         webView.addJavascriptInterface(ShopBridge(this, webView), ShopBridge.NAME)
-        webView.addJavascriptInterface(ScanBridge(this), ScanBridge.NAME)
+        webView.addJavascriptInterface(ScannerBridge(this), ScannerBridge.NAME)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =

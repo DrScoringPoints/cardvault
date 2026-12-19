@@ -13,7 +13,9 @@ import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
 import { assignBinder, renameBinder } from './binders';
 import { guardCollectionRows } from './catalog';
-import { dropAzRowsInSets } from './binder-dedupe';
+import { catalogCodeMap, dropAzRowsInSets, foldAz, unownedAzNames } from './binder-dedupe';
+import { getCardInfos } from './ygo';
+import { rowKey } from './row-identity';
 import { addCopyOfRarity, addOwnedRarity, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
 import { targetRowIndex } from './row-identity';
 
@@ -45,7 +47,9 @@ type Action =
   | { type: 'togglePin'; id: string }
   | { type: 'touchRecent'; id: string }
   | { type: 'setBinder'; id: string; binder: string | null; pages?: string | null }
-  | { type: 'renameBinder'; from: string; to: string };
+  | { type: 'renameBinder'; from: string; to: string }
+  | { type: 'foldAzCatalog'; catalog: Map<string, string[]> }
+  | { type: 'undoScan'; collectionId: string; rowKey: string; prev: Card | null };
 
 interface State { data: AppData; loaded: boolean; notice: string | null }
 
@@ -340,6 +344,29 @@ export function reducer(state: State, a: Action): State {
       return { ...state, data: assignBinder(state.data, a.id, a.binder, a.pages) };
     case 'renameBinder':
       return { ...state, data: renameBinder(state.data, a.from, a.to) };
+    case 'foldAzCatalog': {
+      const next = foldAz(state.data, now(), a.catalog);
+      return next === state.data ? state : { ...state, data: { ...next, updatedAt: now() } };
+    }
+    case 'undoScan': {
+      const ts = now();
+      const target = a.rowKey.toLowerCase();
+      const collections = state.data.collections.map((c) => {
+        if (c.id !== a.collectionId) return c;
+        const idx = c.cards.findIndex((card) => rowKey(card) === target);
+        if (idx < 0) return c;
+        if (a.prev) {
+          return {
+            ...c,
+            updatedAt: ts,
+            cards: c.cards.map((card, i) => (i === idx ? { ...a.prev!, id: card.id, ownedUpdatedAt: ts } : card)),
+          };
+        }
+        const removed = [...(c.removed ?? []).filter((r) => r.key !== target), { key: target, at: ts }];
+        return { ...c, updatedAt: ts, removed, cards: c.cards.filter((_, i) => i !== idx) };
+      });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
   }
 }
 
@@ -429,6 +456,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addEventListener('pagehide', flush);
     return () => { removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', flush); };
   }, []);
+
+  const azUnownedCount = state.loaded ? unownedAzNames(state.data.collections).length : -1;
+  const azCheckedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (azUnownedCount <= 0) return;
+    let dead = false;
+    const t = window.setTimeout(() => {
+      const names = unownedAzNames(dataRef.current.collections).filter((n) => !azCheckedRef.current.has(n.toLowerCase()));
+      if (!names.length) return;
+      getCardInfos(names).then((res) => {
+        for (const n of names) azCheckedRef.current.add(n.toLowerCase());
+        if (!dead) dispatch({ type: 'foldAzCatalog', catalog: catalogCodeMap(res.values()) });
+      }).catch(() => undefined);
+    }, 4000);
+    return () => { dead = true; window.clearTimeout(t); };
+  }, [azUnownedCount]);
 
   const value = useMemo(() => ({ state, dispatch, dataRef }), [state]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
