@@ -1,5 +1,6 @@
 import type { Collection } from './types';
 import { baseSetCode, familyForCollection, parseSetNumber } from './reprint-editions';
+import { foldName } from './name-search';
 
 export interface SetHit {
   id: string;
@@ -7,7 +8,7 @@ export interface SetHit {
   /** The code that matched (official tile code, alias, or a contained source code like LART). */
   setCode: string;
   /** How this collection matched the typed code. `contained` means the code was folded into this collection. */
-  via: 'official' | 'alias' | 'contained';
+  via: 'official' | 'alias' | 'contained' | 'name';
 }
 
 /** A set-code or card-number token: BETB, lob, psv, LART, BETB-EN001, betb-en0. */
@@ -178,4 +179,53 @@ export function consolidatedCodeMap(collections: Collection[]): { id: string; na
     homes.set(home.id, rec);
   }
   return [...homes.values()].map((r) => ({ ...r, codes: r.codes.sort() })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Words of a collection name, folded: "Battles of Legend: Hero's Revenge" → [battles, of, legend, hero, s, revenge]. */
+function nameWords(name: string): string[] {
+  return name.split(/[^\p{L}\p{N}]+/u).map(foldName).filter(Boolean);
+}
+
+/**
+ * Match collections by a word (or the start of a word) in their name: "maestros" or "maest" → Magnificent Maestros.
+ * Every typed word must start some word of the name (case, hyphens and punctuation ignored).
+ * Rank: the full name typed exactly, then every typed word is a whole word of the name, then word-start matches.
+ */
+export function matchCollectionNames(query: string, collections: Collection[]): SetHit[] {
+  const tokens = nameWords(query);
+  if (!tokens.length || foldName(query).length < 3) return [];
+  const typed = foldName(query);
+  const hits: { hit: SetHit; rank: number }[] = [];
+  for (const col of collections) {
+    const words = nameWords(col.name);
+    if (!tokens.every((t) => words.some((w) => w.startsWith(t)))) continue;
+    const whole = tokens.every((t) => words.includes(t));
+    const rank = foldName(col.name) === typed ? 0 : whole ? 1 : 2;
+    hits.push({ hit: { id: col.id, name: col.name, setCode: (col.setCode ?? '').toUpperCase().split('-')[0], via: 'name' }, rank });
+  }
+  return hits.sort((a, b) => a.rank - b.rank || a.hit.name.localeCompare(b.hit.name)).map((h) => h.hit);
+}
+
+/** Search-bar suggestions: set-code matches first (unchanged), then collections matched by a word of their name. */
+export function searchCollections(query: string, collections: Collection[]): SetHit[] {
+  const codeHits = matchSets(query, collections);
+  const seen = new Set(codeHits.map((h) => h.id));
+  return [...codeHits, ...matchCollectionNames(query, collections).filter((h) => !seen.has(h.id))];
+}
+
+/**
+ * Enter in the search bar opens a collection only when the target is unambiguous:
+ * an exact set code (BETB), or exactly one suggestion that is the typed full name or contains every typed word
+ * as a whole word ("maestros"). A word start like "maest", or several matches, stays in the dropdown to pick from.
+ */
+export function enterCollectionMatch(query: string, collections: Collection[]): SetHit | undefined {
+  const exact = exactSetMatch(query, collections);
+  if (exact) return exact;
+  const hits = searchCollections(query, collections);
+  if (hits.length !== 1) return undefined;
+  const only = hits[0];
+  if (only.via !== 'name') return undefined;
+  const words = nameWords(only.name);
+  const tokens = nameWords(query);
+  return tokens.length && tokens.every((t) => words.includes(t)) ? only : undefined;
 }

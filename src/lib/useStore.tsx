@@ -4,6 +4,7 @@ import { emptyData, type AppData, type BoxCheck, type BrowsePrefs, type Card, ty
 import { MAX_PRICE_MARKS } from './sync';
 import { freshBasis, marketUnit } from './stats';
 import { pruneEmptyTrunks } from './binders';
+import { recoverWipedBinders } from './binder-recovery';
 import { editionForPrinting, migrateLimitedEditionMarks } from './limited-edition';
 import { backfillCollectionPrintings, migrateSetRarityMarks } from './printings';
 import { pushRecent, togglePinList } from './dashboard-order';
@@ -13,6 +14,10 @@ import { mergeAppData } from './sync';
 import { repairCollectionData } from './mojibake';
 import { assignBinder, renameBinder } from './binders';
 import { guardCollectionRows } from './catalog';
+import { catalogCodeMap, dropAzRowsInSets, foldAz, unownedAzNames } from './binder-dedupe';
+import { getCardInfos } from './ygo';
+import { rowKey } from './row-identity';
+import { addCopyOfRarity, addOwnedRarity, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
 import { targetRowIndex } from './row-identity';
 
 type Action =
@@ -22,13 +27,16 @@ type Action =
   | { type: 'replace'; data: AppData }
   | { type: 'clear' }
   | { type: 'setCards'; collectionId: string; cards: Card[] }
+  | { type: 'setCardsBatch'; items: Array<{ collectionId: string; cards: Card[] }> }
   | { type: 'addCollection'; collection: Collection }
   | { type: 'patchCollection'; id: string; patch: Partial<Collection> }
   | { type: 'removeCollection'; id: string }
   | { type: 'addCard'; collectionId: string; card: Card }
   | { type: 'removeCard'; collectionId: string; cardId: string; rowKey?: string }
   | { type: 'notice'; text: string | null }
-  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting }
+  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting; addRarity?: boolean }
+  | { type: 'extraRarity'; collectionId: string; cardId: string; rowKey?: string; printingId: string; op: 'copy' | 'remove' | 'patch'; patch?: ExtraPatch }
+  | { type: 'restoreCard'; collectionId: string; cardId: string; rowKey?: string; card: Card }
   | { type: 'setOwnedEdition'; collectionId: string; cardId: string; rowKey?: string; edition: '1st' | 'unl' | 'le' }
   | { type: 'setEditionAll'; collectionId: string; edition: '1st' | 'unl' | 'le' }
   | { type: 'setAddedAt'; collectionId: string; cardId: string; rowKey?: string; addedAt: string }
@@ -41,7 +49,9 @@ type Action =
   | { type: 'togglePin'; id: string }
   | { type: 'touchRecent'; id: string }
   | { type: 'setBinder'; id: string; binder: string | null; pages?: string | null }
-  | { type: 'renameBinder'; from: string; to: string };
+  | { type: 'renameBinder'; from: string; to: string }
+  | { type: 'foldAzCatalog'; catalog: Map<string, string[]> }
+  | { type: 'undoScan'; collectionId: string; rowKey: string; prev: Card | null };
 
 interface State { data: AppData; loaded: boolean; notice: string | null }
 
@@ -98,15 +108,15 @@ function targetCard(c: Collection, a: { collectionId: string; cardId: string; ro
 export function reducer(state: State, a: Action): State {
   switch (a.type) {
     case 'load': {
-      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
+      const data = recoverWipedBinders(guardCollectionRows(backfillCollectionPrintings(a.data)));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections) }, loaded: true };
     }
     case 'replace': {
-      const data = guardCollectionRows(backfillCollectionPrintings(a.data));
+      const data = recoverWipedBinders(guardCollectionRows(backfillCollectionPrintings(a.data)));
       return { ...state, data: { ...data, trunks: pruneEmptyTrunks(data.trunks, data.collections), updatedAt: now() }, loaded: true };
     }
     case 'applyRemote': {
-      const merged = guardCollectionRows(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data))));
+      const merged = recoverWipedBinders(guardCollectionRows(migrateSetRarityMarks(migrateLimitedEditionMarks(mergeAppData(state.data, a.data)))));
       return { ...state, data: { ...merged, trunks: pruneEmptyTrunks(merged.trunks, merged.collections), updatedAt: state.data.updatedAt }, loaded: true };
     }
     case 'clear': return { ...state, data: emptyData(), loaded: true };
@@ -141,6 +151,8 @@ export function reducer(state: State, a: Action): State {
           cards: c.cards.map((x) => {
             if (x !== target) return x;
             const p = a.printing;
+            // Plain set rows: tapping another rarity adds it as one more owned rarity instead of replacing the owned one (1.0.5.8).
+            if (a.addRarity && p && supportsExtraOwned(c)) return addOwnedRarity(x, c, p, ts);
             const printings = p ? [...(x.printings ?? []).filter((q) => q.id !== p.id), p] : x.printings;
             const next = p
               ? { ...x, owned: true, ownedPrinting: p.id || a.printingId, ownedUpdatedAt: ts, number: p.number || x.number, rarity: p.rarity || x.rarity, set: p.label || x.set, price: p.price ?? x.price, printings }
@@ -149,6 +161,30 @@ export function reducer(state: State, a: Action): State {
             return withBasis(x, marked, c, ts);
           }),
         };
+      });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'extraRarity': {
+      const ts = now();
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        if (!target || !supportsExtraOwned(c)) return c;
+        return {
+          ...c,
+          updatedAt: ts,
+          cards: c.cards.map((x) => x !== target ? x
+            : a.op === 'copy' ? addCopyOfRarity(x, c, a.printingId, ts)
+            : a.op === 'remove' ? removeExtraRarity(x, a.printingId, ts)
+            : patchExtraRarity(x, c, a.printingId, a.patch ?? {}, ts)),
+        };
+      });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
+    case 'restoreCard': {
+      const ts = now();
+      const collections = state.data.collections.map((c) => {
+        const target = targetCard(c, a);
+        return !target ? c : { ...c, updatedAt: ts, cards: c.cards.map((x) => (x === target ? restoreCard(x, a.card) : x)) };
       });
       return { ...state, data: { ...state.data, collections, updatedAt: ts } };
     }
@@ -263,7 +299,28 @@ export function reducer(state: State, a: Action): State {
         if (c.id !== a.collectionId) return c;
         return { ...c, cards: a.cards, cardsLoaded: true, isNew: undefined, ...(persistEqual ? {} : { updatedAt: now() }) };
       });
-      return { ...state, data: { ...state.data, collections, ...(persistEqual ? {} : { updatedAt: now() }) } };
+      // A set list that just loaded may hold cards the A-Z binder also lists: they live in the set only.
+      const deduped = dropAzRowsInSets({ ...state.data, collections }).data;
+      return { ...state, data: { ...deduped, ...(persistEqual && deduped.collections === collections ? {} : { updatedAt: now() }) } };
+    }
+    case 'setCardsBatch': {
+      if (!a.items.length) return state;
+      const byId = new Map(a.items.map((x) => [x.collectionId, x.cards]));
+      let anyChanged = false;
+      let anyPersistChanged = false;
+      const ts = now();
+      const collections = state.data.collections.map((c) => {
+        const nextCards = byId.get(c.id);
+        if (!nextCards) return c;
+        const persistEqual = cardsPersistEqual(c.cards, nextCards);
+        if (persistEqual && c.cardsLoaded && !c.isNew && cardsWithPrintingsEqual(c.cards, nextCards)) return c;
+        anyChanged = true;
+        if (!persistEqual) anyPersistChanged = true;
+        return { ...c, cards: nextCards, cardsLoaded: true, isNew: undefined, ...(persistEqual ? {} : { updatedAt: ts }) };
+      });
+      if (!anyChanged) return state;
+      const deduped = dropAzRowsInSets({ ...state.data, collections }).data;
+      return { ...state, data: { ...deduped, ...(!anyPersistChanged && deduped.collections === collections ? {} : { updatedAt: ts }) } };
     }
     case 'addCollection': {
       const collections = [...state.data.collections, { ...a.collection, updatedAt: a.collection.updatedAt ?? now() }];
@@ -308,6 +365,29 @@ export function reducer(state: State, a: Action): State {
       return { ...state, data: assignBinder(state.data, a.id, a.binder, a.pages) };
     case 'renameBinder':
       return { ...state, data: renameBinder(state.data, a.from, a.to) };
+    case 'foldAzCatalog': {
+      const next = foldAz(state.data, now(), a.catalog);
+      return next === state.data ? state : { ...state, data: { ...next, updatedAt: now() } };
+    }
+    case 'undoScan': {
+      const ts = now();
+      const target = a.rowKey.toLowerCase();
+      const collections = state.data.collections.map((c) => {
+        if (c.id !== a.collectionId) return c;
+        const idx = c.cards.findIndex((card) => rowKey(card) === target);
+        if (idx < 0) return c;
+        if (a.prev) {
+          return {
+            ...c,
+            updatedAt: ts,
+            cards: c.cards.map((card, i) => (i === idx ? { ...a.prev!, id: card.id, ownedUpdatedAt: ts } : card)),
+          };
+        }
+        const removed = [...(c.removed ?? []).filter((r) => r.key !== target), { key: target, at: ts }];
+        return { ...c, updatedAt: ts, removed, cards: c.cards.filter((_, i) => i !== idx) };
+      });
+      return { ...state, data: { ...state.data, collections, updatedAt: ts } };
+    }
   }
 }
 
@@ -384,19 +464,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     navigator.storage?.persist?.().catch(() => undefined);
   }, []);
 
+  const persistTimer = useRef<number>(0);
   useEffect(() => {
     if (!state.loaded) return;
     if (first.current) { first.current = false; return; }
-    void persist(state.data);
-  }, [state]);
+    window.clearTimeout(persistTimer.current);
+    persistTimer.current = window.setTimeout(() => {
+      persistTimer.current = 0;
+      void persist(latest.current.data);
+    }, 400);
+    return () => { window.clearTimeout(persistTimer.current); };
+  }, [state.loaded, state.data]);
 
   useEffect(() => {
-    const flush = () => persist(latest.current.data);
+    const flush = () => {
+      if (persistTimer.current) {
+        window.clearTimeout(persistTimer.current);
+        persistTimer.current = 0;
+      }
+      if (latest.current.loaded) void persist(latest.current.data);
+    };
     const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
     addEventListener('visibilitychange', onHide);
     addEventListener('pagehide', flush);
     return () => { removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', flush); };
   }, []);
+
+  const azUnownedCount = state.loaded ? unownedAzNames(state.data.collections).length : -1;
+  const azCheckedRef = useRef<Set<string>>(new Set());
+  const azMountedRef = useRef(true);
+  useEffect(() => () => { azMountedRef.current = false; }, []);
+  useEffect(() => {
+    if (azUnownedCount <= 0) return;
+    const t = window.setTimeout(() => {
+      const names = unownedAzNames(dataRef.current.collections).filter((n) => !azCheckedRef.current.has(n.toLowerCase()));
+      if (!names.length) return;
+      for (const n of names) azCheckedRef.current.add(n.toLowerCase());
+      getCardInfos(names).then((res) => {
+        if (azMountedRef.current) dispatch({ type: 'foldAzCatalog', catalog: catalogCodeMap(res.values()) });
+      }).catch(() => undefined);
+    }, 4000);
+    return () => { window.clearTimeout(t); };
+  }, [azUnownedCount]);
 
   const value = useMemo(() => ({ state, dispatch, dataRef }), [state]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

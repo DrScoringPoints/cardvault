@@ -8,6 +8,9 @@ export type Status = 'all' | 'owned' | 'needed';
 export type Sort = 'sheet' | 'name' | 'price-desc' | 'price-asc' | 'number' | 'added-desc';
 export type GroupBy = 'none' | 'set' | 'rarity' | 'collection';
 
+/** A collection opens sorted by set number (EN001, EN002…). The Sort control changes it for that visit; nothing is saved. */
+export const COLLECTION_DEFAULT_SORT: Sort = 'number';
+
 export interface FilterState { q: string; status: Status; rarity: string; sort: Sort; groupBy: GroupBy }
 
 export function useFilters(initial: Partial<FilterState> = {}) {

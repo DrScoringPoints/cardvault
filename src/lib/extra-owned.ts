@@ -1,0 +1,169 @@
+import type { Card, CardPrinting, Collection, ExtraOwned, OwnedEdition } from './types';
+import { canonicalPrintingId, samePrintingId } from './rarity';
+import { ownedPrintingOf, priceFor, setOwnedVariant, setRarityVariants, usesSetRarityChoice, ygoPrintingId } from './printings';
+import { editionForPrinting } from './limited-edition';
+
+/**
+ * Several rarities of one set code, owned separately (1.0.5.8). The row's own owned fields are the primary rarity and are never
+ * rewritten by these helpers; every other owned rarity is an entry in `extraOwned`, with its own condition, copies, paid and date.
+ * Only plain set rows (a set collection, not a binder, custom list or reprint family) use this.
+ */
+export const supportsExtraOwned = (col: Collection): boolean => usesSetRarityChoice(col);
+
+/** The rarity the row's own owned fields point to (setCode|rarity), owned or not. */
+export function primaryPrintingId(card: Card): string {
+  const v = setOwnedVariant(card);
+  return canonicalPrintingId(v ? v.id : ownedPrintingOf(card) ?? ygoPrintingId(card.number, card.rarity));
+}
+
+const live = (e: ExtraOwned) => !e.deleted;
+
+/** Extra rarities that are owned right now (tombstones left out). */
+export function liveExtras(card: Card): ExtraOwned[] {
+  return (card.extraOwned ?? []).filter(live);
+}
+
+export const extraIndex = (card: Card, printingId: string): number => (card.extraOwned ?? []).findIndex((e) => live(e) && samePrintingId(e.ownedPrinting, printingId));
+
+/** Is this rarity of the row owned, as the primary rarity or as an extra one? */
+export function rowOwnsRarity(card: Card, printingId: string): boolean {
+  if (card.owned && samePrintingId(primaryPrintingId(card), printingId)) return true;
+  return extraIndex(card, printingId) >= 0;
+}
+
+/** A card as it would look if it were owned as this extra entry, so the existing price / edition / rarity helpers apply. */
+export function extraAsCard(card: Card, e: ExtraOwned): Card {
+  const { extraOwned: _drop, ...rest } = card;
+  const rar = e.ownedPrinting.split('|').slice(1).join('|');
+  return {
+    ...rest,
+    owned: true,
+    ownedPrinting: e.ownedPrinting,
+    ownedEdition: e.ownedEdition,
+    condition: e.condition,
+    qty: e.qty,
+    basis: e.basis,
+    paid: e.paid,
+    addedAt: e.addedAt,
+    rarity: rar || card.rarity,
+  };
+}
+
+/** The printing record behind an extra entry (for its price), from the row's printing list. */
+export function extraPrinting(card: Card, e: ExtraOwned): CardPrinting | undefined {
+  return (card.printings ?? []).find((p) => samePrintingId(p.id, e.ownedPrinting));
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Market value of one copy of an extra entry, same rules as the row (edition and printing aware). */
+export function extraUnit(card: Card, col: Collection, e: ExtraOwned): number | null {
+  return priceFor(extraAsCard(card, e), col);
+}
+
+/** The row with this printing in its printing list, so it can be priced. */
+function withPrinting(card: Card, p: CardPrinting): Card {
+  return (card.printings ?? []).some((q) => samePrintingId(q.id, p.id)) ? card : { ...card, printings: [...(card.printings ?? []), p] };
+}
+
+function newEntry(card: Card, col: Collection, printing: CardPrinting, ts: string): ExtraOwned {
+  const entry: ExtraOwned = { ownedPrinting: printing.id, addedAt: ts, updatedAt: ts };
+  const unit = extraUnit(withPrinting(card, printing), col, entry) ?? printing.price;
+  if (unit != null) entry.basis = r2(unit);
+  const ed = editionForPrinting({ ...extraAsCard(card, entry), ownedEdition: undefined }, col);
+  if (ed === 'le') entry.ownedEdition = 'le';
+  return entry;
+}
+
+function markPrimary(card: Card, col: Collection, printing: CardPrinting, ts: string): Card {
+  const printings = [...(card.printings ?? []).filter((q) => q.id !== printing.id), printing];
+  const next: Card = { ...card, owned: true, ownedPrinting: printing.id, ownedUpdatedAt: ts, number: printing.number || card.number, rarity: printing.rarity || card.rarity, set: printing.label || card.set, price: printing.price ?? card.price, printings };
+  const marked = { ...next, ownedEdition: editionForPrinting(next, col) };
+  const unit = extraUnit(marked, col, { ownedPrinting: printing.id, ownedEdition: marked.ownedEdition });
+  return { ...marked, addedAt: card.addedAt ?? ts, basis: card.basis ?? (unit != null ? r2(unit) : undefined) };
+}
+
+/** The row with `printing` owned. Adds it as an extra rarity when the row is already owned as another rarity; a no-op if it is owned. */
+export function addOwnedRarity(card: Card, col: Collection, printing: CardPrinting, ts: string): Card {
+  if (rowOwnsRarity(card, printing.id)) return card;
+  const dormant = !card.owned && (!!card.ownedUpdatedAt || !!card.ownedPrinting);
+  if (!card.owned && !dormant) {
+    // Never owned: the row's own fields take it, exactly as tapping a rarity chip did before.
+    return markPrimary(card, col, printing, ts);
+  }
+  if (dormant && samePrintingId(primaryPrintingId(card), printing.id)) {
+    // Unchecked earlier: re-check it, keeping its saved date and basis (same as the check box).
+    return { ...card, owned: true, ownedUpdatedAt: ts, addedAt: card.addedAt ?? ts };
+  }
+  const list = [...(card.extraOwned ?? [])];
+  const dead = list.findIndex((e) => e.deleted && samePrintingId(e.ownedPrinting, printing.id));
+  const entry = newEntry(card, col, printing, ts);
+  if (dead >= 0) list[dead] = entry; else list.push(entry);
+  return { ...card, extraOwned: list };
+}
+
+/** One more copy of an owned rarity (primary or extra). New copies at today's market; basis grows the same way the copies picker does. */
+export function addCopyOfRarity(card: Card, col: Collection, printingId: string, ts: string): Card {
+  if (card.owned && samePrintingId(primaryPrintingId(card), printingId)) {
+    const q = card.qty ?? 1;
+    const u = priceFor(card, col) ?? 0;
+    return { ...card, qty: q + 1, ownedUpdatedAt: ts, ...(card.basis != null ? { basis: r2(card.basis + u) } : {}) };
+  }
+  const i = extraIndex(card, printingId);
+  if (i < 0) return card;
+  const e = card.extraOwned![i];
+  const u = extraUnit(card, col, e) ?? 0;
+  const next: ExtraOwned = { ...e, qty: (e.qty ?? 1) + 1, updatedAt: ts, ...(e.basis != null ? { basis: r2(e.basis + u) } : {}) };
+  return { ...card, extraOwned: card.extraOwned!.map((x, k) => (k === i ? next : x)) };
+}
+
+/** An extra rarity stops being owned (kept as a tombstone with a time so a sync does not revive it). */
+export function removeExtraRarity(card: Card, printingId: string, ts: string): Card {
+  const i = extraIndex(card, printingId);
+  if (i < 0) return card;
+  return { ...card, extraOwned: card.extraOwned!.map((x, k) => (k === i ? { ownedPrinting: x.ownedPrinting, updatedAt: ts, deleted: true } : x)) };
+}
+
+export interface ExtraPatch { condition?: ExtraOwned['condition']; qty?: number; paid?: number | null; edition?: OwnedEdition; addedAt?: string }
+
+/** Edit one extra rarity's condition, copies, paid, edition or date. */
+export function patchExtraRarity(card: Card, col: Collection, printingId: string, patch: ExtraPatch, ts: string): Card {
+  const i = extraIndex(card, printingId);
+  if (i < 0) return card;
+  const e = card.extraOwned![i];
+  const next: ExtraOwned = { ...e, updatedAt: ts };
+  if ('condition' in patch) next.condition = patch.condition === 'NM' ? undefined : patch.condition;
+  if ('qty' in patch) next.qty = patch.qty && patch.qty > 1 ? Math.floor(patch.qty) : undefined;
+  if ('paid' in patch) next.paid = patch.paid != null && patch.paid >= 0 ? r2(patch.paid) : undefined;
+  if ('edition' in patch && patch.edition) next.ownedEdition = patch.edition;
+  if ('addedAt' in patch && patch.addedAt) next.addedAt = patch.addedAt;
+  if (next.paid != null) next.basis = r2(next.paid * (next.qty ?? 1));
+  else if ('paid' in patch || 'condition' in patch || 'edition' in patch) {
+    const u = extraUnit(card, col, next);
+    if (u != null) next.basis = r2(u * (next.qty ?? 1));
+  } else if ('qty' in patch && e.basis != null) {
+    const oq = e.qty ?? 1, nq = next.qty ?? 1;
+    const u = extraUnit(card, col, next) ?? 0;
+    next.basis = r2(nq >= oq ? e.basis + (nq - oq) * u : e.basis * (nq / oq));
+  }
+  return { ...card, extraOwned: card.extraOwned!.map((x, k) => (k === i ? next : x)) };
+}
+
+/** Put back the row exactly as it was (Undo). */
+export const restoreCard = (card: Card, before: Card): Card => ({ ...before, id: card.id });
+
+/** Rarities of this row's own set code that can be owned. */
+export const rowVariants = (card: Card, extra: CardPrinting[] = []): CardPrinting[] => setRarityVariants(card, extra);
+
+/** Merge two lists of extra rarities: per rarity, the one changed later wins (a removal is a tombstone with a time). */
+export function mergeExtraOwned(a: ExtraOwned[] | undefined, b: ExtraOwned[] | undefined): ExtraOwned[] | undefined {
+  if (!a?.length && !b?.length) return undefined;
+  const m = new Map<string, ExtraOwned>();
+  for (const e of [...(a ?? []), ...(b ?? [])]) {
+    const k = canonicalPrintingId(e.ownedPrinting);
+    const prev = m.get(k);
+    if (!prev || (e.updatedAt ?? '') > (prev.updatedAt ?? '')) m.set(k, e);
+  }
+  return [...m.values()];
+}
+

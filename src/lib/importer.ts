@@ -225,13 +225,13 @@ export function mergeImport(existing: AppData, incoming: ImportResult, keepLocal
   const byId = new Map(existing.collections.map((c) => [c.id, c]));
   for (const col of incoming.collections) {
     const old = byId.get(col.id);
-    type Kept = { owned: boolean; ownedUpdatedAt?: string; page?: number; slot?: number; slotUpdatedAt?: string };
+    type Kept = { owned: boolean; ownedUpdatedAt?: string; page?: number; slot?: number; slotUpdatedAt?: string; extraOwned?: Card['extraOwned'] };
     const pool = new Map<string, Kept[]>();
     const slots = new Map<string, Kept[]>();
     if (old) {
       for (const c of old.cards) {
         const k = keyOf(c);
-        if (keepLocalOwned) (pool.get(k) ?? pool.set(k, []).get(k)!).push({ owned: c.owned, ownedUpdatedAt: c.ownedUpdatedAt });
+        if (keepLocalOwned) (pool.get(k) ?? pool.set(k, []).get(k)!).push({ owned: c.owned, ownedUpdatedAt: c.ownedUpdatedAt, extraOwned: c.extraOwned });
         if (c.slotUpdatedAt) (slots.get(k) ?? slots.set(k, []).get(k)!).push({ owned: c.owned, page: c.page, slot: c.slot, slotUpdatedAt: c.slotUpdatedAt });
       }
     }
@@ -242,6 +242,7 @@ export function mergeImport(existing: AppData, incoming: ImportResult, keepLocal
         const prev = q.shift()!;
         c.owned = prev.owned;
         c.ownedUpdatedAt = prev.ownedUpdatedAt ?? ts;
+        if (prev.extraOwned?.length) c.extraOwned = prev.extraOwned;
       } else {
         c.ownedUpdatedAt = c.ownedUpdatedAt ?? ts;
       }

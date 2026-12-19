@@ -234,7 +234,7 @@ function mergeCards(a: SearchCard[], b: SearchCard[]): SearchCard[] {
   return [...byName.values()];
 }
 
-function asSearch(info: CardInfo): SearchCard {
+export function asSearch(info: CardInfo): SearchCard {
   return { name: info.name, printings: info.printings.map((p: Printing) => ({ setName: p.setName, setCode: p.setCode, rarity: p.rarity, price: p.price, price1st: p.price1st, priceLe: p.priceLe })) };
 }
 

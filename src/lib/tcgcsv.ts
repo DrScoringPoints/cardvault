@@ -73,6 +73,18 @@ export function snapshotPrice(idx: PriceIndex | null | undefined, number: string
   return pickByRarity(idx.get(number.toUpperCase()), canonicalRarity(number, rarity));
 }
 
+/** "Ultra Rare (Extended Art)", "Secret Rare (Emblazoned Alternate Art)": an art variant the snapshot keeps as its own row. */
+export function isArtVariantRarity(rarity: string | undefined): boolean {
+  return /\((?:[^()]*\s)?(?:extended|alternate|alt) art\)\s*$/i.test(rarity ?? '');
+}
+
+/** Art-variant rows (Extended Art, Alternate Art) the snapshot lists for this exact set number. */
+export function artVariantRows(idx: PriceIndex | null | undefined, number: string): TcgcsvPrinting[] {
+  if (!idx || !number) return [];
+  const num = number.toUpperCase();
+  return (idx.get(num) ?? []).filter((r) => r.number.toUpperCase() === num && isArtVariantRarity(r.rarity));
+}
+
 let indexMem: Promise<PriceIndex | null> | undefined;
 let indexNow: PriceIndex | null = null;
 export function getPriceIndex(): Promise<PriceIndex | null> {

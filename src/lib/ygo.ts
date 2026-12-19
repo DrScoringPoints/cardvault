@@ -1,7 +1,7 @@
 import { dbGet, dbGetAll, dbSet } from './db';
 import { foldName, fnameQueryVariants, nameMatchesQuery, rankNameHits } from './name-search';
 import { canonicalRarity } from './rarity';
-import { getPriceIndex, snapshotPrice, type PriceIndex } from './tcgcsv';
+import { artVariantRows, getPriceIndex, snapshotPrice, type PriceIndex } from './tcgcsv';
 
 // Card text, printings, prices and image URLs come from the free YGOPRODeck API at runtime;
 // nothing is bundled in this repo. Requests are serial and well under their 20/sec limit,
@@ -105,14 +105,25 @@ export function getCardInfo(name: string): Promise<CardInfo | null> {
  */
 export function applySnapshotPrices(info: CardInfo, idx: PriceIndex | null): CardInfo {
   if (!idx) return info;
-  return {
-    ...info,
-    printings: info.printings.map((p) => {
-      const hit = snapshotPrice(idx, p.setCode, p.rarity);
-      const rarity = canonicalRarity(p.setCode, p.rarity);
-      return hit ? { ...p, rarity, price: hit.price ?? p.price, price1st: hit.price1st ?? null, priceLe: hit.priceLe ?? null } : { ...p, rarity };
-    }),
-  };
+  const printings = info.printings.map((p) => {
+    const hit = snapshotPrice(idx, p.setCode, p.rarity);
+    const rarity = canonicalRarity(p.setCode, p.rarity);
+    return hit ? { ...p, rarity, price: hit.price ?? p.price, price1st: hit.price1st ?? null, priceLe: hit.priceLe ?? null } : { ...p, rarity };
+  });
+  // YGOPRODeck lists an Extended Art / Alternate Art card as the same set code and rarity as the regular card, so it has
+  // no printing of its own. The snapshot does (own rarity row, own price): add it so it can be chosen and priced.
+  const codes = new Set<string>();
+  for (const p of info.printings) {
+    const code = p.setCode.toUpperCase();
+    if (!code || codes.has(code)) continue;
+    codes.add(code);
+    for (const row of artVariantRows(idx, code)) {
+      const rarity = canonicalRarity(code, row.rarity);
+      if (printings.some((x) => x.setCode.toUpperCase() === code && x.rarity.toLowerCase() === rarity.toLowerCase())) continue;
+      printings.push({ setName: p.setName, setCode: p.setCode, rarity, price: row.price ?? null, price1st: row.price1st ?? null, priceLe: row.priceLe ?? null });
+    }
+  }
+  return { ...info, printings };
 }
 
 async function withPrices(info: CardInfo | null): Promise<CardInfo | null> {
