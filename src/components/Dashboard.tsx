@@ -172,11 +172,11 @@ export function Dashboard({
 
   const drawers = useMemo(() => buildEraDrawers(state.data.collections), [state.data.collections]);
 
+  // vc38: every era listed in the quick menu and drawer opens that era, even when it has no sets
+  // (it then shows its own title and "No sets in this era"). Only an unknown era id falls back.
   const effectiveEra: VaultEraId = useMemo(() => {
     const cur = drawers.find((d) => d.era.id === activeEra);
-    if (cur && cur.collections.length > 0) return activeEra;
-    const firstNonEmpty = drawers.find((d) => d.collections.length > 0);
-    return firstNonEmpty?.era.id ?? 'started';
+    return cur ? activeEra : (drawers[0]?.era.id ?? 'started');
   }, [activeEra, drawers]);
 
   const activeDrawer = drawers.find((d) => d.era.id === effectiveEra) ?? drawers[0];
@@ -309,7 +309,7 @@ export function Dashboard({
         </div>
 
         {displayedSets.length === 0 ? (
-          <div className="empty">No sets match "{query}".</div>
+          <div className="empty">{query.trim() ? <>No sets match "{query}".</> : 'No sets in this era'}</div>
         ) : (
           <div
             className="velvet-bay-grid velvet-bay-paged"
