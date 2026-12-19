@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useStore } from '../lib/useStore';
 import { computeStats } from '../lib/stats';
 import { buildEraDrawers, type VaultEraId } from '../lib/vault-eras';
-import { getChibiIconForSet, pickSignatureCard, ygoCroppedImageUrl } from '../lib/vault-icons';
+import { getChibiIconForSet, getFixedSignatureArt, pickSignatureCard, ygoCroppedImageUrl } from '../lib/vault-icons';
 import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
 import { go } from '../lib/useHash';
 import { playCardFlip, playVaultClick } from '../lib/vault-audio';
@@ -13,12 +13,14 @@ import { Empty } from './ui';
 function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number }) {
   const stats = useMemo(() => computeStats(col.cards), [col.cards]);
   const chibi = useMemo(() => getChibiIconForSet(col.setCode), [col.setCode]);
-  const sigCard = useMemo(() => (chibi ? null : pickSignatureCard(col)), [chibi, col]);
-  const [sigId, setSigId] = useState<number | null>(() => (sigCard ? getCachedCardId(sigCard.name) : null));
+  const fixedArt = useMemo(() => (chibi ? null : getFixedSignatureArt(col.setCode)), [chibi, col.setCode]);
+  const sigCard = useMemo(() => (chibi || fixedArt ? null : pickSignatureCard(col)), [chibi, fixedArt, col]);
+  const [sigId, setSigId] = useState<number | null>(() => (fixedArt ? fixedArt.id : sigCard ? getCachedCardId(sigCard.name) : null));
   const tileRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (chibi || !sigCard) return;
+    if (chibi || fixedArt) return;
+    if (!sigCard) return;
     const hit = getCachedCardId(sigCard.name);
     if (hit != null) {
       setSigId(hit);
@@ -39,7 +41,7 @@ function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number
     );
     io.observe(el);
     return () => { dead = true; io.disconnect(); };
-  }, [chibi, sigCard, artVersion]);
+  }, [chibi, fixedArt, sigCard, artVersion]);
 
   const total = stats.total || col.officialCount || 0;
   const pct = total > 0 ? Math.min(100, Math.round((stats.owned / total) * 100)) : 0;
@@ -63,6 +65,16 @@ function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number
             loading="lazy"
             decoding="async"
           />
+        ) : fixedArt ? (
+          <div className="velvet-sig-wrap">
+            <img
+              src={ygoCroppedImageUrl(fixedArt.id)}
+              alt={fixedArt.name}
+              className="velvet-sig-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
         ) : sigId ? (
           <div className="velvet-sig-wrap">
             <img

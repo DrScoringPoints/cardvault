@@ -61,6 +61,19 @@ export function getChibiIconForSet(setCode?: string | null): ChibiIconEntry | nu
  * Picks the best signature/cover card from a set for non-chibi PS2 tiles:
  * prefers highest-priced card, then Secret/Ultra/Quarter Century/Ghost/Starlight rares, else first card.
  */
+/**
+ * vc38: fixed signature art per set, so price or rarity changes can't swap the tile's card.
+ * CRV (Cybernetic Revolution) shows Cyber End Dragon (1546123, CRV-EN036), never Power Bond.
+ */
+export const SET_SIGNATURE_ART: Record<string, { id: number; name: string }> = {
+  CRV: { id: 1546123, name: 'Cyber End Dragon' },
+};
+
+export function getFixedSignatureArt(setCode?: string | null): { id: number; name: string } | null {
+  if (!setCode) return null;
+  return SET_SIGNATURE_ART[setCode.toUpperCase().split('-')[0].trim()] ?? null;
+}
+
 export function pickSignatureCard(col: Collection): Card | null {
   if (!col.cards.length) return null;
   let best: Card | null = null;
