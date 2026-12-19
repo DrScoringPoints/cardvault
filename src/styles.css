@@ -5277,3 +5277,13 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
 .vault-era-menu-label { flex: 1 1 auto; }
 .vault-era-menu-count { font-size: 10px; opacity: 0.7; }
 .vault-era-menu-check { font-size: 12px; font-weight: 900; }
+
+/* vc38 (Devin 3:24 PM CT: "Lets make the icons a little closer to the box" = the gold set-code label):
+   move every little-monster icon on Collections down 8px, closer to its gold label. Labels and card-art tiles unchanged.
+   The stage lets the icon's transparent bottom padding spill out (only padding, no art) instead of clipping it. */
+.vault-case-paged .velvet-bay.has-chibi .velvet-bay-stage {
+  overflow: visible;
+}
+.vault-case-paged .velvet-bay .velvet-chibi-img {
+  transform: translateY(8px);
+}
