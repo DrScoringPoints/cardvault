@@ -139,50 +139,87 @@ function isFoilGrailRarity(rarity: string): boolean {
 }
 
 /**
- * vc37: trophy fallback name that always fits inside the narrow acrylic frame.
- * Pass 1 keeps words whole (wrap only at spaces / hyphens) and shrinks the font until it fits.
- * Pass 2 (only if a single word still cannot fit at 6px) allows breaking inside long words.
+ * vc37: trophy fallback name that fits inside its frame without ever splitting a word.
+ * Words stay whole; lines break only at spaces and after hyphens (<wbr>).
+ * The font shrinks from 10px only until the longest word fits, never below MIN_READABLE.
+ * If the longest word still cannot fit the narrow acrylic frame at that size, the name box
+ * widens into the slot's empty shelf space (never past the slot edges), and the font is sized again.
  */
+const MIN_READABLE = 8;
 function TrophyFallbackName({ name }: { name: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
+  const parts = useMemo(() => name.split(/(?<=-)/), [name]);
   useLayoutEffect(() => {
     const box = boxRef.current;
     const text = textRef.current;
-    if (!box || !text) return;
+    const frame = box?.parentElement;
+    const slot = frame?.parentElement;
+    if (!box || !text || !frame || !slot) return;
     const fit = () => {
-      const availH = box.clientHeight - padTop(box) - padBottom(box);
-      const fits = () => text.scrollWidth <= text.clientWidth + 0.5 && text.scrollHeight <= availH + 0.5;
-      const shrink = (min: number) => {
+      frame.classList.remove('has-wide-fallback');
+      frame.style.removeProperty('width');
+      box.style.width = '';
+      box.style.left = '';
+      box.style.paddingLeft = '1px';
+      box.style.paddingRight = '1px';
+      text.style.overflowWrap = 'normal';
+      text.style.wordBreak = 'normal';
+      const ctx = document.createElement('canvas').getContext('2d');
+      const cs = getComputedStyle(text);
+      const longest = (size: number) => {
+        if (!ctx) return 0;
+        ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+        return Math.max(...parts.map((w) => ctx.measureText(w.trim()).width));
+      };
+      const innerW = () => box.clientWidth - padX(box);
+      const availH = () => box.clientHeight - padTop(box) - padBottom(box);
+      const fits = () => text.scrollWidth <= text.clientWidth + 0.5 && text.scrollHeight <= availH() + 0.5;
+      const choose = () => {
+        // largest size (<= 10) whose longest word fits the width and whose lines fit the height
         let size = 10;
         text.style.fontSize = size + 'px';
-        while (size > min && !fits()) {
+        while (size > MIN_READABLE && (longest(size) > innerW() + 0.5 || !fits())) {
           size -= 0.25;
           text.style.fontSize = size + 'px';
         }
-        return fits();
+        return longest(size) <= innerW() + 0.5 && fits();
       };
-      text.style.overflowWrap = 'normal';
-      text.style.wordBreak = 'normal';
-      if (!shrink(6)) {
-        text.style.overflowWrap = 'anywhere';
-        shrink(5);
-      }
+      if (choose()) return;
+      // widen: grow the acrylic frame itself to the slot width (staying inside the slot), centred on the slot
+      const fr = frame.getBoundingClientRect();
+      const sr = slot.getBoundingClientRect();
+      const cx = fr.left + fr.width / 2;
+      const wide = Math.max(fr.width, (Math.min(cx - sr.left, sr.right - cx) - 1) * 2);
+      frame.style.setProperty('width', wide + 'px', 'important');
+      frame.classList.add('has-wide-fallback');
+      box.style.position = 'relative';
+      box.style.left = '';
+      box.style.width = '';
+      choose();
     };
     fit();
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(fit);
-    ro.observe(box);
-    return () => ro.disconnect();
-  }, [name]);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    ro?.observe(frame);
+    // when the fallback unmounts (art loads or comes back), give the frame its normal portrait size back
+    return () => {
+      ro?.disconnect();
+      frame.classList.remove('has-wide-fallback');
+      frame.style.removeProperty('width');
+    };
+  }, [name, parts]);
   return (
     <div ref={boxRef} className="trophy-placeholder">
-      <span ref={textRef} className="trophy-placeholder-text">{name}</span>
+      <span ref={textRef} className="trophy-placeholder-text">
+        {parts.map((w, i) => <span key={i}>{w}{i < parts.length - 1 ? <wbr /> : null}</span>)}
+      </span>
     </div>
   );
 }
 function padTop(el: HTMLElement) { return parseFloat(getComputedStyle(el).paddingTop) || 0; }
 function padBottom(el: HTMLElement) { return parseFloat(getComputedStyle(el).paddingBottom) || 0; }
+function padX(el: HTMLElement) { return (parseFloat(getComputedStyle(el).paddingLeft) || 0) + (parseFloat(getComputedStyle(el).paddingRight) || 0); }
 
 export function Portfolio() {
   const [failedTrophyArt, setFailedTrophyArt] = useState<Set<string>>(() => new Set());

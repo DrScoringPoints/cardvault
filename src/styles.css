@@ -5172,9 +5172,15 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
   font-size: 10px;
   font-weight: 800;
   line-height: 1.12;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   word-break: normal;
   hyphens: manual;
   color: #f1e6c8;
   text-shadow: 0 1px 2px #000;
+}
+/* vc37: when a fallback name needs more width than the narrow acrylic frame, the frame itself
+   widens into the slot's empty shelf space (width set inline) and keeps its acrylic look */
+.portfolio-page .trophy-card-frame.has-wide-fallback {
+  aspect-ratio: auto !important;
+  max-width: none !important;
 }
