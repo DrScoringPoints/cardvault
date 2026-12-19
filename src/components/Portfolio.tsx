@@ -1,3 +1,6 @@
+import { useEffect } from 'react';
+import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
+import { playCardFlip, playVaultClick } from '../lib/vault-audio';
 import { useMemo, useRef, useState, type PointerEvent as PE } from 'react';
 import { useStore } from '../lib/useStore';
 import { BASIS_RULE, CONDITION_RULE, COLLECTION_WORTH_RULE, collectionWorth, money } from '../lib/stats';
@@ -130,94 +133,248 @@ function RhHero({ snaps, mode, setMode, live }: {
   );
 }
 
+
+function isFoilGrailRarity(rarity: string): boolean {
+  return /secret|ghost|ultimate|quarter\s*century|qcr|starlight|collector|prismatic|pharaoh|platinum|gold/i.test(rarity);
+}
+
 export function Portfolio() {
   const { state } = useStore();
   const { collections } = state.data;
   const snaps = state.data.snapshots ?? [];
   const worth = useMemo(() => collectionWorth(collections), [collections]);
   const top = useMemo(() => topCards(collections, 10), [collections]);
+  const grails = useMemo(() => top.slice(0, 9), [top]);
   const mv = useMemo(() => movers(collections, state.data.priceMarks, localDay()), [collections, state.data.priceMarks]);
   const recent = useMemo(() => recentlyAdded(collections, 25), [collections]);
   const trades = useMemo(() => tradeList(collections), [collections]);
   const g = useMemo(() => currentGain(collections), [collections]);
   const d7 = gainChange(snaps, g.gain, 7), d30 = gainChange(snaps, g.gain, 30);
   const [mode, setMode] = useState<'value' | 'gain'>('value');
+  const [tab, setTab] = useState<'overview' | 'trophy' | 'ledger'>('overview');
+  const [, setArtTick] = useState(0);
   const since = monthYear(state.data.gainsSince);
 
+  // Resolve card art for Top 9 Grail Wall when Trophy Case is opened
+  useEffect(() => {
+    if (tab !== 'trophy') return;
+    let dead = false;
+    void hydrateCachedCardIds().then(() => {
+      if (!dead) setArtTick((n) => n + 1);
+      const missing = grails.map((e) => e.name).filter((n) => getCachedCardId(n) == null);
+      if (!missing.length) return;
+      void Promise.all(missing.map((n) => resolveCardArtId(n))).then(() => {
+        if (!dead) setArtTick((n) => n + 1);
+      });
+    });
+    return () => { dead = true; };
+  }, [tab, grails]);
+
+  // Basis vs current market movers for Vault Ledger
+  const basisMovers = useMemo(() => {
+    const list: Array<{ key: string; name: string; number: string; colName: string; paid: number; now: number; diff: number }> = [];
+    for (const col of collections) {
+      for (const card of col.cards) {
+        if (!card.owned) continue;
+        const paid = card.paid ?? card.basis;
+        if (paid == null || paid <= 0) continue;
+        const entry = top.find((t) => t.card.id === card.id && t.col.id === col.id);
+        const nowVal = entry?.unit ?? card.price;
+        if (nowVal == null || nowVal <= 0) continue;
+        const diff = nowVal - paid;
+        if (Math.abs(diff) >= 0.05) {
+          list.push({
+            key: col.id + ':' + card.id,
+            name: card.name,
+            number: numberFor(card, col),
+            colName: col.name,
+            paid,
+            now: nowVal,
+            diff,
+          });
+        }
+      }
+    }
+    list.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+    return list.slice(0, 15);
+  }, [collections, top]);
+
   return (
-    <>
-      <h1 className="title">Portfolio</h1>
-      <section className="panel rh-panel">
-        <RhHero snaps={snaps} mode={mode} setMode={setMode} live={{ date: localDay(), value: worth.value, gain: g.gain }} />
-      </section>
-      <section className="summary">
-        <div className="stats">
-          <Stat label="Collection worth" value={money(worth.value)} sub={`${worth.owned.toLocaleString()} unique cards · ${worth.copies.toLocaleString()} copies`} />
-          <Stat label="Total gain/loss" value={<Delta c={{ diff: g.gain, pct: g.basis > 0 ? (g.gain / g.basis) * 100 : null }} />} sub={<>Value {money(g.trackedValue)} − basis {money(g.basis)}{g.untracked ? ` · ${g.untracked} unpriced cards not tracked` : ''}<div>Gains tracked from {since}: cards you owned before then use that day's market value as their basis (no older prices exist).</div></>} />
-          <Stat label="Last 7 days" value={<Delta c={d7} />} sub="Price moves only; cards added in the window don't count" />
-          <Stat label="Last 30 days" value={<Delta c={d30} />} sub="Price moves only" />
-        </div>
-      </section>
-      <p className="muted small">{BASIS_RULE} {COLLECTION_WORTH_RULE} {CONDITION_RULE}</p>
+    <div className="portfolio-page">
+      <div className="portfolio-head-row">
+        <h1 className="title">Portfolio</h1>
+        <button type="button" className="btn portfolio-top25-btn" onClick={() => { playVaultClick(); go('/top25'); }}>
+          🏆 CFB Top 25 Poll →
+        </button>
+      </div>
 
-      <section className="panel">
-        <h2>Top 10 most valuable</h2>
-        <div className="table">
-          {top.map((e) => (
-            <button key={e.key} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(e.name)}`)}>
-              <div className="row-main"><span className="row-name">{e.name}</span><span className="row-sub"><span className="mono">{e.number}</span> {e.rarity}{e.edition === '1st' ? ' · 1st Ed' : e.edition === 'le' ? ' · Limited Edition' : ''}{e.condition !== 'NM' ? ` · ${e.condition}` : ''}{e.qty > 1 ? ` · ×${e.qty}` : ''}</span></div>
-              <span className="price mono">{money(e.value)}</span>
-            </button>
-          ))}
-          {!top.length && <div className="empty">No priced owned cards yet.</div>}
-        </div>
-      </section>
+      {/* Vault Segmented Sub-Views (no giant scroll wall!) */}
+      <div className="vault-seg-tabs" role="tablist" aria-label="Portfolio sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'overview'}
+          className={`vault-seg-tab ${tab === 'overview' ? 'on' : ''}`}
+          onClick={() => { playVaultClick(); setTab('overview'); }}
+        >
+          📈 Overview
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'trophy'}
+          className={`vault-seg-tab ${tab === 'trophy' ? 'on' : ''}`}
+          onClick={() => { playVaultClick(); setTab('trophy'); }}
+        >
+          🏛️ Trophy Case
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'ledger'}
+          className={`vault-seg-tab ${tab === 'ledger' ? 'on' : ''}`}
+          onClick={() => { playVaultClick(); setTab('ledger'); }}
+        >
+          📜 Vault Ledger
+        </button>
+      </div>
 
-      <section className="panel">
-        <h2>Biggest movers {mv.since && <span className="muted small">since {mv.since}</span>}</h2>
-        {!mv.since ? <p className="muted small">Movers show after a second day of price history (prices are captured once a day).</p> : (
-          <div className="movers">
-            {[['Up', mv.up], ['Down', mv.down]].map(([label, list]) => (
-              <div key={label as string}>
-                <h3 className="small">{label as string}</h3>
-                <div className="table">
-                  {(list as typeof mv.up).map((m) => (
-                    <div key={m.entry.key} className="row"><div className="row-main" style={{ cursor: 'default' }}><span className="row-name">{m.entry.name}</span><span className="row-sub mono">{m.entry.number} · {money(m.was)} → {money(m.now)}</span></div>
-                      <span className={`price mono ${m.diff > 0 ? 'ok' : 'warn'}`}>{m.diff > 0 ? '+' : ''}{money(m.diff)}</span></div>
-                  ))}
-                  {!(list as typeof mv.up).length && <div className="empty">None</div>}
-                </div>
-              </div>
-            ))}
+      {tab === 'overview' && (
+        <>
+          <section className="panel rh-panel">
+            <RhHero snaps={snaps} mode={mode} setMode={setMode} live={{ date: localDay(), value: worth.value, gain: g.gain }} />
+          </section>
+          <section className="summary">
+            <div className="stats">
+              <Stat label="Collection worth" value={money(worth.value)} sub={`${worth.owned.toLocaleString()} unique cards · ${worth.copies.toLocaleString()} copies`} />
+              <Stat label="Total gain/loss" value={<Delta c={{ diff: g.gain, pct: g.basis > 0 ? (g.gain / g.basis) * 100 : null }} />} sub={<>Value {money(g.trackedValue)} − basis {money(g.basis)}{g.untracked ? ` · ${g.untracked} unpriced cards not tracked` : ''}<div>Gains tracked from {since}: cards you owned before then use that day's market value as their basis (no older prices exist).</div></>} />
+              <Stat label="Last 7 days" value={<Delta c={d7} />} sub="Price moves only; cards added in the window don't count" />
+              <Stat label="Last 30 days" value={<Delta c={d30} />} sub="Price moves only" />
+            </div>
+          </section>
+          <p className="muted small">{BASIS_RULE} {COLLECTION_WORTH_RULE} {CONDITION_RULE}</p>
+
+          <section className="panel">
+            <h2>Trade list <span className="muted small">extras worth {money(trades.total)}</span></h2>
+            <p className="muted small">Every owned printing with quantity above 1 (one copy kept). Set quantity with the ×1 picker on an owned card.</p>
+            <ShareButton title="Trade list" label="Share trade list" disabled={!trades.rows.length}
+              text={() => wantListText('Trade list (CardVault)', trades.rows.map((r) => ({ name: r.entry.name, number: r.entry.number, rarity: rarityFor(r.entry.card, r.entry.col), note: `×${r.extra}${r.entry.condition !== 'NM' ? ` ${r.entry.condition}` : ''}` })))} />
+            <div className="table" style={{ marginTop: 8 }}>
+              {trades.rows.map((r) => (
+                <div key={r.entry.key} className="row"><div className="row-main" style={{ cursor: 'default' }}><span className="row-name">{r.entry.name}</span><span className="row-sub mono">{r.entry.number} · {r.entry.rarity} · ×{r.extra} extra</span></div><span className="price mono">{money(r.value)}</span></div>
+              ))}
+              {!trades.rows.length && <div className="empty">No extras yet.</div>}
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === 'trophy' && (
+        <section className="trophy-case-wrap" aria-label="Trophy Case — Top 9 Grail Wall">
+          <div className="trophy-case-head">
+            <div>
+              <span className="trophy-kicker">VAULT DISPLAY CASE</span>
+              <h2>Top 9 Grail Wall</h2>
+            </div>
+            <button type="button" className="btn" onClick={() => go('/top25')}>Full Top 25 →</button>
           </div>
-        )}
-      </section>
+          {!grails.length ? (
+            <div className="panel"><div className="empty">No priced owned cards yet.</div></div>
+          ) : (
+            <div className="trophy-grid">
+              {grails.map((e, i) => {
+                const cid = getCachedCardId(e.name);
+                const foil = isFoilGrailRarity(e.rarity);
+                return (
+                  <button
+                    key={e.key}
+                    type="button"
+                    className={`trophy-slot ${foil ? 'is-foil' : ''} ${i === 0 ? 'is-crown' : ''}`}
+                    onClick={() => { playCardFlip(); go(`/card/${encodeURIComponent(e.name)}`); }}
+                  >
+                    <span className="trophy-rank mono">#{i + 1}</span>
+                    <div className="trophy-card-frame">
+                      {cid ? (
+                        <img
+                          src={`https://images.ygoprodeck.com/images/cards_small/${cid}.jpg`}
+                          alt={e.name}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="trophy-placeholder">{e.name}</div>
+                      )}
+                      {foil && <span className="trophy-foil-glint" aria-hidden="true" />}
+                    </div>
+                    <div className="trophy-plaque">
+                      <span className="trophy-name">{e.name}</span>
+                      <span className="trophy-meta mono">{e.number}{e.rarity ? ` · ${e.rarity}` : ''}</span>
+                      <strong className="trophy-val mono">{money(e.value)}</strong>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
-      <section className="panel">
-        <h2>Recently added</h2>
-        <div className="table">
-          {recent.map(({ card, col, at }) => (
-            <button key={`${col.id}-${card.id}`} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(card.name)}`)}>
-              <div className="row-main"><span className="row-name">{card.name}</span><span className="row-sub"><span className="mono">{numberFor(card, col)}</span><span className="chip">{col.name}</span></span></div>
-              <span className="muted small">{new Date(at).toLocaleDateString()}</span>
-            </button>
-          ))}
-          {!recent.length && <div className="empty">Nothing marked yet.</div>}
-        </div>
-      </section>
+      {tab === 'ledger' && (
+        <div className="ledger-stack">
+          <section className="panel">
+            <h2>Recent Pickups</h2>
+            <div className="table">
+              {recent.map(({ card, col, at }) => (
+                <button key={`${col.id}-${card.id}`} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(card.name)}`)}>
+                  <div className="row-main">
+                    <span className="row-name">{card.name}</span>
+                    <span className="row-sub"><span className="mono">{numberFor(card, col)}</span><span className="chip">{col.name}</span></span>
+                  </div>
+                  <span className="muted small">{new Date(at).toLocaleDateString()}</span>
+                </button>
+              ))}
+              {!recent.length && <div className="empty">Nothing marked yet.</div>}
+            </div>
+          </section>
 
-      <section className="panel">
-        <h2>Trade list <span className="muted small">extras worth {money(trades.total)}</span></h2>
-        <p className="muted small">Every owned printing with quantity above 1 (one copy kept). Set quantity with the ×1 picker on an owned card.</p>
-        <ShareButton title="Trade list" label="Share trade list" disabled={!trades.rows.length}
-          text={() => wantListText('Trade list (CardVault)', trades.rows.map((r) => ({ name: r.entry.name, number: r.entry.number, rarity: rarityFor(r.entry.card, r.entry.col), note: `×${r.extra}${r.entry.condition !== 'NM' ? ` ${r.entry.condition}` : ''}` })))} />
-        <div className="table" style={{ marginTop: 8 }}>
-          {trades.rows.map((r) => (
-            <div key={r.entry.key} className="row"><div className="row-main" style={{ cursor: 'default' }}><span className="row-name">{r.entry.name}</span><span className="row-sub mono">{r.entry.number} · {r.entry.rarity} · ×{r.extra} extra</span></div><span className="price mono">{money(r.value)}</span></div>
-          ))}
-          {!trades.rows.length && <div className="empty">No extras yet.</div>}
+          <section className="panel">
+            <h2>Biggest Daily Movers {mv.since && <span className="muted small">since {mv.since}</span>}</h2>
+            {!mv.since ? <p className="muted small">Daily movers show after a second day of price history (prices are captured once a day).</p> : (
+              <div className="movers">
+                {[['Up', mv.up], ['Down', mv.down]].map(([label, list]) => (
+                  <div key={label as string}>
+                    <h3 className="small">{label as string}</h3>
+                    <div className="table">
+                      {(list as typeof mv.up).map((m) => (
+                        <div key={m.entry.key} className="row"><div className="row-main" style={{ cursor: 'default' }}><span className="row-name">{m.entry.name}</span><span className="row-sub mono">{m.entry.number} · {money(m.was)} → {money(m.now)}</span></div>
+                          <span className={`price mono ${m.diff > 0 ? 'ok' : 'warn'}`}>{m.diff > 0 ? '+' : ''}{money(m.diff)}</span></div>
+                      ))}
+                      {!(list as typeof mv.up).length && <div className="empty">None</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {basisMovers.length > 0 && (
+            <section className="panel">
+              <h2>Paid / Basis vs Market</h2>
+              <div className="table">
+                {basisMovers.map((m) => (
+                  <button key={m.key} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(m.name)}`)}>
+                    <div className="row-main">
+                      <span className="row-name">{m.name}</span>
+                      <span className="row-sub mono">{m.number} · {money(m.paid)} → {money(m.now)} · {m.colName}</span>
+                    </div>
+                    <span className={`price mono ${m.diff >= 0 ? 'ok' : 'warn'}`}>{m.diff >= 0 ? '+' : ''}{money(m.diff)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
-      </section>
-    </>
+      )}
+    </div>
   );
 }

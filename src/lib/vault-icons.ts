@@ -1,5 +1,5 @@
 import type { Collection, Card } from './types';
-import { VAULT_CHIBI_URLS, VAULT_HERO_URL } from './vault-art-assets';
+import { VAULT_CHIBI_URLS, VAULT_HERO_URL, VAULT_INTERIOR_URL } from './vault-art-assets';
 
 export interface ChibiIconEntry {
   code: string;
@@ -8,6 +8,7 @@ export interface ChibiIconEntry {
 }
 
 export const BUSTER_BLADER_HERO_URL = VAULT_HERO_URL;
+export const VAULT_INTERIOR_BG_URL = VAULT_INTERIOR_URL;
 
 /**
  * Platform-free floating PS2 Memory Card chibi figurine icons.
@@ -26,6 +27,7 @@ export const VAULT_CHIBI_ICONS: Record<string, ChibiIconEntry> = {
 
 export function vaultAssetUrl(relPath: string): string {
   if (relPath.includes('buster-blader-vault-hero')) return BUSTER_BLADER_HERO_URL;
+  if (relPath.includes('vault-interior')) return VAULT_INTERIOR_BG_URL;
   const base = (import.meta.env?.BASE_URL ?? './').replace(/\/+$/, '');
   const clean = relPath.replace(/^\/+/, '');
   return base ? `${base}/${clean}` : `./${clean}`;
