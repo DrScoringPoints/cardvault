@@ -4,6 +4,8 @@ import type { Item } from './lib/filter';
 import { Logo } from './components/ui';
 import { BindersView } from './components/BindersView';
 import { Dashboard } from './components/Dashboard';
+import { VaultHub } from './components/VaultHub';
+import { VaultSplash } from './components/VaultSplash';
 import { CollectionView } from './components/CollectionView';
 import { CrossList } from './components/CrossList';
 import { DataPage } from './components/DataPage';
@@ -184,17 +186,22 @@ export function App() {
   const [path, qs] = hash.split('?');
   const [, kind, ...rest] = path.split('/');
   const arg = rest.join('/');
-  const filterQ = new URLSearchParams(qs ?? '').get('q') ?? '';
+  const qsParams = new URLSearchParams(qs ?? '');
+  const filterQ = qsParams.get('q') ?? '';
+  const focusKey = qsParams.get('focus') ?? '';
+  const letterParam = qsParams.get('letter') ?? '';
   const searchQ = kind === 'search' ? decodeURIComponent(arg) : '';
   const scanCode = kind === 'card' ? new URLSearchParams(qs ?? '').get('scan') ?? '' : '';
   const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
 
   return (
-    <div className="app">
-      <header className="top" ref={topRef}>
+    <div className="app vault-theme">
+      <VaultSplash loaded={state.loaded} />
+      <header className="top vault-top" ref={topRef}>
         <a className="brand" href="#/"><Logo /><span>CardVault</span></a>
         <nav aria-label="Main">
-          <a href="#/" className={!kind ? 'on' : ''}>Collections</a>
+          <a href="#/" className={!kind ? 'on' : ''}>Vault</a>
+          <a href="#/collections" className={kind === 'collections' ? 'on' : ''}>Collections</a>
           <a href="#/binders" className={kind === 'binders' ? 'on' : ''}>Binders</a>
           <a href="#/portfolio" className={kind === 'portfolio' ? 'on' : ''}>Portfolio</a>
           <a href="#/wishlist" className={kind === 'wishlist' ? 'on' : ''}>Wishlist</a>
@@ -212,12 +219,13 @@ export function App() {
       <BackupBanner />
       <main>
         <ErrorBoundary key={hash}>
-          {!kind && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} listsLeft={listsLeft} />}
+          {!kind && <VaultHub onNew={() => setNewOpen(true)} />}
+          {kind === 'collections' && <Dashboard onNew={() => setNewOpen(true)} onCheckSets={() => void checkSets(true)} catalogBusy={catalogBusy} listsLeft={listsLeft} />}
           {kind === 'binders' && <BindersView />}
           {kind === 'portfolio' && <Portfolio />}
           {kind === 'wishlist' && <Wishlist />}
           {kind === 'boxcheck' && <BoxCheck />}
-          {kind === 'c' && <CollectionView key={`${arg}:${filterQ}`} id={arg} initialQ={filterQ} onOpen={open} />}
+          {kind === 'c' && <CollectionView key={`${arg}:${filterQ}:${letterParam}`} id={arg} initialQ={filterQ} initialLetter={letterParam} focusKey={focusKey} onOpen={open} />}
           {kind === 'needs' && <CrossList key="needs" mode="needs" onOpen={open} />}
           {kind === 'search' && <CardSearch key={`s${searchQ}`} initialQ={searchQ} />}
           {kind === 'card' && <CardPage key={`${cardName}:${scanCode}`} name={cardName} scan={scanCode} />}
