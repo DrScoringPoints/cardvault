@@ -5184,3 +5184,96 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
   aspect-ratio: auto !important;
   max-width: none !important;
 }
+
+/* vc38: Collections era quick menu (three-line hamburger button at the left of the era title row) */
+.vault-era-menu-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
+  margin-right: 2px;
+}
+.vault-case-paged .vault-case-rail-info { flex: 1 1 auto; min-width: 0; }
+.vault-era-menu-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  background: linear-gradient(180deg, #3a3020 0%, #1c1710 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 170, 0.25), 0 2px 6px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+.vault-era-menu-btn span {
+  display: block;
+  width: 17px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fbe6a0 0%, #d4af37 100%);
+}
+.vault-era-menu-btn.is-open {
+  background: linear-gradient(180deg, #f3d274 0%, #b58826 100%);
+  border-color: #fde9a8;
+}
+.vault-era-menu-btn.is-open span { background: #1b1408; }
+.vault-era-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: 168px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(222, 186, 84, 0.75);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0) 30%),
+    linear-gradient(180deg, #23252a 0%, #141518 100%);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.8), 0 12px 28px rgba(0, 0, 0, 0.8);
+}
+.vault-era-menu-head {
+  padding: 2px 6px 5px;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #d4af37;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+  margin-bottom: 4px;
+}
+.vault-era-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #f1e6c8;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: left;
+  cursor: pointer;
+}
+.vault-era-menu-item + .vault-era-menu-item { margin-top: 1px; }
+.vault-era-menu-item:active { background: rgba(212, 175, 55, 0.15); }
+.vault-era-menu-item.is-active {
+  background: linear-gradient(180deg, #f3d274 0%, #b58826 100%);
+  border-color: #fde9a8;
+  color: #171209;
+  box-shadow: 0 2px 10px rgba(212, 175, 55, 0.35);
+}
+.vault-era-menu-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.vault-era-menu-label { flex: 1 1 auto; }
+.vault-era-menu-count { font-size: 10px; opacity: 0.7; }
+.vault-era-menu-check { font-size: 12px; font-weight: 900; }

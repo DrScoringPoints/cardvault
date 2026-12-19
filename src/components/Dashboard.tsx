@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '../lib/useStore';
 import { computeStats } from '../lib/stats';
 import { buildEraDrawers, type VaultEraId } from '../lib/vault-eras';
@@ -118,6 +119,18 @@ export function Dashboard({
     return initialEra && valid.includes(initialEra as VaultEraId) ? (initialEra as VaultEraId) : 'started';
   });
   const [query, setQuery] = useState('');
+  // vc38: hamburger quick menu to pick an era without leaving Collections.
+  const [eraMenuOpen, setEraMenuOpen] = useState(false);
+  const eraMenuRef = useRef<HTMLDivElement>(null);
+  const eraMenuPopRef = useRef<HTMLDivElement>(null);
+  const [eraMenuPos, setEraMenuPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  useLayoutEffect(() => {
+    if (!eraMenuOpen) return;
+    const btn = eraMenuRef.current?.querySelector('button');
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    setEraMenuPos({ top: Math.round(r.bottom + 6), left: Math.round(Math.max(8, r.left)) });
+  }, [eraMenuOpen]);
   const [artVersion, setArtVersion] = useState(0);
   // 1.1.2: paged vault trays. Sets sit in horizontal rows (3 per row on phones, 4 on wide screens),
   // several rows per page, with brass PAGE arrows instead of a vertical scroll.
@@ -186,6 +199,23 @@ export function Dashboard({
   const pageSets = displayedSets.slice(safePage * perPage, safePage * perPage + perPage);
   useEffect(() => { setPage(0); }, [effectiveEra, query, perPage]);
 
+  // vc38: close the era quick menu on a tap/click outside it or on Escape.
+  useEffect(() => {
+    if (!eraMenuOpen) return;
+    const onDown = (e: Event) => {
+      const t = e.target as Node | null;
+      if (t && (eraMenuRef.current?.contains(t) || eraMenuPopRef.current?.contains(t))) return;
+      setEraMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setEraMenuOpen(false); };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [eraMenuOpen]);
+
   if (!state.loaded) return <div className="empty">Unlocking collector case…</div>;
   if (!state.data.collections.length) {
     return (
@@ -201,6 +231,51 @@ export function Dashboard({
       {/* Brushed-Steel Case Interior with Brass Corner Rivets */}
       <div className="vault-case-tray">
         <div className="vault-case-rail">
+          {/* vc38: three-line quick menu button for eras, at the left of the era title row */}
+          <div className="vault-era-menu-wrap" ref={eraMenuRef}>
+            <button
+              type="button"
+              className={`vault-era-menu-btn ${eraMenuOpen ? 'is-open' : ''}`}
+              aria-label="Choose era"
+              aria-haspopup="menu"
+              aria-expanded={eraMenuOpen}
+              onClick={() => { playVaultClick(); setEraMenuOpen((o) => !o); }}
+            >
+              <span /><span /><span />
+            </button>
+            {/* portalled to <body>: the paged steel tray clips overflow, so an in-tray dropdown would be cut off */}
+            {eraMenuOpen && createPortal(
+              <div className="vault-era-menu" role="menu" aria-label="Eras" ref={eraMenuPopRef} style={eraMenuPos} onPointerDown={(e) => e.stopPropagation()}>
+                <div className="vault-era-menu-head mono">ERAS</div>
+                {drawers.map((d) => {
+                  const on = !query.trim() && d.era.id === effectiveEra;
+                  const label = d.era.id === 'started' ? 'MY SETS' : d.era.shortLabel.toUpperCase();
+                  return (
+                    <button
+                      key={d.era.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={on}
+                      className={`vault-era-menu-item ${on ? 'is-active' : ''}`}
+                      onClick={() => {
+                        playVaultClick();
+                        setQuery('');
+                        setActiveEra(d.era.id);
+                        setPage(0);
+                        setEraMenuOpen(false);
+                      }}
+                    >
+                      <span className="vault-era-menu-dot" style={{ background: d.era.accent }} />
+                      <span className="vault-era-menu-label">{label}</span>
+                      <span className="vault-era-menu-count mono">{d.collections.length}</span>
+                      {on && <span className="vault-era-menu-check" aria-hidden="true">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>,
+              document.body,
+            )}
+          </div>
           <div className="vault-case-rail-info">
             <span className="vault-case-era-title">
               {query.trim() ? 'Search Results' : activeDrawer?.era.label}
