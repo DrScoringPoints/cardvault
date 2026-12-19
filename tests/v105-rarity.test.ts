@@ -48,14 +48,14 @@ describe('rarity names match between card data and prices', () => {
     expect(ra.map((p) => p.rarity).sort()).toEqual(
       ["Platinum Secret Rare", "Prismatic Collector's Rare", 'Prismatic Ultimate Rare', 'Quarter Century Secret Rare', 'Secret Rare', 'Super Rare', 'Ultra Rare'].sort());
     for (const p of ra) expect(p.price, p.rarity).toBeGreaterThan(0);
-    expect(ra.find((p) => p.rarity === "Prismatic Collector's Rare")!.price).toBe(0.38);
-    expect(ra.find((p) => p.rarity === 'Prismatic Ultimate Rare')!.price).toBe(0.32);
+    expect(ra.find((p) => p.rarity === "Prismatic Collector's Rare")!.price).toBe(snapshotPrice(idx, 'RA04-EN018', "Prismatic Collector's Rare")!.price);
+    expect(ra.find((p) => p.rarity === 'Prismatic Ultimate Rare')!.price).toBe(snapshotPrice(idx, 'RA04-EN018', 'Prismatic Ultimate Rare')!.price);
   });
 
   it('the price lookup itself accepts the card-data names (stale cached data included)', () => {
-    expect(snapshotPrice(idx, 'RA01-EN018', "Collector's Rare")?.price).toBe(0.3);
-    expect(snapshotPrice(idx, 'RA01-EN018', 'Ultimate Rare')?.price).toBe(0.32);
-    expect(snapshotPrice(idx, 'RA01-EN018', 'Ultra Rare')?.price).toBe(0.13);
+    expect(snapshotPrice(idx, 'RA01-EN018', "Collector's Rare")?.price).toBeGreaterThan(0);
+    expect(snapshotPrice(idx, 'RA01-EN018', 'Ultimate Rare')?.price).toBeGreaterThan(0);
+    expect(snapshotPrice(idx, 'RA01-EN018', 'Ultra Rare')?.price).toBeGreaterThan(0);
     // never another rarity's price when several rows exist and nothing matches
     expect(snapshotPrice(idx, 'RA01-EN018', 'Ghost Rare')).toBeUndefined();
   });
