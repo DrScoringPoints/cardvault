@@ -72,6 +72,28 @@ export const VAULT_CHIBI_ICONS: Record<string, ChibiIconEntry> = {
   EXVC: { code: 'EXVC', monster: 'Junk Berserker', url: VAULT_CHIBI_URLS.EXVC },
   GENF: { code: 'GENF', monster: 'Number 17: Leviathan Dragon', url: VAULT_CHIBI_URLS.GENF },
   PHSW: { code: 'PHSW', monster: 'Galaxy-Eyes Photon Dragon', url: VAULT_CHIBI_URLS.PHSW },
+  // vc42: remaining reviewed little monster drafts locked in (Devin 5:42 PM CT Dec 19 2026: "lock everyone else")
+  JOTL: { code: 'JOTL', monster: 'Number C39: Utopia Ray Victory', url: VAULT_CHIBI_URLS.JOTL },
+  LOD: { code: 'LOD', monster: 'Dark Ruler Ha Des', url: VAULT_CHIBI_URLS.LOD },
+  DRLG: { code: 'DRLG', monster: 'Dark Magician Girl the Dragon Knight', url: VAULT_CHIBI_URLS.DRLG },
+  AST: { code: 'AST', monster: 'Archlord Zerato', url: VAULT_CHIBI_URLS.AST },
+  FET: { code: 'FET', monster: 'Sacred Phoenix of Nephthys', url: VAULT_CHIBI_URLS.FET },
+  MFC: { code: 'MFC', monster: 'Dark Paladin', url: VAULT_CHIBI_URLS.MFC },
+  SOD: { code: 'SOD', monster: 'Horus the Black Flame Dragon LV8', url: VAULT_CHIBI_URLS.SOD },
+  TLM: { code: 'TLM', monster: 'Ancient Gear Golem', url: VAULT_CHIBI_URLS.TLM },
+  ORCS: { code: 'ORCS', monster: 'Number C39: Utopia Ray', url: VAULT_CHIBI_URLS.ORCS },
+  GAOV: { code: 'GAOV', monster: 'Neo Galaxy-Eyes Photon Dragon', url: VAULT_CHIBI_URLS.GAOV },
+  REDU: { code: 'REDU', monster: 'Heroic Champion - Excalibur', url: VAULT_CHIBI_URLS.REDU },
+  ABYR: { code: 'ABYR', monster: 'Number C32: Shark Drake Veiss', url: VAULT_CHIBI_URLS.ABYR },
+  CBLZ: { code: 'CBLZ', monster: 'Number 92: Heart-eartH Dragon', url: VAULT_CHIBI_URLS.CBLZ },
+  LTGY: { code: 'LTGY', monster: 'Number 107: Galaxy-Eyes Tachyon Dragon', url: VAULT_CHIBI_URLS.LTGY },
+  NUMH: { code: 'NUMH', monster: 'Number 54: Lion Heart', url: VAULT_CHIBI_URLS.NUMH },
+  SHSP: { code: 'SHSP', monster: 'Number C96: Dark Storm', url: VAULT_CHIBI_URLS.SHSP },
+  WGRT: { code: 'WGRT', monster: 'Majestic Mech - Goryu', url: VAULT_CHIBI_URLS.WGRT },
+  LVAL: { code: 'LVAL', monster: 'Number C101: Silent Honor DARK', url: VAULT_CHIBI_URLS.LVAL },
+  PRIO: { code: 'PRIO', monster: 'Number 62: Galaxy-Eyes Prime Photon Dragon', url: VAULT_CHIBI_URLS.PRIO },
+  DREV: { code: 'DREV', monster: 'Dragon Knight Draco-Equiste', url: VAULT_CHIBI_URLS.DREV },
+  STBL: { code: 'STBL', monster: 'Shooting Star Dragon', url: VAULT_CHIBI_URLS.STBL },
 };
 
 export function vaultAssetUrl(relPath: string): string {
