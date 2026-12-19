@@ -6,6 +6,7 @@ import { cardsFromSetInfo } from '../lib/catalog';
 import { applySetGroupPrintings } from '../lib/hydrate-printings';
 import { getCardInfo, getCardsInSet, loadCardNames } from '../lib/ygo';
 import { getPriceIndex, loadReprintPriceSnapshot, priceIndexNow } from '../lib/tcgcsv';
+import { dbGetAll } from '../lib/db';
 import { mainSetHolding, SPECIAL_BINDER_ID } from '../lib/binder-dedupe';
 import {
   correctSetCodePrefix,
@@ -18,6 +19,7 @@ import {
   type ScanCandidate,
 } from '../lib/scan-v13';
 import { matchScannedName } from '../lib/scan-name';
+import { codeAliases, dedupeCodeAliases, looseCodeFromText, MAX_SUGGESTIONS, suggestCardNames, suggestSetCodes } from '../lib/scan-suggest';
 import { rowKey } from '../lib/row-identity';
 
 function findTrunkMatch(collections: Collection[], code: string, name: string | null): { colId: string; rk: string } | null {
@@ -148,12 +150,20 @@ interface NameChoices {
   query: string;
 }
 
+/** vc40: closest-match options offered when a read didn't match exactly. Picking one is always the user's tap. */
+interface ScanSuggestions {
+  kind: 'code' | 'name';
+  read: string;
+  options: { value: string; label: string; name: string | null }[];
+}
+
 export function ScanButton() {
   const { state, dispatch, dataRef } = useStore();
   const [bridge] = useState<NativeScannerBridge | undefined>(() => (typeof window !== 'undefined' ? window.CardVaultScanner : undefined));
   const [added, setAdded] = useState<AddedUndo | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [nameChoices, setNameChoices] = useState<NameChoices | null>(null);
+  const [suggestions, setSuggestions] = useState<ScanSuggestions | null>(null);
   const [stay, setStay] = useState<boolean>(getStayOnCard);
   const active = useActiveScan();
   const reopenTimer = useRef<number | undefined>(undefined);
@@ -166,6 +176,7 @@ export function ScanButton() {
     setNote(null);
     setAdded(null);
     setNameChoices(null);
+    setSuggestions(null);
     clearActiveScan();
     bridge?.open(lastCode.current, IGNORE_LAST_MS);
   }, [bridge]);
@@ -189,8 +200,121 @@ export function ScanButton() {
     setNote(message);
   }, [dataRef]);
 
+  /** Known printing codes: price snapshot + every collection row. */
+  const knownCodes = useCallback(async () => {
+    const idx = await getPriceIndex();
+    const set = new Set<string>();
+    if (idx) for (const k of idx.keys()) set.add(k.toUpperCase());
+    for (const col of dataRef.current.collections) for (const c of col.cards) if (c.number) set.add(c.number.toUpperCase());
+    return set;
+  }, [dataRef]);
+
+  const codeNameOf = useCallback((code: string) => {
+    for (const col of dataRef.current.collections) {
+      const hit = col.cards.find((c) => (c.number || '').toUpperCase() === code);
+      if (hit) return hit.name;
+    }
+    return null;
+  }, [dataRef]);
+
+  /** vc40: card name for a suggested code: his collections first, then card info already cached on the phone (no network). */
+  const codeNameLookup = useCallback(async (codes: string[]): Promise<Map<string, string>> => {
+    const out = new Map<string, string>();
+    for (const code of codes) {
+      const n = codeNameOf(code);
+      if (n) out.set(code, n);
+    }
+    if (out.size === codes.length) return out;
+    try {
+      const entries = await dbGetAll<{ at?: number; info?: { name: string; printings?: { setCode?: string; code?: string }[] } | null }>('cards');
+      for (const e of entries) {
+        const info = e?.info;
+        if (!info) continue;
+        for (const pr of info.printings ?? []) {
+          const c = (pr.setCode ?? pr.code ?? '').toUpperCase();
+          if (c && codes.includes(c) && !out.has(c)) out.set(c, info.name);
+        }
+      }
+      if (out.size < codes.length) {
+        const lists = await dbGetAll<{ at?: number; cards?: { name: string; printings?: { setCode?: string; code?: string }[] }[] }>('kv');
+        for (const l of lists) {
+          if (!l || !Array.isArray(l.cards)) continue;
+          for (const info of l.cards) {
+            for (const pr of info.printings ?? []) {
+              const c = (pr.setCode ?? pr.code ?? '').toUpperCase();
+              if (c && codes.includes(c) && !out.has(c)) out.set(c, info.name);
+            }
+          }
+        }
+      }
+    } catch { /* names are optional on suggestions */ }
+    return out;
+  }, [codeNameOf, dataRef]);
+
+  /** Set from a tapped suggestion: if that code still isn't found, open Search instead of offering options again. */
+  const pickedCode = useRef<string | null>(null);
+  const pickedOpenOnly = useRef<string | null>(null);
+
+  const offerCodeSuggestions = useCallback(async (read: string) => {
+    const known = await knownCodes();
+    const inCollections = (code: string) =>
+      dataRef.current.collections.some((col) => col.cards.some((c) => (c.number || '').toUpperCase() === code)) ||
+      (!/-EN[0-9]/.test(code) && known.has(code));
+    const sugg = dedupeCodeAliases(suggestSetCodes(read, known, undefined, MAX_SUGGESTIONS * 3), known, inCollections).slice(0, MAX_SUGGESTIONS);
+    const names = await codeNameLookup(sugg.map((x) => x.code));
+    for (const x of sugg) x.name = names.get(x.code) ?? null;
+    setAdded(null);
+    setNameChoices(null);
+    clearActiveScan();
+    if (!sugg.length) {
+      setSuggestions(null);
+      setNote('No set code close to "' + read + '" was found. Tap preview to focus and try again.');
+      return;
+    }
+    setSuggestions({ kind: 'code', read, options: sugg.map((x) => ({ value: x.code, label: x.code, name: x.name })) });
+    setNote('No exact match for "' + read + '". Did you mean one of these?');
+  }, [knownCodes, codeNameOf]);
+
+  const offerNameSuggestions = useCallback(async (text: string, pool: string[]) => {
+    const sugg = suggestCardNames(text, pool);
+    setAdded(null);
+    setNameChoices(null);
+    clearActiveScan();
+    if (sugg.length) {
+      setSuggestions({ kind: 'name', read: text.split(/\r?\n/)[0].trim(), options: sugg.map((x) => ({ value: x.name, label: x.name, name: null })) });
+      setNote('No exact match. Closest card names:');
+      return;
+    }
+    // Nothing close by name: maybe a badly read set code (missing dash, O/0...).
+    const loose = looseCodeFromText(text);
+    if (loose) {
+      await offerCodeSuggestions(loose);
+      return;
+    }
+    setSuggestions(null);
+    setNote('No set code or card name matched that read, and nothing close was found. Tap preview to focus and try again.');
+  }, [offerCodeSuggestions]);
+
+  const pickCodeSuggestion = async (code: string) => {
+    const cols = dataRef.current.collections;
+    const resolves = async (c: string) => {
+      if (findScanCandidates(c, cols, await getPriceIndex()).length) return true;
+      try { return (await lookupCandidatesFromCatalog(c, cols)).length > 0; } catch { return false; }
+    };
+    let chosen = code;
+    for (const alias of codeAliases(code)) {
+      if (await resolves(alias)) { chosen = alias; break; }
+    }
+    // A suggestion is only a close guess, so never let picking it auto-add: open the card so he confirms the copy.
+    pickedCode.current = chosen.toUpperCase();
+    pickedOpenOnly.current = chosen.toUpperCase();
+    await handleScanText(chosen);
+    pickedOpenOnly.current = null;
+  };
+
   const handleScanText = useCallback(async (rawText: string) => {
     window.clearTimeout(reopenTimer.current);
+    setSuggestions(null);
     const trimmed = rawText.trim();
     if (!trimmed) {
       setAdded(null);
@@ -220,7 +344,8 @@ export function ScanButton() {
         return;
       }
       setNameChoices(null);
-      setNote('No set code or card name matched that read. Tap preview to focus and try again.');
+      // vc40: no exact or clear name match -> offer the closest card names (or a loosely read set code) to pick from.
+      await offerNameSuggestions(trimmed, pool);
       return;
     }
 
@@ -260,9 +385,16 @@ export function ScanButton() {
     recentGate.mark(parsed.code.toUpperCase(), Date.now());
 
     if (decision.kind === 'not-found') {
-      openCardOrSearch(decision.code, null, `No card found for ${decision.code} yet. Search opened.`);
+      if (pickedCode.current && pickedCode.current === decision.code.toUpperCase()) {
+        pickedCode.current = null;
+        openCardOrSearch(decision.code, null, 'No card found for ' + decision.code + ' yet. Search opened.');
+        return;
+      }
+      pickedCode.current = null;
+      await offerCodeSuggestions(decision.code);
       return;
     }
+    pickedCode.current = null;
     if (decision.kind === 'open') {
       const msg = decision.why === 'fuzzy'
         ? `Read as ${decision.code} (not a clean read), so check it here.`
@@ -270,6 +402,11 @@ export function ScanButton() {
           ? `${decision.code} is already in your collection. Change the copy count here if you have another.`
           : `${decision.code} comes in more than one rarity. Pick yours here.`;
       openCardOrSearch(decision.code, decision.name, msg);
+      return;
+    }
+
+    if (pickedOpenOnly.current && pickedOpenOnly.current === decision.code.toUpperCase()) {
+      openCardOrSearch(decision.code, decision.candidate.name, 'Picked ' + decision.code + '. Mark your copy here.');
       return;
     }
 
@@ -324,7 +461,7 @@ export function ScanButton() {
     if (!getStayOnCard()) {
       reopenTimer.current = window.setTimeout(() => openCamera(), AUTO_REOPEN_MS);
     }
-  }, [dataRef, dispatch, openCamera, openCardOrSearch]);
+  }, [dataRef, dispatch, openCamera, openCardOrSearch, offerCodeSuggestions, offerNameSuggestions]);
 
   useEffect(() => {
     if (active.active && active.name && newlyMarked(active.before, ownedSnapshot(state.data.collections, active.name))) {
@@ -342,11 +479,11 @@ export function ScanButton() {
   useEffect(() => {
     window.clearTimeout(hideTimer.current);
     if (!active.active && !nameChoices) {
-      if (note && !added) hideTimer.current = window.setTimeout(() => setNote(null), NOTE_HIDE_MS);
+      if (note && !added && !suggestions) hideTimer.current = window.setTimeout(() => setNote(null), NOTE_HIDE_MS);
       else if (added) hideTimer.current = window.setTimeout(() => setAdded(null), ADDED_HIDE_MS);
       return () => window.clearTimeout(hideTimer.current);
     }
-  }, [note, added, active.active, nameChoices]);
+  }, [note, added, active.active, nameChoices, suggestions]);
 
   const seenCardRoute = useRef(false);
   useEffect(() => {
@@ -356,7 +493,7 @@ export function ScanButton() {
     else if (seenCardRoute.current) { clearActiveScan(); setNote(null); }
   }, [hash, active.active]);
 
-  const barOpen = Boolean(added || note || active.active || nameChoices);
+  const barOpen = Boolean(added || note || active.active || nameChoices || suggestions);
   useEffect(() => {
     document.body.classList.toggle('scan-bar-open', barOpen);
     return () => document.body.classList.remove('scan-bar-open');
@@ -395,6 +532,42 @@ export function ScanButton() {
               <span>
                 Scanned <span className="mono">{active.code}</span>
               </span>
+            )}
+            {suggestions && (
+              <div className="scan-name-choices scan-suggestions">
+                {suggestions.options.map((opt) => (
+                  <button
+                    key={opt.value}
+                    className="btn small"
+                    onClick={() => {
+                      setSuggestions(null);
+                      if (suggestions.kind === 'code') {
+                        // The user picked this code: run it through the normal scan flow, trying the
+                        // other writing of the same code (LOB-EN001 / LOB-001) if the first finds nothing.
+                        void pickCodeSuggestion(opt.value);
+                      } else {
+                        openCardOrSearch(opt.value, opt.value, 'Opened "' + opt.value + '". Pick the printing you have here.');
+                      }
+                    }}
+                  >
+                    {suggestions.kind === 'code' ? (
+                      <><span className="mono">{opt.label}</span>{opt.name ? ' · ' + opt.name : ''}</>
+                    ) : opt.label}
+                  </button>
+                ))}
+                <button
+                  className="btn small ghost"
+                  onClick={() => {
+                    const q = suggestions.read;
+                    setSuggestions(null);
+                    clearActiveScan();
+                    setNote(null);
+                    go('/search/' + encodeURIComponent(q));
+                  }}
+                >
+                  None of these · search
+                </button>
+              </div>
             )}
             {nameChoices && (
               <div className="scan-name-choices">
@@ -460,6 +633,7 @@ export function ScanButton() {
                 setAdded(null);
                 setNote(null);
                 setNameChoices(null);
+                setSuggestions(null);
                 clearActiveScan();
               }}
               aria-label="Close"

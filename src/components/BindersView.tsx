@@ -7,6 +7,7 @@ import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/
 import { playCardFlip, playVaultClick } from '../lib/vault-audio';
 import { go } from '../lib/useHash';
 import { vaultAssetUrl } from '../lib/vault-icons';
+import { VAULT_CHIBI_URLS } from '../lib/vault-art-assets';
 import { useStore } from '../lib/useStore';
 import { Progress } from './ui';
 
@@ -103,6 +104,8 @@ export function BindersView() {
         <section className="vault-leather-desk-wrap" aria-label="Personal Binder 9-Pocket Page">
           {/* Standing rule: Show market value, NO progress bar on Personal Binder */}
           <div className="vault-binder-value-plaque">
+            {/* vc40: Personal Binder gold book icon (Devin 4:02 PM CT: "You can lock those in") */}
+            <img className="vault-binder-entry-icon" src={VAULT_CHIBI_URLS.PERSONAL_BINDER} alt="" aria-hidden="true" decoding="async" />
             <span className="vault-binder-value-name">{personalCol?.name ?? 'Personal Binder'}</span>
             <span className="vault-desk-val mono">{money(personalStats?.ownedValue ?? 0)}</span>
             {personalCol && (
@@ -200,7 +203,9 @@ export function BindersView() {
             return (
               <>
                 <div className="az-bookshelf-head">
-                  <div>
+                  {/* vc40: A-Z bookshelf icon (Devin 4:02 PM CT: "You can lock those in") */}
+                  <img className="vault-binder-entry-icon az-entry-icon" src={VAULT_CHIBI_URLS.ATOZ} alt="" aria-hidden="true" decoding="async" />
+                  <div className="az-bookshelf-head-text">
                     <span className="vault-kicker">LETTERED BOOKSHELF</span>
                     <h2 className="az-title">{azCol.name}</h2>
                     <p className="muted small" style={{ margin: '2px 0 0' }}>

@@ -54,6 +54,11 @@ export const VAULT_CHIBI_ICONS: Record<string, ChibiIconEntry> = {
   PTDN: { code: 'PTDN', monster: 'Yubel - The Ultimate Nightmare', url: VAULT_CHIBI_URLS.PTDN },
   LODT: { code: 'LODT', monster: 'Honest', url: VAULT_CHIBI_URLS.LODT },
   VASM: { code: 'VASM', monster: 'Mementoal Tecuhtlica - Combined Creation', url: VAULT_CHIBI_URLS.VASM },
+  // vc40: DM little monster icons accepted by Devin (4:46 PM CT "The other ones you updated work"; 4:48 PM CT "Yes good")
+  DCR: { code: 'DCR', monster: 'Exodia Necross', url: VAULT_CHIBI_URLS.DCR },
+  LON: { code: 'LON', monster: 'Dark Necrofear', url: VAULT_CHIBI_URLS.LON },
+  RDS: { code: 'RDS', monster: 'The Creator', url: VAULT_CHIBI_URLS.RDS },
+  PGD: { code: 'PGD', monster: 'Helpoemer', url: VAULT_CHIBI_URLS.PGD },
 };
 
 export function vaultAssetUrl(relPath: string): string {

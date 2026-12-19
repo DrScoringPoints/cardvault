@@ -65,6 +65,8 @@ class ScannerActivity : AppCompatActivity() {
     private var done = false
     private var noCodeNoteUntil = 0L
     private var isPinching = false
+    private var torchButton: Button? = null
+    private var torchOn = false
 
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startCamera() else finishWith(null, "Camera permission is off. Turn it on in Settings > Apps > CardVault.")
@@ -140,6 +142,21 @@ class ScannerActivity : AppCompatActivity() {
         }
         updateZoomButtons(1f)
 
+        // Flashlight toggle (vc40, Devin 4:19 PM CT: dark spot, "Can we maybe use flashlight or something and then focus off that?")
+        // Hidden until the camera reports a flash unit.
+        val torch = Button(this).apply {
+            textSize = 13f
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = 0
+            minimumHeight = 0
+            setPadding(36, 14, 36, 14)
+            visibility = android.view.View.GONE
+            setOnClickListener { toggleTorch() }
+        }
+        torchButton = torch
+        updateTorchButton()
+
         val cancel = Button(this).apply {
             text = "Cancel"
             setOnClickListener { finishWith(null, null) }
@@ -157,6 +174,9 @@ class ScannerActivity : AppCompatActivity() {
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            addView(torch, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = 10
+            })
             addView(zoomRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = 12
             })
@@ -185,6 +205,54 @@ class ScannerActivity : AppCompatActivity() {
             .build()
         cam.cameraControl.startFocusAndMetering(action)
         overlayView.showFocusRing(x, y)
+    }
+
+    private fun updateTorchButton() {
+        val btn = torchButton ?: return
+        btn.text = if (torchOn) "Flashlight: ON" else "Flashlight: OFF"
+        btn.setBackgroundColor(if (torchOn) Color.parseColor("#E0B84A") else Color.parseColor("#99222222"))
+        btn.setTextColor(if (torchOn) Color.parseColor("#161006") else Color.WHITE)
+        btn.contentDescription = if (torchOn) "Flashlight on. Tap to turn off" else "Flashlight off. Tap to turn on"
+    }
+
+    private fun toggleTorch() {
+        val cam = camera ?: return
+        if (!cam.cameraInfo.hasFlashUnit()) return
+        val turningOn = !torchOn
+        val future = cam.cameraControl.enableTorch(turningOn)
+        future.addListener({
+            try {
+                future.get()
+                torchOn = turningOn
+                updateTorchButton()
+                if (turningOn) {
+                    // Give the light a moment to come on, then focus and meter on the middle of the scan box.
+                    previewView.removeCallbacks(torchFocusRunnable)
+                    previewView.postDelayed(torchFocusRunnable, TORCH_FOCUS_DELAY_MS)
+                }
+            } catch (_: Exception) {
+                hint.text = "The flashlight could not be switched."
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    /** Autofocus + exposure metering on the center of the scan box (same AF+AE action as tap-to-focus). */
+    private fun focusScanBoxCenter() {
+        val box = overlayView.scanBoxRect
+        val x = if (!box.isEmpty) box.centerX() else previewView.width / 2f
+        val y = if (!box.isEmpty) box.centerY() else previewView.height / 2f
+        focusAt(x, y)
+    }
+
+    private val torchFocusRunnable = Runnable { if (torchOn && !done) focusScanBoxCenter() }
+
+    private fun torchOff() {
+        previewView.removeCallbacks(torchFocusRunnable)
+        if (torchOn) {
+            try { camera?.cameraControl?.enableTorch(false) } catch (_: Exception) {}
+            torchOn = false
+            updateTorchButton()
+        }
     }
 
     private fun setZoom(ratio: Float) {
@@ -240,6 +308,15 @@ class ScannerActivity : AppCompatActivity() {
                     }
                 }
                 camera = bound
+                val hasFlash = try { bound.cameraInfo.hasFlashUnit() } catch (_: Exception) { false }
+                torchButton?.visibility = if (hasFlash) android.view.View.VISIBLE else android.view.View.GONE
+                bound.cameraInfo.torchState.observe(this) { state ->
+                    val on = state == androidx.camera.core.TorchState.ON
+                    if (on != torchOn) {
+                        torchOn = on
+                        updateTorchButton()
+                    }
+                }
                 bound.cameraInfo.zoomState.observe(this) { state ->
                     if (state != null) {
                         minZoom = state.minZoomRatio
@@ -358,7 +435,13 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        torchOff()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        torchOff()
         recognizer.close()
         executor.shutdown()
         super.onDestroy()
@@ -369,6 +452,7 @@ class ScannerActivity : AppCompatActivity() {
         const val EXTRA_ERROR = "error"
         const val EXTRA_IGNORE_CODE = "ignoreCode"
         const val EXTRA_IGNORE_MS = "ignoreMs"
+        const val TORCH_FOCUS_DELAY_MS = 450L
         const val PROMPT = "Line up the set code or card name in the box · tap preview to focus · tap Scan"
         val CODE_LIKE: Regex get() = ScanCode.CODE_LIKE
         fun normalize(s: String): String = ScanCode.normalize(s)
