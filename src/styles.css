@@ -5156,3 +5156,25 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
   line-height: 1.1;
   color: rgba(246, 231, 189, 0.85);
 }
+
+/* vc37 nit 1: trophy fallback names fit the narrow frame; text sits below the rank badge and wraps long words */
+.portfolio-page .trophy-placeholder {
+  padding: 17px 2px 3px !important;
+  overflow: hidden !important;
+}
+.portfolio-page .trophy-placeholder .trophy-placeholder-text {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: manual;
+  color: #f1e6c8;
+  text-shadow: 0 1px 2px #000;
+}

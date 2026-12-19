@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
 import { playCardFlip, playVaultClick } from '../lib/vault-audio';
-import { useMemo, useRef, useState, type PointerEvent as PE } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as PE } from 'react';
 import { useStore } from '../lib/useStore';
 import { BASIS_RULE, CONDITION_RULE, COLLECTION_WORTH_RULE, collectionWorth, money } from '../lib/stats';
 import { additionDays, CHART_RANGES, chartChange, chartSeries, currentGain, formatChartDate, gainChange, todayChange, localDay, movers, recentlyAdded, topCards, tradeList, wantListText, type ChartPoint, type ChartRangeId } from '../lib/portfolio';
@@ -137,6 +137,52 @@ function RhHero({ snaps, mode, setMode, live }: {
 function isFoilGrailRarity(rarity: string): boolean {
   return /secret|ghost|ultimate|quarter\s*century|qcr|starlight|collector|prismatic|pharaoh|platinum|gold/i.test(rarity);
 }
+
+/**
+ * vc37: trophy fallback name that always fits inside the narrow acrylic frame.
+ * Pass 1 keeps words whole (wrap only at spaces / hyphens) and shrinks the font until it fits.
+ * Pass 2 (only if a single word still cannot fit at 6px) allows breaking inside long words.
+ */
+function TrophyFallbackName({ name }: { name: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const text = textRef.current;
+    if (!box || !text) return;
+    const fit = () => {
+      const availH = box.clientHeight - padTop(box) - padBottom(box);
+      const fits = () => text.scrollWidth <= text.clientWidth + 0.5 && text.scrollHeight <= availH + 0.5;
+      const shrink = (min: number) => {
+        let size = 10;
+        text.style.fontSize = size + 'px';
+        while (size > min && !fits()) {
+          size -= 0.25;
+          text.style.fontSize = size + 'px';
+        }
+        return fits();
+      };
+      text.style.overflowWrap = 'normal';
+      text.style.wordBreak = 'normal';
+      if (!shrink(6)) {
+        text.style.overflowWrap = 'anywhere';
+        shrink(5);
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [name]);
+  return (
+    <div ref={boxRef} className="trophy-placeholder">
+      <span ref={textRef} className="trophy-placeholder-text">{name}</span>
+    </div>
+  );
+}
+function padTop(el: HTMLElement) { return parseFloat(getComputedStyle(el).paddingTop) || 0; }
+function padBottom(el: HTMLElement) { return parseFloat(getComputedStyle(el).paddingBottom) || 0; }
 
 export function Portfolio() {
   const [failedTrophyArt, setFailedTrophyArt] = useState<Set<string>>(() => new Set());
@@ -332,7 +378,7 @@ export function Portfolio() {
                           onError={() => setFailedTrophyArt((prev) => { const next = new Set(prev); next.add(e.key); return next; })}
                         />
                       ) : (
-                        <div className="trophy-placeholder">{e.name}</div>
+                        <TrophyFallbackName name={e.name} />
                       )}
                       {foil && <span className="trophy-foil-glint" aria-hidden="true" />}
                     </div>

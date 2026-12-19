@@ -197,26 +197,7 @@ export function Dashboard({
 
   return (
     <div className="vault-case-frame vault-folder-enter vault-case-paged">
-      {/* Engraved Brass Era Index Tabs along the top steel lip */}
-      <div className="vault-case-tabs" role="tablist" aria-label="Yu-Gi-Oh! Era Drawers">
-        {drawers.map((d) => {
-          const isActive = !query.trim() && d.era.id === effectiveEra;
-          const tabText = d.era.id === 'started' ? 'MY SETS' : d.era.shortLabel.toUpperCase();
-          return (
-            <button
-              key={d.era.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              className={`vault-case-tab ${isActive ? 'is-active' : ''}`}
-              onClick={() => { playVaultClick(); setQuery(''); setActiveEra(d.era.id); }}
-            >
-              <span>{tabText}</span>
-            </button>
-          );
-        })}
-      </div>
-
+      {/* vc37: the sideways era tab strip is gone; eras are picked with the 9 brass tabs inside the open steel drawer (VaultHub). */}
       {/* Brushed-Steel Case Interior with Brass Corner Rivets */}
       <div className="vault-case-tray">
         <div className="vault-case-rail">

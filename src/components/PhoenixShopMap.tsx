@@ -49,7 +49,7 @@ function spreadPins(shops: MetroShop[]) {
         const a = pins[i], b = pins[j];
         let dx = (b.x + b.ox) - (a.x + a.ox), dy = (b.y + b.oy) - (a.y + a.oy);
         let d = Math.hypot(dx, dy);
-        const min = 38; // overview pins are ~30px wide; keep a clear gap so taps land on the right shop
+        const min = 56; // vc37: pins are 25 units wide but each tap target is 48 units; keep tap targets apart at overview
         if (d < min) {
           if (d < 0.01) { dx = 1; dy = 0; d = 1; }
           const push = (min - d) / 2;
@@ -260,11 +260,18 @@ export function PhoenixShopMap() {
                 const p = project(sh.lat, sh.lng);
                 return <Shield key={`s${i}`} label={sh.label} x={p.x} y={p.y} kind={sh.kind} s={inv * 1.25} />;
               })}
+              {/* vc37: thin leader lines from a nudged pin back to the shop's real map location; the nudge fades as 1/k^2 so zoomed-in pins sit on their real spots */}
+              {pins.map(({ shop, x, y, ox, oy }) => (Math.hypot(ox, oy) > 3 ? (
+                <g key={'lead-' + shop.id} pointerEvents="none" opacity={visible(shop) ? 0.85 : 0.3}>
+                  <line x1={x} y1={y} x2={x + ox / (view.k * view.k)} y2={y + oy / (view.k * view.k)} stroke="#f6dc8c" strokeWidth={1.1 * inv} strokeDasharray={(2.5 * inv) + ' ' + (2 * inv)} />
+                  <circle cx={x} cy={y} r={2.2 * inv} fill="#f6dc8c" stroke="#2a1d05" strokeWidth={0.6 * inv} />
+                </g>
+              ) : null))}
               {pins.map(({ shop, x, y, ox, oy }) => {
                 const on = shop.id === selectedId;
                 const dim = !visible(shop);
                 return (
-                  <g key={shop.id} transform={`translate(${(x + ox / view.k).toFixed(1)},${(y + oy / view.k).toFixed(1)}) scale(${inv.toFixed(4)})`}>
+                  <g key={shop.id} transform={`translate(${(x + ox / (view.k * view.k)).toFixed(1)},${(y + oy / (view.k * view.k)).toFixed(1)}) scale(${inv.toFixed(4)})`}>
                     <g className={`phx-pin ${on ? 'is-selected' : ''} ${dim ? 'is-dim' : ''}`}
                       role="button" tabIndex={0} aria-label={`${shop.name}, ${shop.city}`} aria-pressed={on}
                       data-shop-pin={shop.id}
