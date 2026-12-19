@@ -243,7 +243,7 @@ export function App() {
             </button>
             <ScanButton />
             {kind === 'collections' && (
-              <button className="vault-mini-btn" onClick={() => setNewOpen(true)} aria-label="New collection">＋</button>
+              <button className="vault-mini-btn vault-header-new" onClick={() => setNewOpen(true)} aria-label="New collection">＋</button>
             )}
           </div>
           {kind === 'search' && (

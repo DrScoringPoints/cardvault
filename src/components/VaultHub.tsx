@@ -39,7 +39,7 @@ const PLAQUES: PlaqueHotspot[] = [
   { id: 'settings', label: 'Settings', left: '81%', top: '43%', width: '18%', height: '10.5%', wall: 'right' },
 ];
 
-/** Exact diegetic hitboxes over the 4 physical metallic divider tabs on vault-drawer-open.webp */
+/** Exact diegetic hitboxes over all 9 physical engraved-brass divider tabs inside vault-drawer-open.webp */
 const DRAWER_MAIN_TABS: Array<{
   id: VaultEraId;
   label: string;
@@ -48,18 +48,17 @@ const DRAWER_MAIN_TABS: Array<{
   width: string;
   height: string;
 }> = [
-  { id: 'started', label: 'My Started Sets', left: '12%', top: '44.5%', width: '26%', height: '6.5%' },
-  { id: 'dm', label: 'Duel Monsters', left: '20%', top: '49%', width: '25%', height: '6.5%' },
-  { id: 'gx', label: 'GX', left: '28%', top: '53%', width: '25%', height: '6.5%' },
-  { id: '5ds', label: "5D's", left: '36%', top: '56.5%', width: '26%', height: '11%' },
-];
-
-const DRAWER_EXTRA_ERAS: Array<{ id: VaultEraId; short: string; label: string }> = [
-  { id: 'zexal', short: 'ZEXAL', label: 'ZEXAL' },
-  { id: 'arcv', short: 'ARC-V', label: 'ARC-V' },
-  { id: 'vrains', short: 'VRAINS', label: 'VRAINS' },
-  { id: 'modern', short: 'MODERN', label: 'Modern' },
-  { id: 'other', short: 'OTHER', label: 'Other & Custom' },
+  // Left lane (5 tabs, back to front)
+  { id: 'started', label: 'My Started Sets', left: '6%', top: '43.5%', width: '21%', height: '4.8%' },
+  { id: 'dm', label: 'Duel Monsters', left: '11%', top: '46.5%', width: '22%', height: '4.8%' },
+  { id: 'gx', label: 'GX', left: '18%', top: '49.5%', width: '22%', height: '5.2%' },
+  { id: '5ds', label: "5D's", left: '24%', top: '53.0%', width: '23%', height: '5.8%' },
+  { id: 'zexal', label: 'ZEXAL', left: '31%', top: '57.2%', width: '24%', height: '9.5%' },
+  // Right lane (4 tabs, back to front)
+  { id: 'arcv', label: 'ARC-V', left: '45%', top: '45.5%', width: '16%', height: '4.8%' },
+  { id: 'vrains', label: 'VRAINS', left: '52%', top: '48.2%', width: '18%', height: '5.2%' },
+  { id: 'modern', label: 'Modern', left: '58%', top: '51.2%', width: '19%', height: '5.8%' },
+  { id: 'other', label: 'Other & Custom', left: '66%', top: '54.5%', width: '20%', height: '10.0%' },
 ];
 
 type TransitionState =
@@ -254,7 +253,7 @@ export function VaultHub({ onReplayIntro }: { onNew?: () => void; onReplayIntro:
               ← Vault
             </button>
 
-            {/* 4 Diegetic hitboxes directly on the physical glowing steel divider tabs (MY SETS, DM, GX, 5D'S) */}
+            {/* All 9 Diegetic hitboxes directly on the physical engraved-brass divider tabs inside the drawer */}
             {DRAWER_MAIN_TABS.map((t) => (
               <button
                 key={t.id}
@@ -267,20 +266,6 @@ export function VaultHub({ onReplayIntro }: { onNew?: () => void; onReplayIntro:
               />
             ))}
 
-            {/* Sleek engraved-brass secondary Era strip tucked along the bottom steel lip */}
-            <div className="vault-drawer-brass-lip" role="group" aria-label="More Eras">
-              {DRAWER_EXTRA_ERAS.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="vault-lip-tab"
-                  data-era-tab={e.id}
-                  onClick={() => handleEraSelect(e.id, e.label)}
-                >
-                  <span>{e.short}</span>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       )}

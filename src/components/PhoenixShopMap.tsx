@@ -49,7 +49,7 @@ function spreadPins(shops: MetroShop[]) {
         const a = pins[i], b = pins[j];
         let dx = (b.x + b.ox) - (a.x + a.ox), dy = (b.y + b.oy) - (a.y + a.oy);
         let d = Math.hypot(dx, dy);
-        const min = 30;
+        const min = 38; // overview pins are ~30px wide; keep a clear gap so taps land on the right shop
         if (d < min) {
           if (d < 0.01) { dx = 1; dy = 0; d = 1; }
           const push = (min - d) / 2;

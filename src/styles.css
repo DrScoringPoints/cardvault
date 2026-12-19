@@ -4749,3 +4749,410 @@ body {
 .phx-city.is-major { font-size: 23px; }
 .phx-zoom { top: auto; bottom: 16px; left: 16px; }
 .phx-map-canvas { position: relative; }
+
+/* ===== CardVault 1.1.2 ===== */
+/* Status bar: on Android the WebView is padded below the status bar natively; browsers use env(). */
+.vault-sub-header {
+  padding-top: calc(10px + var(--cv-inset-top, env(safe-area-inset-top, 0px)));
+}
+/* Full COLLECTIONS title: tighter tracking, and the header + is dropped (the tray already has + New). */
+.vault-theme.is-vault-sub .vault-sub-title { letter-spacing: 0.08em; font-size: 14px; min-width: 0; }
+@media (max-width: 480px) {
+  .vault-sub-header { gap: 6px; padding-left: calc(10px + var(--cv-inset-left)); padding-right: calc(10px + var(--cv-inset-right)); }
+  .vault-sub-header .vault-header-new { display: none; }
+}
+
+/* Collections: one-screen paged vault trays, 3+ icons per horizontal row */
+html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
+.vault-case-frame.vault-case-paged {
+  height: calc(100dvh - var(--top-h, 56px));
+  min-height: 0 !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 7% 6.5% 5.5% !important;
+  box-sizing: border-box;
+}
+.vault-case-paged .vault-case-tabs { flex: 0 0 auto; flex-wrap: nowrap; gap: 3px; }
+.vault-case-paged .vault-case-tab { padding: 6px 9px 5px; font-size: 10px; letter-spacing: 0.06em; border-radius: 8px 8px 0 0; }
+.vault-case-paged .vault-case-tray {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 4px 4px !important;
+  overflow: hidden;
+}
+.vault-case-paged .vault-case-rail { margin-bottom: 4px; padding: 0 4px; }
+.vault-case-paged .vault-case-era-title { font-size: 14px; }
+.vault-case-paged .vault-case-era-sub { font-size: 10px; }
+.vault-case-paged .vault-brass-mini { padding: 4px 8px; font-size: 10.5px; }
+.vault-case-paged .vault-case-search { margin-bottom: 4px; padding: 0 4px; }
+.vault-case-paged .vault-brass-input { padding: 5px 10px; font-size: 12px; min-height: 0; }
+.vault-case-paged .velvet-bay-paged {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 4px 6px;
+  overflow: hidden;
+  align-content: stretch;
+}
+.vault-case-paged .velvet-bay {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 2px 2px 3px !important;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 35%, rgba(10,10,12,.55), rgba(6,6,8,.78)) !important;
+  border: 1px solid rgba(212,175,55,.22) !important;
+}
+.vault-case-paged .velvet-bay-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.vault-case-paged .velvet-chibi-img { max-height: 100%; max-width: 100%; width: auto; height: 100%; object-fit: contain; }
+.vault-case-paged .velvet-sig-wrap { height: 100%; aspect-ratio: 1 / 1; max-width: 100%; }
+.vault-case-paged .velvet-sig-img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.vault-case-paged .velvet-brass-plaque { flex: 0 0 auto; margin-top: 1px; padding: 0 8px; }
+.vault-case-paged .velvet-brass-code { font-size: 10px; }
+.vault-case-paged .velvet-progress-glow { flex: 0 0 auto; height: 3px; margin: 2px 8px 0; }
+.vault-case-paged .velvet-bay-meta { flex: 0 0 auto; width: 100%; padding: 1px 3px 0; }
+.vault-case-paged .velvet-set-name {
+  font-size: 10.5px;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #fbf4dd;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.9);
+}
+.vault-case-paged .velvet-set-foot { font-size: 9.5px; }
+.vault-case-pager {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 5px 0 2px;
+}
+.vault-case-page-btn {
+  width: 52px !important;
+  height: 32px !important;
+  font-size: 18px !important;
+  border: 1px solid #f6dc8c !important;
+  background: linear-gradient(180deg, #f0cf72 0%, #b98f33 55%, #7d5d1a 100%) !important;
+  color: #221704 !important;
+  opacity: 1 !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.vault-case-page-btn:disabled { opacity: .45 !important; }
+.vault-case-page-label {
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  color: #f8e29d;
+  text-shadow: 0 1px 4px #000;
+  min-width: 96px;
+  text-align: center;
+}
+
+/* Tag Force trunk: compact set screen */
+.tf-trunk { display: flex; flex-direction: column; gap: 6px; }
+.tf-trunk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #23252b 0%, #141519 100%);
+  border: 1px solid rgba(212,175,55,.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 3px 8px rgba(0,0,0,.5);
+}
+.tf-trunk-back {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8e29d;
+  text-decoration: none;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(245,208,108,.45);
+  white-space: nowrap;
+}
+.tf-trunk-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.tf-trunk-name { display: none; }
+/* code line shows "DCR · Dark Crisis" */
+.tf-trunk-code {
+  font-size: 13px;
+  font-weight: 900;
+  color: #f6e7bd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tf-trunk-title::before { content: none; }
+.tf-trunk-owned {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 900;
+  color: #2a1d05;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f0cf72, #b98f33);
+  border: 1px solid #6d5016;
+}
+.tf-trunk-tools { display: flex; align-items: center; gap: 5px; }
+.tf-trunk-arrow, .tf-trunk-chip {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid #c9a24a;
+  background: linear-gradient(180deg, #3a3020, #221c12);
+  color: #f6e3a6;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tf-trunk-arrow:disabled { opacity: .4; cursor: default; }
+.tf-trunk-chip.on, .tf-trunk-info {
+  background: linear-gradient(180deg, #e9c86a, #a37f2c);
+  color: #221704;
+  border-color: #6d5016;
+}
+.tf-trunk-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(212,175,55,.4);
+  background: rgba(8,8,10,.75);
+  color: #f4efe2;
+}
+.tf-trunk-note { margin: 0; }
+.tf-info-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(0,0,0,.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.tf-info-modal {
+  width: min(100%, 420px);
+  max-height: 82dvh;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1a1b1f 0%, #0d0e10 100%);
+  border: 1px solid rgba(212,175,55,.55);
+  box-shadow: 0 12px 30px rgba(0,0,0,.7);
+  color: #f4efe2;
+}
+.tf-info-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #f6e7bd; }
+.tf-info-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.tf-info-stats span { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 8px; background: rgba(255,255,255,.04); border: 1px solid rgba(212,175,55,.25); }
+.tf-info-stats small { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: #d4af37; }
+.tf-info-stats b { font-size: 12px; }
+.tf-info-rarities { margin-top: 8px; }
+
+/* 1.1.2 Beat nits */
+/* 2: trophy fallback names no longer run under the rank badge / off the left edge */
+.portfolio-page .trophy-placeholder {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 18px 5px 5px !important;
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+  line-height: 1.15;
+  color: #f1e6c8 !important;
+}
+.portfolio-page .trophy-rank { left: 50% !important; transform: translateX(-50%) !important; top: 3px !important; }
+/* 3: leather binder pocket names/prices brighter, brass pager arrows higher contrast */
+.vault-nine-pocket-photo .vault-pocket-fallback,
+.vault-pocket-fallback { color: #fff6d8 !important; text-shadow: 0 1px 2px #000, 0 0 4px #000 !important; font-weight: 800; }
+.vault-nine-pocket-photo .vault-pocket-price,
+.vault-pocket-price {
+  color: #fff3c4 !important;
+  background: rgba(6, 5, 2, .82) !important;
+  border: 1px solid rgba(245, 208, 108, .55);
+  text-shadow: 0 1px 1px #000;
+}
+.vault-brass-arrow-btn {
+  border: 1.5px solid #ffe9a0 !important;
+  background: linear-gradient(180deg, #f3d274 0%, #c49a38 55%, #8a651c 100%) !important;
+  color: #1d1404 !important;
+  text-shadow: 0 1px 0 rgba(255,245,200,.5);
+}
+.vault-brass-arrow-btn:disabled { opacity: .62 !important; color: #2a1d05 !important; }
+.vault-desk-page-label { color: #ffe9a0 !important; text-shadow: 0 1px 3px #000; }
+
+/* 5: Hunt List in the obsidian-and-brass vault theme */
+.shophunt-list .shophunt-hero, .shophunt-hero {
+  background: linear-gradient(160deg, #1c1d21 0%, #111215 60%, #0b0c0e 100%) !important;
+  border: 1px solid rgba(212, 175, 55, .5) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 16px rgba(0,0,0,.55);
+}
+.shophunt-kicker { color: #d4af37 !important; }
+.shophunt-hero h1 { color: #f6e7bd; }
+.shophunt-hero .chip, .shophunt-hero button { border-color: rgba(212,175,55,.45); }
+.sh-row {
+  background: linear-gradient(180deg, #1a1b1f 0%, #101114 100%) !important;
+  border: 1px solid rgba(212, 175, 55, .32) !important;
+}
+.sh-row-name { color: #f8f1dc !important; }
+.sh-row-set { color: #c9b98a !important; }
+.sh-price { color: #f0cf72 !important; }
+.sh-buy-btn {
+  border: 1px solid #6d5016 !important;
+  background: linear-gradient(180deg, #e9c86a 0%, #a37f2c 100%) !important;
+  color: #221704 !important;
+}
+
+/* 1.1.2: corridor top-right audio/replay buttons and drawer return tab clear the status bar.
+   On Android the whole WebView is already padded below the status bar natively, and --cv-inset-top is 0 there,
+   so this only adds space in browsers / if the native padding is ever absent. */
+.vault-corner-controls {
+  top: calc(12px + max(var(--cv-inset-top, 0px), env(safe-area-inset-top, 0px)));
+  right: calc(12px + max(var(--cv-inset-right, 0px), env(safe-area-inset-right, 0px)));
+}
+.vault-brass-return-tab {
+  top: calc(14px + max(var(--cv-inset-top, 0px), env(safe-area-inset-top, 0px)));
+}
+/* collections frame sits 8px below the header (main offset); keep it inside the viewport */
+.vault-case-frame.vault-case-paged { height: calc(100dvh - var(--top-h, 56px) - 8px); }
+.vault-case-paged .velvet-set-name { -webkit-line-clamp: 2; }
+.vault-case-frame.vault-case-paged { padding: 6.5% 6.5% 8.5% !important; }
+.vault-case-frame.vault-case-paged { padding: 6.5% 6.5% 64px !important; }
+
+/* 1.1.2: era dividers ZEXAL..OTHER rendered as brass tabs inside the open drawer's front velvet lane */
+.vault-drawer-front-tab {
+  position: absolute;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,.75));
+}
+.vault-drawer-front-tab-face {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255,236,170,.55) 0%, rgba(255,236,170,0) 18%),
+    linear-gradient(165deg, #4a3a1c 0%, #2a2214 45%, #15110a 100%);
+  box-shadow: inset 0 0 0 2px #d9b454, inset 0 0 0 3.5px rgba(70,50,14,.9), inset 0 -6px 10px rgba(0,0,0,.6);
+}
+.vault-drawer-front-tab-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,240,190,.18) 48%, transparent 62%);
+}
+.vault-drawer-front-tab-label {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(9px, 2.7vw, 13px);
+  font-weight: 900;
+  letter-spacing: .12em;
+  color: #f3d98a;
+  text-shadow: 0 1px 0 #3a2a08, 0 0 6px rgba(245,208,108,.45), 0 2px 3px rgba(0,0,0,.8);
+  transform: rotate(3deg);
+}
+.vault-drawer-front-tab:hover .vault-drawer-front-tab-face,
+.vault-drawer-front-tab:active .vault-drawer-front-tab-face,
+.vault-drawer-front-tab:focus-visible .vault-drawer-front-tab-face {
+  box-shadow: inset 0 0 0 2px #ffe9a0, inset 0 0 14px rgba(245,215,127,.55);
+}
+
+/* ===== CardVault 1.1.2: 5-per-row floating transparent chibi shelf (5x5 = 25 sets/page) ===== */
+.vault-case-frame.vault-case-paged {
+  padding: 6.2% 5.5% 58px !important;
+}
+.vault-case-paged .velvet-bay-paged {
+  gap: 4px 3px !important;
+}
+.vault-case-paged .velvet-bay,
+.vault-case-paged .velvet-bay.has-chibi,
+.vault-case-paged .velvet-bay.is-started,
+.vault-case-paged .velvet-bay.is-complete {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 1px 1px 2px !important;
+  gap: 1px;
+}
+.vault-case-paged .velvet-bay:active {
+  transform: scale(0.94);
+}
+.vault-case-paged .velvet-chibi-img {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  width: auto !important;
+  height: 100% !important;
+  max-height: 76px;
+  max-width: 100%;
+  object-fit: contain !important;
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.9));
+}
+.vault-case-paged .velvet-sig-wrap {
+  width: auto !important;
+  height: 100% !important;
+  max-height: 64px;
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+}
+.vault-case-paged .velvet-emblem {
+  width: 48px;
+  height: 48px;
+  font-size: 10px;
+}
+.vault-case-paged .velvet-brass-plaque {
+  margin-top: 2px;
+  padding: 1px 5px !important;
+  border-radius: 4px;
+  min-width: 42px;
+  line-height: 1.1;
+}
+.vault-case-paged .velvet-brass-code {
+  font-size: 9px !important;
+  letter-spacing: 0.06em;
+}
+.vault-case-paged .velvet-progress-glow {
+  width: 78%;
+  height: 2px !important;
+  margin: 2px auto 0 !important;
+}
+.vault-case-paged .velvet-bay-meta {
+  padding: 1px 0 0 !important;
+}
+.vault-case-paged .velvet-set-name {
+  display: none !important;
+}
+.vault-case-paged .velvet-set-foot {
+  justify-content: center !important;
+  font-size: 8.5px !important;
+  line-height: 1.1;
+  color: rgba(246, 231, 189, 0.85);
+}

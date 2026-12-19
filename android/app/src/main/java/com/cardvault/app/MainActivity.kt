@@ -44,6 +44,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var assetLoader: WebViewAssetLoader
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    // Last inset CSS written into the page; re-applied on every page load (1.1.2).
+    private var insetJs: String = ""
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val cb = fileCallback
@@ -97,11 +99,11 @@ class MainActivity : AppCompatActivity() {
 
         webView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            setBackgroundColor(Color.parseColor("#0B0E1A"))
+            setBackgroundColor(Color.parseColor("#0B0D12"))
             overScrollMode = View.OVER_SCROLL_NEVER
         }
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#0B0E1A"))
+            setBackgroundColor(Color.parseColor("#0B0D12"))
             addView(webView)
         }
         setContentView(root)
@@ -115,19 +117,21 @@ class MainActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            // Keep WebView 100% edge-to-edge full-screen; only lift bottom when keyboard (IME) is visible.
-            v.setPadding(0, 0, 0, if (ime.bottom > sys.bottom) ime.bottom else 0)
+            // 1.1.2: keep the WebView itself below the status bar / display cutout so the header can never
+            // slide under the clock, even if the page's CSS inset variables are lost or reset.
+            // Bottom stays edge-to-edge; only lift it when the keyboard (IME) is visible.
+            v.setPadding(0, sys.top, 0, if (ime.bottom > sys.bottom) ime.bottom else 0)
             val d = resources.displayMetrics.density.coerceAtLeast(1f)
-            val topDp = (sys.top / d).toInt()
+            val topDp = 0 // top inset is now applied natively as root padding (1.1.2)
             val bottomDp = (sys.bottom / d).toInt()
             val leftDp = (sys.left / d).toInt()
             val rightDp = (sys.right / d).toInt()
             webView.post {
-                val js = "document.documentElement.style.setProperty('--cv-inset-top','" + topDp + "px');" +
+                insetJs = "document.documentElement.style.setProperty('--cv-inset-top','" + topDp + "px');" +
                     "document.documentElement.style.setProperty('--cv-inset-bottom','" + bottomDp + "px');" +
                     "document.documentElement.style.setProperty('--cv-inset-left','" + leftDp + "px');" +
                     "document.documentElement.style.setProperty('--cv-inset-right','" + rightDp + "px');"
-                webView.evaluateJavascript(js, null)
+                webView.evaluateJavascript(insetJs, null)
             }
             WindowInsetsCompat.CONSUMED
         }
@@ -168,7 +172,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                if (url != null && url.startsWith("https://$APP_HOST/")) view.evaluateJavascript(DownloadBridge.PATCH_JS, null)
+                if (url != null && url.startsWith("https://$APP_HOST/")) {
+                    view.evaluateJavascript(DownloadBridge.PATCH_JS, null)
+                    if (insetJs.isNotEmpty()) view.evaluateJavascript(insetJs, null)
+                }
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
-import { computeStats, money } from '../lib/stats';
+import { computeStats } from '../lib/stats';
 import { buildEraDrawers, type VaultEraId } from '../lib/vault-eras';
 import { getChibiIconForSet, pickSignatureCard, ygoCroppedImageUrl } from '../lib/vault-icons';
 import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
@@ -49,6 +49,8 @@ function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number
       ref={tileRef}
       type="button"
       className={`velvet-bay ps2-tile ${chibi ? 'has-chibi' : ''} ${stats.owned > 0 ? 'is-started' : ''} ${pct >= 100 && total > 0 ? 'is-complete' : ''}`}
+      title={code + " · " + col.name + " (" + stats.owned + "/" + total + ")"}
+      aria-label={col.name + " (" + code + "), " + stats.owned + " of " + total + " owned"}
       onClick={() => { playCardFlip(); go(`/c/${col.id}`); }}
     >
       <div className="velvet-bay-stage">
@@ -92,7 +94,6 @@ function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number
         <span className="velvet-set-name">{col.name}</span>
         <div className="velvet-set-foot">
           <span className="mono">{stats.owned}/{total}</span>
-          <span className="mono gold-text">{stats.ownedValue > 0 ? money(stats.ownedValue) : (col.tcgDate?.slice(0, 4) ?? '')}</span>
         </div>
       </div>
     </button>
@@ -118,6 +119,30 @@ export function Dashboard({
   });
   const [query, setQuery] = useState('');
   const [artVersion, setArtVersion] = useState(0);
+  // 1.1.2: paged vault trays. Sets sit in horizontal rows (3 per row on phones, 4 on wide screens),
+  // several rows per page, with brass PAGE arrows instead of a vertical scroll.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [grid, setGrid] = useState({ cols: 5, rows: 5 });
+  const [page, setPage] = useState(0);
+  const swipeX = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const cols = w >= 540 ? 6 : 5;
+      // 5 rows fit cleanly on a 412x915 phone screen (5x5 = 25 sets per page, all MY SETS on one screen).
+      const rows = h >= 440 ? 5 : h >= 340 ? 4 : 3;
+      setGrid((g) => (g.cols === cols && g.rows === rows ? g : { cols, rows }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [state.loaded]);
 
   useEffect(() => {
     const valid: VaultEraId[] = ['started', 'dm', 'gx', '5ds', 'zexal', 'arcv', 'vrains', 'modern', 'other'];
@@ -155,6 +180,12 @@ export function Dashboard({
       );
   }, [query, activeDrawer, state.data.collections]);
 
+  const perPage = grid.cols * grid.rows;
+  const pageCount = Math.max(1, Math.ceil(displayedSets.length / perPage));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageSets = displayedSets.slice(safePage * perPage, safePage * perPage + perPage);
+  useEffect(() => { setPage(0); }, [effectiveEra, query, perPage]);
+
   if (!state.loaded) return <div className="empty">Unlocking collector case…</div>;
   if (!state.data.collections.length) {
     return (
@@ -165,7 +196,7 @@ export function Dashboard({
   }
 
   return (
-    <div className="vault-case-frame vault-folder-enter">
+    <div className="vault-case-frame vault-folder-enter vault-case-paged">
       {/* Engraved Brass Era Index Tabs along the top steel lip */}
       <div className="vault-case-tabs" role="tablist" aria-label="Yu-Gi-Oh! Era Drawers">
         {drawers.map((d) => {
@@ -224,12 +255,32 @@ export function Dashboard({
         {displayedSets.length === 0 ? (
           <div className="empty">No sets match "{query}".</div>
         ) : (
-          <div className="velvet-bay-grid">
-            {displayedSets.map((col) => (
+          <div
+            className="velvet-bay-grid velvet-bay-paged"
+            ref={gridRef}
+            style={{ gridTemplateColumns: 'repeat(' + grid.cols + ', minmax(0, 1fr))', gridTemplateRows: 'repeat(' + grid.rows + ', minmax(0, 1fr))' }}
+            onTouchStart={(e) => { swipeX.current = e.touches.length === 1 ? e.touches[0].clientX : null; }}
+            onTouchEnd={(e) => {
+              const x0 = swipeX.current; swipeX.current = null;
+              if (x0 == null || e.changedTouches.length !== 1) return;
+              const dx = e.changedTouches[0].clientX - x0;
+              if (Math.abs(dx) < 50) return;
+              if (dx < 0) setPage(Math.min(pageCount - 1, safePage + 1)); else setPage(Math.max(0, safePage - 1));
+            }}
+          >
+            {pageSets.map((col) => (
               <VelvetSetBay key={col.id} col={col} artVersion={artVersion} />
             ))}
           </div>
         )}
+
+        <div className="vault-case-pager" aria-label="Set pages">
+          <button type="button" className="vault-brass-arrow-btn vault-case-page-btn" disabled={safePage <= 0}
+            aria-label="Previous page of sets" onClick={() => { playVaultClick(); setPage(Math.max(0, safePage - 1)); }}>←</button>
+          <span className="vault-case-page-label mono">PAGE {safePage + 1} / {pageCount}</span>
+          <button type="button" className="vault-brass-arrow-btn vault-case-page-btn" disabled={safePage >= pageCount - 1}
+            aria-label="Next page of sets" onClick={() => { playVaultClick(); setPage(Math.min(pageCount - 1, safePage + 1)); }}>→</button>
+        </div>
       </div>
     </div>
   );

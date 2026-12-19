@@ -2,6 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { resolveAndPersistPoll, type RankedPollCard } from '../lib/top25';
 import { money, rarityClass } from '../lib/stats';
+
+/** COLLECTION DATE as e.g. "Dec 19, 2026" (addedAt is stored as an ISO stamp). */
+function formatPollDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
 import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
 import { playCardFlip } from '../lib/vault-audio';
 import { go } from '../lib/useHash';
@@ -273,7 +280,7 @@ export function Top25View() {
                 {selected.entry.card.addedAt && (
                   <div className="poll-detail-cell">
                     <span className="poll-detail-cell-label">COLLECTION DATE</span>
-                    <span className="poll-detail-cell-val mono">{selected.entry.card.addedAt}</span>
+                    <span className="poll-detail-cell-val mono">{formatPollDate(selected.entry.card.addedAt)}</span>
                   </div>
                 )}
                 {selected.prevRank != null && (

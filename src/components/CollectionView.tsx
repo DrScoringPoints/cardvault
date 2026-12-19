@@ -50,6 +50,8 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
   const [searching, setSearching] = useState(false);
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [picking, setPicking] = useState<Item | null>(null);
+  const [setInfoOpen, setSetInfoOpen] = useState(false);
+  const [trunkOwnedOnly, setTrunkOwnedOnly] = useState<'all' | 'owned' | 'missing'>('all');
   const addBox = useStayInAddBox();
   const items = useMemo(() => (col ? itemsOf([col]) : []), [col]);
   const isAzBinder = Boolean(col && (col.id === SPECIAL_BINDER_ID || /special binder|a.?z/i.test(col.name)));
@@ -178,6 +180,13 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
     };
   }, [col?.id, state.data.collections, state.data.trunks]);
 
+  useEffect(() => {
+    if (!setInfoOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSetInfoOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setInfoOpen]);
+
   if (!col) return <Empty>Collection not found. <a href="#/">Back to dashboard</a></Empty>;
   const rep = col.reported;
   const badge = (() => {
@@ -242,6 +251,88 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
   const nav = neighborCollections(state.data.collections, state.data.trunks, col.id, readDashboardFilter());
   const goPrev = () => { if (nav.prev) go(`/c/${nav.prev.id}`); };
   const goNext = () => { if (nav.next) go(`/c/${nav.next.id}`); };
+
+  // 1.1.2: every real set opens straight into the compact Tag Force trunk grid.
+  // Binders and custom collections keep their own pages.
+  const isTrunkSet = col != null && col.kind !== 'binder' && col.kind !== 'custom';
+  const trunkShown = isTrunkSet
+    ? shown.filter((it) => (trunkOwnedOnly === 'owned' ? it.card.owned : trunkOwnedOnly === 'missing' ? !it.card.owned : true))
+    : shown;
+  if (col && isTrunkSet) {
+    const total = stats.total || col.officialCount || 0;
+    return (
+      <div className="tf-trunk" data-set-nav-swipe>
+        <div className="tf-trunk-bar">
+          <a className="tf-trunk-back" href="#/collections">← Collections</a>
+          <div className="tf-trunk-title">
+            <strong className="tf-trunk-name">{col.name}</strong>
+            <span className="tf-trunk-code mono">{col.setCode ? col.setCode + ' · ' : ''}{col.name}</span>
+          </div>
+          <span className="tf-trunk-owned mono" title="Owned / total">{stats.owned}/{total}</span>
+        </div>
+        <div className="tf-trunk-tools">
+          <button type="button" className="tf-trunk-arrow" disabled={!nav.prev} onClick={goPrev}
+            aria-label={nav.prev ? 'Previous set: ' + nav.prev.name : 'No previous set'} title={nav.prev?.name}>← Prev</button>
+          <input
+            type="search"
+            className="tf-trunk-search"
+            placeholder="Find a card…"
+            value={f.q}
+            onChange={(e) => set({ q: e.target.value })}
+            aria-label="Find a card in this set"
+          />
+          <button type="button" className={'tf-trunk-chip ' + (trunkOwnedOnly !== 'all' ? 'on' : '')}
+            onClick={() => setTrunkOwnedOnly((v) => (v === 'all' ? 'missing' : v === 'missing' ? 'owned' : 'all'))}
+            aria-label="Cycle owned filter">
+            {trunkOwnedOnly === 'all' ? 'All' : trunkOwnedOnly === 'missing' ? 'Missing' : 'Owned'}
+          </button>
+          <button type="button" className="tf-trunk-chip tf-trunk-info" onClick={() => setSetInfoOpen(true)}>Set Info</button>
+          <button type="button" className="tf-trunk-arrow" disabled={!nav.next} onClick={goNext}
+            aria-label={nav.next ? 'Next set: ' + nav.next.name : 'No next set'} title={nav.next?.name}>Next →</button>
+        </div>
+        {loadingSet && <p className="muted small tf-trunk-note">{col.cards.length && needsPrintingHydration(col) && !setListNeedsReload(col) ? 'Loading printing prices…' : 'Loading the card list for this set…'}</p>}
+        {loadErr && <div className="notice bad">{loadErr}</div>}
+        <TrunkGrid
+          col={col}
+          items={trunkShown}
+          focusKey={focusKey}
+          onSelect={(it) => setSelectedCard(it)}
+        />
+        {selectedCard && (
+          <VaultCardSheet
+            item={selectedCard}
+            onClose={() => setSelectedCard(null)}
+          />
+        )}
+        {setInfoOpen && (
+          <div className="tf-info-backdrop" onClick={() => setSetInfoOpen(false)} role="presentation">
+            <div className="tf-info-modal" role="dialog" aria-modal="true" aria-label={'Set info for ' + col.name} onClick={(e) => e.stopPropagation()}>
+              <div className="tf-info-head">
+                <strong>{col.setCode ? col.setCode + ' · ' : ''}{col.name}</strong>
+                <button type="button" className="tf-trunk-chip" onClick={() => setSetInfoOpen(false)} aria-label="Close set info">✕</button>
+              </div>
+              <div className="tf-info-stats">
+                <span><small>Owned</small><b className="mono">{stats.owned} / {total}</b></span>
+                <span><small>Value owned</small><b className="mono">{money(stats.ownedValue)}</b></span>
+                <span><small>To complete</small><b className="mono">{formatCostToComplete(tileCost({ low: stats.cost, high: stats.costHigh, ranged: stats.costRanged, missing: stats.costMissing, includesFirstEdition: stats.costIncludesFirstEdition })).text}</b></span>
+              </div>
+              {col.tcgDate && <p className="muted small">{isUpcomingDate(col.tcgDate) ? 'Upcoming ' : 'Released '}{col.tcgDate}{col.pages ? ' · Pages ' + col.pages : ''}</p>}
+              <BinderPicker col={col} />
+              <div className="rarity-bars tf-info-rarities">
+                {rar.map((r) => (
+                  <div key={r.rarity} className="rbar">
+                    <Rarity r={r.rarity} />
+                    <Progress pct={(r.owned / r.total) * 100} label={r.rarity + ' completion'} />
+                    <span className="muted small mono">{r.owned}/{r.total}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>
