@@ -4702,3 +4702,50 @@ body {
 .phx-link-dir { color: #2a1d05; border-color: #6b4e14; background: linear-gradient(160deg, #f3d98a, #c8a044 45%, #8d6a1f); }
 .phx-map-hint { margin: 0; }
 .phx-area-pills { flex-wrap: wrap; overflow-x: visible; }
+
+/* === 1.1.1 v2 real-geometry fancy Phoenix map === */
+.phx-map-stage { background: #0b1019; border-color: rgba(212,175,55,.55); }
+.phx-map-svg { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.phx-map-svg:active { cursor: grabbing; }
+.phx-preserve { fill: #123640; stroke: rgba(86, 170, 170, 0.42); stroke-width: 1.1; stroke-linejoin: round; }
+.phx-river { fill: none; stroke: #1f5166; stroke-width: 3; stroke-linecap: round; opacity: .85; }
+.phx-arterial { fill: none; stroke: #34455f; stroke-width: 1.1; stroke-linecap: round; opacity: .9; }
+.phx-fw-glow { fill: none; stroke: rgba(232, 196, 110, 0.55); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.phx-fw-casing { fill: none; stroke: #070a10; stroke-width: 5.2; stroke-linecap: round; stroke-linejoin: round; }
+.phx-fw-core { fill: none; stroke: #d9b25c; stroke-width: 3.1; stroke-linecap: round; stroke-linejoin: round; }
+.phx-fw-shine { fill: none; stroke: #f8e6ae; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.phx-fw-minor-casing { fill: none; stroke: #070a10; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.phx-fw-minor { fill: none; stroke: #7ca6cc; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.phx-city {
+  font-size: 17px; font-weight: 700; fill: #f4efe2;
+  paint-order: stroke; stroke: rgba(8, 11, 18, 0.92); stroke-width: 4px; stroke-linejoin: round;
+  letter-spacing: .01em;
+}
+.phx-city.is-major { font-size: 21px; font-weight: 800; fill: #ffffff; }
+.phx-pin { cursor: pointer; outline: none; }
+.phx-pin.is-dim { opacity: .25; }
+.phx-pin-halo { animation: phxHaloPulse 1.8s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes phxHaloPulse { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+.phx-zoom {
+  position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 3;
+}
+.phx-zoom button {
+  min-width: 36px; height: 34px; padding: 0 8px; border-radius: 8px; cursor: pointer;
+  font-size: 18px; font-weight: 900; color: #f6e3a6;
+  background: linear-gradient(180deg, rgba(42,34,20,.95), rgba(14,12,8,.95));
+  border: 1px solid rgba(226, 190, 100, .75);
+  box-shadow: 0 2px 8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,236,170,.25);
+}
+.phx-zoom button[data-map-zoom="reset"] { font-size: 10px; letter-spacing: .04em; height: 26px; }
+.phx-zoom { left: 14px; bottom: auto; top: 14px; flex-direction: row; }
+.phx-zoom button { min-width: 30px; height: 28px; font-size: 16px; }
+.phx-zoom button[data-map-zoom="reset"] { height: 28px; }
+.phx-city { font-size: 19px; }
+.phx-city.is-major { font-size: 23px; }
+.phx-zoom { left: 16px; bottom: auto; top: 16px; flex-direction: row; }
+.phx-zoom button { min-width: 30px; height: 28px; font-size: 16px; }
+.phx-zoom button[data-map-zoom="reset"] { height: 28px; }
+.phx-city { font-size: 19px; }
+.phx-city.is-major { font-size: 23px; }
+.phx-zoom { top: auto; bottom: 16px; left: 16px; }
+.phx-map-canvas { position: relative; }

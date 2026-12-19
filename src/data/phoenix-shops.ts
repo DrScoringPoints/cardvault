@@ -50,32 +50,35 @@ export const directionsUrl = (s: MetroShop) =>
 
 /** Map bounds: Anthem (N) to San Tan Valley (S), Buckeye (W) to Apache Junction (E), with a little padding. */
 export const MAP_BOUNDS = { latN: 33.93, latS: 33.10, lngW: -112.70, lngE: -111.45 };
-export const MAP_W = 400;
-export const MAP_H = 300;
+/** Equirectangular projection matching the baked OpenStreetMap geometry in phoenix-geo.json (width 1000). */
+const KX = Math.cos((33.5 * Math.PI) / 180);
+export const MAP_W = 1000;
+const MAP_SCALE = MAP_W / ((MAP_BOUNDS.lngE - MAP_BOUNDS.lngW) * KX);
+export const MAP_H = (MAP_BOUNDS.latN - MAP_BOUNDS.latS) * MAP_SCALE;
 
 export function project(lat: number, lng: number): { x: number; y: number } {
-  const b = MAP_BOUNDS;
   return {
-    x: ((lng - b.lngW) / (b.lngE - b.lngW)) * MAP_W,
-    y: ((b.latN - lat) / (b.latN - b.latS)) * MAP_H,
+    x: (lng - MAP_BOUNDS.lngW) * KX * MAP_SCALE,
+    y: (MAP_BOUNDS.latN - lat) * MAP_SCALE,
   };
 }
 
-export const CITY_LABELS: Array<{ name: string; lat: number; lng: number; anchor?: 'start' | 'middle' | 'end' }> = [
-  { name: 'ANTHEM', lat: 33.856, lng: -112.13 },
-  { name: 'SURPRISE', lat: 33.665, lng: -112.40 },
-  { name: 'BUCKEYE', lat: 33.40, lng: -112.60 },
-  { name: 'GOODYEAR', lat: 33.425, lng: -112.39 },
-  { name: 'AVONDALE', lat: 33.425, lng: -112.30 },
-  { name: 'GLENDALE', lat: 33.545, lng: -112.20 },
-  { name: 'PEORIA', lat: 33.60, lng: -112.26 },
-  { name: 'PHOENIX', lat: 33.47, lng: -112.07 },
-  { name: 'SCOTTSDALE', lat: 33.56, lng: -111.89 },
-  { name: 'TEMPE', lat: 33.39, lng: -111.93 },
-  { name: 'MESA', lat: 33.41, lng: -111.75 },
-  { name: 'GILBERT', lat: 33.33, lng: -111.76 },
-  { name: 'CHANDLER', lat: 33.285, lng: -111.86 },
-  { name: 'APACHE JUNCTION', lat: 33.40, lng: -111.55 },
-  { name: 'SAN TAN VALLEY', lat: 33.17, lng: -111.56 },
-  { name: 'QUEEN CREEK', lat: 33.235, lng: -111.63 },
+export const CITY_LABELS: Array<{ name: string; lat: number; lng: number; anchor?: 'start' | 'middle' | 'end'; dx?: number; dy?: number }> = [
+  { name: 'Anthem', lat: 33.856, lng: -112.112, dx: 16, dy: 2, anchor: 'start' },
+  { name: 'Cave Creek', lat: 33.833, lng: -111.951, dy: 16 },
+  { name: 'Surprise', lat: 33.630, lng: -112.368, dx: -34, dy: 4, anchor: 'end' },
+  { name: 'Buckeye', lat: 33.370, lng: -112.584, dx: 4, dy: 34 },
+  { name: 'Goodyear', lat: 33.435, lng: -112.358, dx: -30, dy: 34, anchor: 'end' },
+  { name: 'Avondale', lat: 33.435, lng: -112.318, dx: 44, dy: 36, anchor: 'start' },
+  { name: 'Glendale', lat: 33.539, lng: -112.186, dx: -40, dy: 26, anchor: 'end' },
+  { name: 'Peoria', lat: 33.580, lng: -112.237, dx: -34, dy: -12, anchor: 'end' },
+  { name: 'Phoenix', lat: 33.470, lng: -112.060, dy: 24 },
+  { name: 'Scottsdale', lat: 33.500, lng: -111.905, dx: 6, dy: 4 },
+  { name: 'Tempe', lat: 33.414, lng: -111.940, dx: -34, dy: 30, anchor: 'end' },
+  { name: 'Mesa', lat: 33.415, lng: -111.745, dy: -22 },
+  { name: 'Gilbert', lat: 33.340, lng: -111.760, dx: 22, dy: 26, anchor: 'start' },
+  { name: 'Chandler', lat: 33.300, lng: -111.860, dx: 26, dy: 30, anchor: 'start' },
+  { name: 'Apache Junction', lat: 33.415, lng: -111.550, dx: -4, dy: -24 },
+  { name: 'San Tan Valley', lat: 33.175, lng: -111.560, dx: -6 },
+  { name: 'Queen Creek', lat: 33.240, lng: -111.634, dx: 0, dy: -12 },
 ];
