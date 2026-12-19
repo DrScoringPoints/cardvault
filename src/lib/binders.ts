@@ -1,4 +1,5 @@
 import { scopeCardCount } from './dashboard-order';
+import { isAzBinder, SPECIAL_BINDER_ID } from './binder-dedupe';
 import type { AppData, Collection, Trunk } from './types';
 
 export function trimBinder(s: string | undefined | null): string {
@@ -181,4 +182,20 @@ export function binderStats(cols: Collection[]): { sets: number; total: number; 
   const total = cols.reduce((n, c) => n + scopeCardCount(c), 0);
   const owned = cols.reduce((n, c) => n + c.cards.filter((x) => x.owned).length, 0);
   return { sets: cols.length, total, owned, pct: total ? (owned / total) * 100 : 0 };
+}
+
+/** True for Personal Binder (any binder collection other than Special Binder A-Z). */
+export function isPersonalBinder(col: Collection): boolean {
+  return col.kind === 'binder' && col.id !== SPECIAL_BINDER_ID && !isAzBinder(col);
+}
+
+/** Standalone binder collections (Personal Binder and Special Binder A-Z), Personal Binder first. */
+export function standaloneBinders(collections: Collection[]): Collection[] {
+  return collections
+    .filter((c) => c.kind === 'binder')
+    .sort((a, b) => {
+      const pa = isPersonalBinder(a) ? 0 : 1;
+      const pb = isPersonalBinder(b) ? 0 : 1;
+      return pa - pb || a.name.localeCompare(b.name);
+    });
 }

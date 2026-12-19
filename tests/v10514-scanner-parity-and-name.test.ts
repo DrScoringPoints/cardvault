@@ -176,3 +176,72 @@ describe('1.0.5.14 card-name scanning fallback', () => {
     expect(matchScannedName('zzqx vvbn wpo', names)).toEqual({ kind: 'none' });
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { isPersonalBinder, standaloneBinders } from '../src/lib/binders';
+import { applySetGroupPrintings } from '../src/lib/hydrate-printings';
+import { formatCardPrice } from '../src/lib/printings';
+
+describe('1.0.5.14 Personal Binder values, no progress bar, and Binders tab', () => {
+  const personal = makeCol({
+    id: 'personal-binder',
+    name: 'Personal Binder',
+    kind: 'binder',
+    cards: [
+      makeCard({
+        number: 'LOB-005',
+        name: 'Dark Magician',
+        rarity: 'Ultra Rare',
+        price: 12.5,
+        owned: true,
+        ownedPrinting: 'LOB-005|ultra rare',
+      }),
+    ],
+  });
+  const special = makeCol({
+    id: SPECIAL_BINDER_ID,
+    name: 'Special Binder (A-Z)',
+    kind: 'binder',
+    cards: [makeCard({ number: 'RA04-EN285', name: 'Quarter Century Exclusive', owned: false, price: 4.0 })],
+  });
+  const setCol = makeCol({
+    id: 'set-phhy',
+    name: 'Photon Hypernova',
+    kind: 'set',
+    setCode: 'PHHY',
+    cards: [],
+  });
+
+  it('identifies Personal Binder separately from Special Binder (A-Z) and sets', () => {
+    expect(isPersonalBinder(personal)).toBe(true);
+    expect(isPersonalBinder(special)).toBe(false);
+    expect(isPersonalBinder(setCol)).toBe(false);
+  });
+
+  it('standaloneBinders includes both Personal Binder and Special Binder (A-Z) in Binders tab', () => {
+    const list = standaloneBinders([setCol, special, personal]);
+    expect(list.map((c) => c.id)).toEqual(['personal-binder', SPECIAL_BINDER_ID]);
+  });
+
+  it('hydrates and formats market prices for Personal Binder cards', () => {
+    const idx = new Map([
+      ['LOB-005', [{ number: 'LOB-005', rarity: 'Ultra Rare', price: 18.75, price1st: 95.0, priceLe: null }]],
+    ]);
+    const hydrated = applySetGroupPrintings(personal.cards, idx, personal.name);
+    expect(formatCardPrice(hydrated[0], personal)).toBe('$18.75');
+  });
+
+  it('CardRow always renders price (not hidden by nameOnly) and Personal Binder hides progress bars', () => {
+    const ui = readFileSync('src/components/ui.tsx', 'utf8');
+    const colView = readFileSync('src/components/CollectionView.tsx', 'utf8');
+    const bindersView = readFileSync('src/components/BindersView.tsx', 'utf8');
+
+    expect(ui).toContain('<span className="price mono">{formatCardPrice(card, col)}</span>');
+    expect(ui).not.toContain('{!nameOnly && <span className="price mono">{formatCardPrice(card, col)}</span>}');
+    expect(ui).toContain('{!personal && <Progress pct={t.pct}');
+    expect(colView).toContain('{!isPersonalBinder(col) && <Ring pct={stats.pct} />}');
+    expect(colView).toContain('{!isPersonalBinder(col) && <Progress pct={stats.pct} label="Completion" />}');
+    expect(bindersView).toContain('standaloneBinders(state.data.collections)');
+    expect(bindersView).toContain('{!personal && stats.total > 0 && <Progress');
+  });
+});

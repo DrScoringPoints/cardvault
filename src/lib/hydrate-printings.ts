@@ -46,8 +46,15 @@ export function applyYgoPrintings(cards: Card[], infos: Map<string, CardInfo | n
 export function applySetGroupPrintings(cards: Card[], idx: PriceIndex | null, setName: string, opts: { sameCodeRarities?: boolean } = {}): Card[] {
   return cards.map((c) => {
     const existing = c.printings?.length
-      ? c.printings
+      ? [...c.printings]
       : [{ id: ygoPrintingId(c.number, c.rarity) || 'set', label: c.set || setName, number: c.number, rarity: c.rarity, price: c.price }];
+    if (!opts.sameCodeRarities && c.ownedPrinting && c.ownedPrinting.includes('|') && !existing.some((p) => samePrintingId(p.id, c.ownedPrinting!))) {
+      const bar = c.ownedPrinting.indexOf('|');
+      const oNum = c.ownedPrinting.slice(0, bar).trim();
+      const oRar = c.ownedPrinting.slice(bar + 1).trim();
+      const oHit = idx ? snapshotPrice(idx, oNum || c.number, oRar || c.rarity) : undefined;
+      existing.push({ id: c.ownedPrinting, label: c.set || setName, number: oNum || c.number, rarity: oHit?.rarity || oRar || c.rarity, price: oHit?.price ?? c.price });
+    }
     let printings = existing.map((p) => mergeTcgcsvPrinting(p, idx ? snapshotPrice(idx, p.number || c.number, p.rarity || c.rarity) : undefined));
     if (opts.sameCodeRarities && idx && c.number) printings = addSameCodeRarities(printings, idx, c, setName);
     const hit = idx ? snapshotPrice(idx, c.number, c.rarity) : undefined;

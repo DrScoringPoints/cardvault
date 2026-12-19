@@ -1,21 +1,24 @@
 import { useState } from 'react';
-import { binderStats, groupSetsByBinder, setIsStarted, visibleNoneBinderSets } from '../lib/binders';
+import { binderStats, groupSetsByBinder, isPersonalBinder, setIsStarted, standaloneBinders, visibleNoneBinderSets } from '../lib/binders';
 import { scopeCardCount } from '../lib/dashboard-order';
+import { money } from '../lib/printings';
+import { computeStats } from '../lib/stats';
 import { go } from '../lib/useHash';
 import { useStore } from '../lib/useStore';
 import { Empty, Progress } from './ui';
 
-/** Lists each binder and the sets in it. Tapping a set opens it. */
+/** Lists standalone binders (Personal Binder, Special Binder A-Z) and set binders. */
 export function BindersView() {
   const { state, dispatch } = useStore();
+  const standalone = standaloneBinders(state.data.collections);
   const groups = groupSetsByBinder(state.data.collections, state.data.trunks);
   const [renaming, setRenaming] = useState('');
   const [draft, setDraft] = useState('');
   const [showAllNone, setShowAllNone] = useState(false);
 
   if (!state.loaded) return <div className="empty">Loading…</div>;
-  if (!state.data.collections.some((c) => c.kind === 'set') && !state.data.trunks.length) {
-    return <Empty>No sets yet. Import your sheet or open Collections, then assign a binder on a set page.</Empty>;
+  if (!standalone.length && !state.data.collections.some((c) => c.kind === 'set') && !state.data.trunks.length) {
+    return <Empty>No binders or sets yet. Import your sheet or open Collections, then assign a binder on a set page.</Empty>;
   }
 
   const saveRename = (from: string) => {
@@ -28,7 +31,37 @@ export function BindersView() {
   return (
     <>
       <h1 className="title">Binders</h1>
-      <p className="muted small">Sets grouped by the binder they belong to. Assign or change a binder on the set page. Renaming a binder updates every set in it.</p>
+      <p className="muted small">Your standalone binders and sets grouped by the binder they belong to. Assign or change a binder on a set page.</p>
+
+      {standalone.length > 0 && (
+        <section className="group binder-group">
+          <div className="binder-group-head">
+            <h2>Card binders</h2>
+          </div>
+          <div className="table" style={{ marginTop: 8 }}>
+            {standalone.map((c) => {
+              const personal = isPersonalBinder(c);
+              const stats = computeStats(c.cards);
+              return (
+                <button type="button" className="row row-as-btn binder-set-row" key={c.id} onClick={() => go(`/c/${c.id}`)}>
+                  <div className="row-main">
+                    <span className="row-name">{c.name}</span>
+                    <span className="row-sub">
+                      {personal
+                        ? <span>{stats.total.toLocaleString()} card{stats.total === 1 ? '' : 's'}</span>
+                        : <span>{stats.owned.toLocaleString()} / {stats.total.toLocaleString()} cards · {Math.round(stats.pct)}%</span>}
+                      {c.pages ? <span> · pages {c.pages}</span> : null}
+                    </span>
+                    {!personal && stats.total > 0 && <Progress pct={stats.pct} label={`${c.name} completion`} />}
+                  </div>
+                  <span className="muted small mono binder-set-stat">{money(stats.ownedValue)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {groups.map((g) => {
         return (
           <section key={g.none ? '__none__' : g.name} className="group binder-group">

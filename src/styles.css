@@ -188,12 +188,13 @@ footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line);
   .row-main-wrap .row-main { grid-row: auto; grid-column: auto; min-height: 0; }
 }
 
-.row.name-only { grid-template-columns: 38px minmax(0,1fr) auto; }
+.row.name-only { grid-template-columns: 38px minmax(0,1fr) auto auto; }
 @media (max-width: 720px) {
-  .row.name-only { grid-template-columns: 52px minmax(0,1fr); }
+  .row.name-only { grid-template-columns: 52px minmax(0,1fr) auto; }
   .row.name-only .row-main-wrap { grid-row: 1; grid-column: 2; }
   .row.name-only .check { grid-row: 1; }
-  .row.name-only .row-remove { grid-column: 2; justify-self: start; }
+  .row.name-only .price { grid-row: 1; grid-column: 3; justify-self: end; }
+  .row.name-only .row-remove { grid-column: 2 / -1; justify-self: start; }
 }
 
 .printing-mark { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }
