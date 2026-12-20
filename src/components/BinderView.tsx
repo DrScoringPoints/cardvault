@@ -136,7 +136,7 @@ export function BinderView({
             return (
               <div
                 key={shown.card.id}
-                className={`pocket ${shown.card.owned ? 'owned' : ''} ${rarityClass(rarityFor(shown.card, shown.col))}${isOver ? ' drop-target' : ''}${isSource ? ' drag-source' : ''}`}
+                className={`pocket${getCachedCardId(shown.card.name) ? ' has-art' : ''}${priceSort ? ' price-sorted' : ''} ${shown.card.owned ? 'owned' : ''} ${rarityClass(rarityFor(shown.card, shown.col))}${isOver ? ' drop-target' : ''}${isSource ? ' drag-source' : ''}`}
                 data-page={cur.page}
                 data-slot={slot}
               >
