@@ -5387,3 +5387,45 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
   margin: 8px 0 0;
   color: #86efac;
 }
+
+/* vc50 (Devin 8:39 PM CT Dec 19 2026: "If I sort by price I want to have the price pop up"):
+   while sorted by Price, every card tile shows the exact price the Price sort uses, bottom-left of the art
+   (rarity pill stays top-right); unpriced cards show a muted —. */
+.trunk-price-pill.trunk-sort-price {
+  left: 3px;
+  right: auto;
+  bottom: 3px;
+  max-width: calc(100% - 6px);
+  padding: 1px 5px;
+  text-align: left;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #1f3b2a, #0f2218);
+  border: 1px solid #e3bf5c;
+  color: #ffe9a3;
+  font-size: .66rem;
+  font-weight: 900;
+  line-height: 1.25;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+  z-index: 2;
+}
+.trunk-price-pill.trunk-sort-price.is-unpriced {
+  background: rgba(9, 13, 22, .82);
+  border-color: rgba(255, 255, 255, .22);
+  color: #9aa3b2;
+}
+.trunk-grid.density-compact .trunk-price-pill.trunk-sort-price { font-size: .56rem; padding: 0 3px; }
+.pocket-price.pocket-sort-price {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #1f3b2a, #0f2218);
+  border: 1px solid #e3bf5c;
+  color: #ffe9a3;
+  font-weight: 900;
+}
+.pocket-price.pocket-sort-price.is-unpriced {
+  background: rgba(9, 13, 22, .82);
+  border-color: rgba(255, 255, 255, .22);
+  color: #9aa3b2;
+}

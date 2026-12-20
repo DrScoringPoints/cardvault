@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Item } from '../lib/filter';
+import { sortPriceLabel, type Item } from '../lib/filter';
 import type { Collection } from '../lib/types';
 import { rowKey } from '../lib/row-identity';
 import { isPersonalBinder } from '../lib/binders';
@@ -33,12 +33,14 @@ function TrunkCardTile({
   artVersion,
   spotlight,
   showPrice,
+  sortPrice,
   onSelect,
 }: {
   item: Item;
   artVersion: number;
   spotlight: boolean;
   showPrice: boolean;
+  sortPrice?: boolean;
   onSelect: (it: Item) => void;
 }) {
   const [id, setId] = useState<number | null>(() => getCachedCardId(item.card.name));
@@ -105,7 +107,9 @@ function TrunkCardTile({
         )}
         {owned && <span className="trunk-owned-dot" aria-hidden>✓</span>}
         {rar && <span className={`trunk-rar-pill ${rarityClass(rar)}`}>{shortRarityLabel(rar)}</span>}
-        {price && <span className="trunk-price-pill mono">{price}</span>}
+        {sortPrice
+          ? <span className={`trunk-price-pill trunk-sort-price mono${sortPriceLabel(item) === '—' ? ' is-unpriced' : ''}`} data-sort-price>{sortPriceLabel(item)}</span>
+          : price && <span className="trunk-price-pill mono">{price}</span>}
       </div>
       <div className="trunk-card-meta">
         <span className="trunk-card-name">{item.card.name}</span>
@@ -120,11 +124,13 @@ export function TrunkGrid({
   items,
   focusKey,
   onSelect,
+  priceSort,
 }: {
   col: Collection;
   items: Item[];
   focusKey?: string;
   onSelect: (it: Item) => void;
+  priceSort?: boolean;
 }) {
   const [artVersion, setArtVersion] = useState(0);
   const [density, setDensity] = useState<'compact' | 'standard'>(() => {
@@ -198,6 +204,7 @@ export function TrunkGrid({
               artVersion={artVersion}
               spotlight={isSpot}
               showPrice={personal || Boolean(it.card.owned)}
+              sortPrice={priceSort}
               onSelect={onSelect}
             />
           );

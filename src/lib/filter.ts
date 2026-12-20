@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Card, Collection } from './types';
 import { tokensMatchHay } from './name-search';
 import { numberFor, priceFor, rarityFor } from './printings';
+import { money } from './stats';
 import { compareSetNumber, rarityRank } from './sort-prefs';
 
 export interface Item { card: Card; col: Collection; idx: number }
@@ -79,3 +80,12 @@ export function useFiltered(items: Item[], f: FilterState) {
 }
 
 export const itemsOf = (cols: Collection[]): Item[] => cols.flatMap((col) => col.cards.map((card, idx) => ({ card, col, idx })));
+
+/** True for the two Price sorts, which pop the price up on every card tile. */
+export const isPriceSort = (sort: Sort): boolean => sort === 'price-desc' || sort === 'price-asc';
+
+/** The price the Price sort uses for this card (priceFor), as $X.XX, or — when the card has no price yet. */
+export function sortPriceLabel(it: Item): string {
+  const p = priceFor(it.card, it.col);
+  return p != null && Number.isFinite(p) ? money(p) : '—';
+}

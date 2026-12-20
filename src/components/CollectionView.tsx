@@ -6,7 +6,7 @@ import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, usesS
 import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
-import { itemsOf, useFilters, useFiltered, type Item, type Sort } from '../lib/filter';
+import { isPriceSort, itemsOf, useFilters, useFiltered, type Item, type Sort } from '../lib/filter';
 import { BINDER_SORT_OPTIONS, getDefaultBinderSort, SORT_PREFS_EVENT, type BinderCardSort } from '../lib/sort-prefs';
 import { BinderPicker } from './BinderPicker';
 import { isPersonalBinder } from '../lib/binders';
@@ -323,6 +323,7 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
           col={col}
           items={trunkShown}
           focusKey={focusKey}
+          priceSort={isPriceSort(f.sort)}
           onSelect={(it) => setSelectedCard(it)}
         />
         {selectedCard && (
@@ -558,9 +559,10 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
           col={col}
           items={shown}
           focusKey={focusKey}
+          priceSort={isPriceSort(f.sort)}
           onSelect={(it) => setSelectedCard(it)}
         />
-      ) : viewMode === 'binder' ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} /> : <CardTable
+      ) : viewMode === 'binder' ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} priceSort={isPriceSort(f.sort)} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
         onOpen={onOpen}

@@ -2,7 +2,7 @@ import { isPersonalBinder } from '../lib/binders';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCachedCardId, hydrateCachedCardIds } from '../lib/card-art';
 import { buildBinderPages, maxMovePage, parseMoveTo, type BinderPage, type SlotPos } from '../lib/binder-slots';
-import type { Item } from '../lib/filter';
+import { sortPriceLabel, type Item } from '../lib/filter';
 import { formatBinderCardPrice, formatCardPrice, numberFor, rarityFor } from '../lib/printings';
 import { rarityClass } from '../lib/stats';
 
@@ -10,7 +10,7 @@ const scrollY = () => (typeof window === 'undefined' ? 0 : window.scrollY);
 
 /** 9-pocket binder pages. Drag a card to another pocket on this page, or Move it to a page and slot. */
 export function BinderView({
-  items, allItems, pagesSpec, onToggle, onOpen, onMove,
+  items, allItems, pagesSpec, onToggle, onOpen, onMove, priceSort,
 }: {
   items: Item[];
   allItems?: Item[];
@@ -18,6 +18,7 @@ export function BinderView({
   onToggle: (it: Item) => void;
   onOpen: (it: Item) => void;
   onMove: (from: SlotPos, to: SlotPos, layout: BinderPage[]) => void;
+  priceSort?: boolean;
 }) {
   const layoutItems = allItems ?? items;
   const pages = useMemo(() => buildBinderPages(layoutItems, pagesSpec), [layoutItems, pagesSpec]);
@@ -154,7 +155,7 @@ export function BinderView({
                   <span className="pocket-name">{shown.card.name}</span>
                   <span className="pocket-sub mono">{numberFor(shown.card, shown.col)}</span>
                   <span className="pocket-sub">{rarityFor(shown.card, shown.col)}</span>
-                  <span className="pocket-price mono">{isPersonalBinder(shown.col) ? formatBinderCardPrice(shown.card, shown.col) : formatCardPrice(shown.card, shown.col)}</span>
+                  <span className={"pocket-price mono" + (priceSort ? " pocket-sort-price" + (sortPriceLabel(shown) === '—' ? ' is-unpriced' : '') : '')} {...(priceSort ? { 'data-sort-price': true } : {})}>{priceSort ? sortPriceLabel(shown) : isPersonalBinder(shown.col) ? formatBinderCardPrice(shown.card, shown.col) : formatCardPrice(shown.card, shown.col)}</span>
                   {shown.card.owned && <span className="pocket-check">✓</span>}
                 </button>
                 <button type="button" className="pocket-move" onClick={() => openMove(shown, pos)}>Move</button>
