@@ -8,12 +8,17 @@ import { ExtraOwnedList } from './ExtraOwnedList';
 import { matchSets } from '../lib/set-search';
 import { setListNeedsReload } from '../lib/stats';
 import { printingsForScan, sameScanCode } from '../lib/set-code-scan';
-import { getCardsInSet, getCardInfo, getCardsets, isTcgPrinting, tcgplayerSearchUrl, type CardInfo, type Printing, type TcgSet } from '../lib/ygo';
+import { getCardsInSet, getCardInfo, getCardsets, isTcgPrinting, type CardInfo, type Printing, type TcgSet } from '../lib/ygo';
 import { getShowArt } from '../lib/settings';
 import { money } from '../lib/stats';
 import { formatAz } from '../lib/format';
 import { OwnedMeta, Rarity, SetRarityChips } from './ui';
 import { AddToWishlist } from './Wishlist';
+import { AllPrintingsPanel } from './AllPrintingsPanel';
+import { AltArtStrip } from './AltArtStrip';
+import { CardLightbox } from './CardLightbox';
+import { artUrl, cardStatChips, rowKeyOf } from '../lib/card-page-view';
+import type { AllPrintingRow } from '../lib/all-printings';
 import { LocalShops } from './LocalShops';
 import { numberFor, rarityFor } from '../lib/printings';
 import { shortDate } from '../lib/format';
@@ -181,10 +186,14 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
   const [load, setLoad] = useState<{ s: 'loading' } | { s: 'ok'; info: CardInfo } | { s: 'none' } | { s: 'err'; msg: string }>({ s: 'loading' });
   const [tcgNames, setTcgNames] = useState<Set<string> | undefined>();
   const showArt = getShowArt();
+  const [heroArt, setHeroArt] = useState(0);
+  const [heroPrinting, setHeroPrinting] = useState<AllPrintingRow | null>(null);
+  const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => {
     let dead = false;
     setLoad({ s: 'loading' });
+    setHeroArt(0); setHeroPrinting(null); setLightbox(false);
     getCardInfo(name).then((info) => { if (!dead) setLoad(info ? { s: 'ok', info } : { s: 'none' }); })
       .catch((e: Error) => { if (!dead) setLoad({ s: 'err', msg: e.message }); });
     getCardsets().then((sets: TcgSet[]) => { if (!dead) setTcgNames(new Set(sets.map((s) => s.name.toLowerCase()))); }).catch(() => undefined);
@@ -215,17 +224,45 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
       {load.s === 'loading' && !scan && <p className="muted">Looking up card…</p>}
       {load.s === 'none' && <p className="muted">No card text found for this name.</p>}
       {load.s === 'err' && <p className="warn">Couldn't reach the card database: {load.msg}</p>}
-      {info && (
-        <section className="detail page-detail">
-          <div className="art">
-            {showArt ? <img src={info.imageUrl} alt={info.name} referrerPolicy="no-referrer" /> : <div className="art-ph">Art hidden</div>}
-          </div>
-          <div className="info">
-            <div className="muted small">{[info.type, info.race, info.attribute, info.level ? `Lv ${info.level}` : '', info.atk != null ? `ATK ${info.atk}` : '', info.def != null ? `DEF ${info.def}` : ''].filter(Boolean).join(' · ')}</div>
-            <p className="card-text">{info.desc}</p>
-          </div>
-        </section>
-      )}
+      {info && (() => {
+        const ids = info.imageIds?.length ? info.imageIds : [info.id];
+        const art = Math.min(heroArt, ids.length - 1);
+        const heroSrc = art > 0 || heroPrinting ? artUrl(ids[art]) : info.imageUrl;
+        return (
+          <>
+            <section className="detail page-detail card-page-hero">
+              <div className="art">
+                {showArt ? (
+                  <button type="button" className="card-hero-zoom" onClick={() => setLightbox(true)} aria-label={`View ${info.name} full screen`} title="Tap for full screen">
+                    <img src={heroSrc} alt={info.name} referrerPolicy="no-referrer" data-art={art} />
+                    <span className="card-hero-zoom-hint" aria-hidden="true">⛶</span>
+                  </button>
+                ) : <div className="art-ph">Art hidden</div>}
+              </div>
+              <div className="info">
+                <div className="muted small">{info.type}</div>
+                <div className="card-stats" aria-label="Card stats">
+                  {cardStatChips(info).map((c) => <span key={c.label} className="card-stat"><small>{c.label}</small><b>{c.value}</b></span>)}
+                </div>
+                {heroPrinting && (
+                  <div className="card-hero-printing" aria-label="Selected printing">
+                    <span className="mono card-hero-printing-code">{heroPrinting.setCode}</span>
+                    <span className="card-hero-printing-set">{heroPrinting.setName}</span>
+                    <span className="card-hero-printing-rarity">{heroPrinting.rarity}</span>
+                    <b className="mono card-hero-printing-price">{heroPrinting.price == null ? '—' : money(heroPrinting.price)}</b>
+                    {heroPrinting.owned && <span className="ok small">★ Owned</span>}
+                  </div>
+                )}
+                <p className="card-text">{info.desc}</p>
+              </div>
+            </section>
+            <AltArtStrip info={info} showArt={showArt} pick={art} onPick={(i) => { setHeroArt(i); setHeroPrinting(null); }} />
+            {lightbox && showArt && <CardLightbox src={heroSrc} alt={info.name} caption={heroPrinting ? `${heroPrinting.setCode} · ${heroPrinting.rarity}` : undefined} onClose={() => setLightbox(false)} />}
+          </>
+        );
+      })()}
+
+      <AllPrintingsPanel name={name} currentCode={scan} info={info} selectedKey={heroPrinting ? rowKeyOf(heroPrinting) : ''} onSelect={(row, ai) => { setHeroPrinting(row); setHeroArt(ai); }} />
 
       {ownedHits.length > 0 && (
         <section className="panel">
@@ -269,13 +306,12 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
 
       <section className="panel">
         <h2>Prices</h2>
-        <p className="muted small">Card-level price via YGOPRODeck, may lag TCGplayer{info ? ` · fetched ${formatAz(info.fetchedAt)}` : ''}. Printing rows below use the tcgcsv prices the rest of the app uses.</p>
+        <p className="muted small">Card-level market price via YGOPRODeck{info ? ` · fetched ${formatAz(info.fetchedAt)}` : ''}.</p>
         {info && (
           <div className="kv" style={{ marginTop: 10, maxWidth: 420 }}>
-            <div><span>TCGplayer (market, YGOPRODeck)</span><b>{money(info.tcgplayerPrice)}</b></div>
+            <div><span>Market price (YGOPRODeck)</span><b>{money(info.tcgplayerPrice)}</b></div>
           </div>
         )}
-        {info && <p style={{ marginTop: 10 }}><a className="ext-link" href={tcgplayerSearchUrl(info.name)} target="_blank" rel="noreferrer noopener">Search this card on TCGplayer ↗</a></p>}
       </section>
 
       <section className="panel">
@@ -287,7 +323,7 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
 
       <section className="panel">
         <h2>Printings / Sets</h2>
-        <p className="muted small">TCG printings, cheapest first. Each row shows the Unlimited TCGplayer price and, where tcgcsv lists one, the 1st Edition or Limited Edition price. Limited Edition tin and promo printings are labeled Limited Edition — there is no 1st Edition to mark. Printings with no Unlimited price sit at the bottom and are left out of the low end of the cost-to-complete range; the high end includes 1st Edition where priced.</p>
+        <p className="muted small">Printings, cheapest first. Each row shows the Unlimited market price and, where tcgcsv lists one, the 1st Edition or Limited Edition price. Limited Edition tin and promo printings are labeled Limited Edition — there is no 1st Edition to mark. Printings with no Unlimited price sit at the bottom and are left out of the low end of the cost-to-complete range; the high end includes 1st Edition where priced.</p>
         <div className="table" style={{ marginTop: 10 }}>
           {sortByPriceAsc(printings).map((p, i) => <PrintingRow key={`${p.setCode}-${p.rarity}-${i}`} p={p} ownedHits={ownedHits} />)}
           {load.s === 'ok' && !printings.length && <div className="empty">No set printings returned.</div>}

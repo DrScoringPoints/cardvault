@@ -5429,3 +5429,135 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
   border-color: rgba(255, 255, 255, .22);
   color: #9aa3b2;
 }
+
+/* vc51: Collections search bar gets compact Search + Scan buttons; Search opens a cards-only popup of unique names. */
+.vault-case-search .vault-search-form { flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; align-items: stretch; }
+.vault-case-search .vault-search-form .vault-brass-input { flex: 1 1 auto; min-width: 0; }
+.vault-search-btn, .vault-search-scan {
+  flex: 0 0 auto;
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  border-radius: 7px;
+  border: 1px solid #c9a24a;
+  background: linear-gradient(180deg, #3a3020, #221c12);
+  color: #f6e3a6;
+  cursor: pointer;
+}
+.vault-search-btn { background: linear-gradient(180deg, #e9c86a, #a37f2c); color: #221704; border-color: #6d5016; }
+.vault-case-search .vault-sort-select { max-width: 84px; }
+.vault-search-backdrop {
+  position: fixed; inset: 0; z-index: 120;
+  background: rgba(0,0,0,.66);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: calc(var(--top-h, 56px) + 12px) 12px 12px;
+}
+.vault-search-popup {
+  width: min(100%, 420px);
+  max-height: calc(100dvh - var(--top-h, 56px) - 36px);
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid #c9a24a;
+  background: linear-gradient(180deg, #1b1712, #0d0b09);
+  color: #f4efe2;
+  padding: 10px 10px 8px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.7);
+}
+.vault-search-popup-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #f6e7bd; }
+.vault-search-close { border: 1px solid #c9a24a; background: #221c12; color: #f6e3a6; border-radius: 7px; width: 30px; height: 28px; cursor: pointer; }
+.vault-search-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.vault-search-result {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  text-align: left; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid rgba(212,175,55,.35); background: rgba(255,255,255,.03); color: #f4efe2; cursor: pointer;
+}
+.vault-search-result-name { font-weight: 700; font-size: 13px; }
+.vault-search-result-meta { flex: 0 0 auto; font-size: 11px; color: #f3dc98; }
+.vault-search-foot { margin: 8px 2px 0; }
+
+/* vc51: All Printings & Set Prices on every card page / card sheet */
+.all-printings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.all-printings-head h2 { margin: 0; }
+.all-printings-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.all-printings-row {
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 6px;
+  padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(212,175,55,.25); background: rgba(255,255,255,.025);
+}
+.all-printings-row.is-current { border-color: #f5d06c; box-shadow: 0 0 0 1px rgba(245,208,108,.35); background: rgba(245,208,108,.08); }
+.all-printings-code { font-size: 11px; font-weight: 800; color: #f3dc98; white-space: nowrap; }
+.all-printings-set { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.all-printings-flags { display: inline-flex; gap: 4px; font-size: 10px; }
+.all-printings-price { font-size: 12px; font-weight: 900; color: #ffe9a3; white-space: nowrap; }
+.all-printings-price.is-unpriced { color: #9aa3b2; font-weight: 700; }
+
+/* vc51: alt-art strip + organized paged printings */
+.alt-art { margin: 8px 0 4px; }
+.alt-art-hero { display: flex; justify-content: center; margin-bottom: 6px; }
+.alt-art-hero img { max-height: 300px; max-width: 70%; border-radius: 8px; }
+.alt-art-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
+.alt-art-badge { flex: 0 0 auto; font-size: 10px; font-weight: 900; color: #221704; padding: 3px 7px; border-radius: 6px; background: linear-gradient(180deg, #f0cf72, #b98f33); }
+.alt-art-thumb { flex: 0 0 auto; width: 42px; padding: 0; border-radius: 5px; border: 2px solid rgba(212,175,55,.35); background: #0d0b09; cursor: pointer; overflow: hidden; }
+.alt-art-thumb.on { border-color: #f5d06c; box-shadow: 0 0 0 1px rgba(245,208,108,.5); }
+.alt-art-thumb img { display: block; width: 100%; height: auto; }
+.all-printings-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.all-printings-summary span { display: flex; flex-direction: column; align-items: center; padding: 5px 2px; border-radius: 8px; border: 1px solid rgba(212,175,55,.3); background: rgba(255,255,255,.03); }
+.all-printings-summary small { font-size: 10px; color: #cdbf99; }
+.all-printings-summary b { font-size: 12px; color: #ffe9a3; }
+.all-printings-chips { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.all-printings-chips .chip { flex: 0 0 auto; font-size: 11px; }
+.all-printings-tools { display: flex; gap: 6px; margin: 4px 0 6px; }
+.all-printings-tools .input { min-width: 0; }
+.all-printings-tools input { flex: 1 1 auto; }
+.all-printings-tools select { flex: 0 0 auto; width: 104px; }
+.all-printings-set { display: flex; flex-direction: column; gap: 2px; }
+.all-printings-rarity { align-self: flex-start; font-size: 10px; padding: 0 5px; border-radius: 5px; border: 1px solid rgba(255,255,255,.18); }
+.all-printings-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; color: #f3dc98; font-weight: 800; }
+
+/* vc51: card page hero (art + full stats + text), full-screen lightbox, 5x5 printings binder grid */
+.card-hero-zoom { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.card-hero-zoom img { width: 100%; aspect-ratio: 59 / 86; border-radius: 10px; display: block; }
+.card-hero-zoom-hint { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 13px; color: #ffe9a3; background: rgba(0,0,0,.55); border: 1px solid rgba(245,208,108,.5); }
+.card-stats { display: flex; flex-wrap: wrap; gap: 4px; }
+.card-stat { display: inline-flex; flex-direction: column; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(212,175,55,.35); background: rgba(255,255,255,.04); line-height: 1.15; }
+.card-stat small { font-size: 9px; text-transform: uppercase; letter-spacing: .05em; color: #cdbf99; }
+.card-stat b { font-size: 12px; color: #fff4d0; }
+.card-page-hero .card-text { white-space: pre-wrap; margin: 0; font-size: 12.5px; line-height: 1.35; }
+.card-hero-printing { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(245,208,108,.55); background: rgba(245,208,108,.08); }
+.card-hero-printing-code { font-weight: 900; color: #221704; background: linear-gradient(180deg, #f0cf72, #b98f33); padding: 1px 6px; border-radius: 5px; font-size: 11px; }
+.card-hero-printing-set { font-size: 12px; font-weight: 700; }
+.card-hero-printing-rarity { font-size: 11px; color: #e6d7a8; }
+.card-hero-printing-price { color: #7ef0b2; font-size: 13px; }
+@media (max-width: 720px) {
+  .card-page-hero.detail { grid-template-columns: 140px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .card-page-hero .art { max-width: none; margin: 0; }
+  .card-page-hero .info { gap: 7px; }
+}
+.card-lightbox { position: fixed; inset: 0; z-index: 2000; background: #03040a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom)); }
+.card-lightbox img { max-width: 100%; max-height: calc(100dvh - 64px); width: auto; height: auto; object-fit: contain; border-radius: 8px; box-shadow: 0 0 40px rgba(0,0,0,.8); }
+.card-lightbox-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(245,208,108,.6); background: rgba(0,0,0,.6); color: #ffe9a3; font-size: 18px; cursor: pointer; z-index: 1; }
+.card-lightbox-caption { color: #f3dc98; font-weight: 800; font-size: 13px; }
+.all-printings-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 4px; margin-top: 6px; }
+.printing-tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 2px 4px; border-radius: 7px; border: 1px solid rgba(212,175,55,.28); background: rgba(255,255,255,.03); color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.printing-tile.is-current { border-color: rgba(245,208,108,.8); }
+.printing-tile.is-selected { border-color: #f5d06c; box-shadow: 0 0 0 2px rgba(245,208,108,.45); background: rgba(245,208,108,.1); }
+.printing-tile-art { position: relative; display: block; width: 100%; }
+.printing-tile-art img { display: block; width: 100%; aspect-ratio: 59 / 86; object-fit: cover; border-radius: 4px; background: rgba(255,255,255,.05); }
+.printing-tile-owned { position: absolute; top: 1px; right: 1px; font-size: 10px; color: #ffe066; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.printing-tile-variant { position: absolute; left: 1px; top: 1px; font-size: 8px; font-weight: 900; padding: 0 3px; border-radius: 3px; color: #fff; background: rgba(124,92,255,.9); }
+.printing-tile-code { font-size: 8.5px; font-weight: 800; color: #f3dc98; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.printing-tile-rarity { font-size: 9px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.printing-tile-variant-label { font-size: 8px; font-weight: 800; color: #c9bcff; line-height: 1.1; text-align: center; }
+.printing-tile-price { font-size: 10px; font-weight: 900; color: #7ef0b2; white-space: nowrap; }
+.printing-tile-price.is-unpriced { color: #9aa3b2; font-weight: 700; }
+/* vc51 layout (Devin): blown-up hero card centered at the top, stats + text under it, binder right below */
+.card-page-hero.detail { grid-template-columns: 1fr; gap: 10px; justify-items: center; }
+.card-page-hero .art { width: min(320px, 78vw); max-width: none; margin: 0 auto; }
+.card-page-hero .info { width: 100%; align-items: stretch; }
+.card-page-hero .card-stats { justify-content: center; }
+.card-page-hero .card-text { font-size: 13px; }
+.card-page-hero + .alt-art, .alt-art { margin-top: 4px; }

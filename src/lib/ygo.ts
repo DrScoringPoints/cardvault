@@ -35,7 +35,16 @@ export interface CardInfo {
   def?: number;
   level?: number;
   archetype?: string;
+  /** vc51: Link rating, Pendulum scale and frame, for the card page stats row. */
+  linkval?: number;
+  scale?: number;
+  frameType?: string;
+  typeline?: string[];
   imageUrl: string;
+  /** vc51: every artwork id (card_images), for the alt-art thumbnails on the card page. */
+  imageIds?: number[];
+  /** vc51: true when this info came from a by-name lookup (full artwork list). Set-list responses can carry a partial list. */
+  artFull?: boolean;
   pageUrl?: string;
   printings: Printing[];
   tcgplayerPrice: number | null;
@@ -94,8 +103,23 @@ export function getCardInfo(name: string): Promise<CardInfo | null> {
     p = lookup(name, key);
     memo.set(key, p);
     p.catch(() => memo.delete(key));
+    return p.then((info) => withPrices(info));
   }
-  return p.then((info) => withPrices(info));
+  const cached = p;
+  // vc51: set-list copies can carry a partial artwork list; look the card up by name once for the full list.
+  return cached.then((i) => {
+    if (!i || i.artFull) return withPrices(i);
+    let q = memo.get(key);
+    if (!q || q === cached) {
+      q = lookup(name, key);
+      memo.set(key, q);
+      q.catch(() => memo.delete(key));
+    }
+    return q.then((info) => withPrices(info));
+  }, () => {
+    if (memo.get(key) === cached) memo.delete(key);
+    return getCardInfo(name);
+  });
 }
 
 /**
@@ -145,7 +169,7 @@ export function parsePrinting(s: { set_name?: string; set_code?: string; set_rar
   return { setName: s.set_name ?? '', setCode: s.set_code ?? '', rarity: canonicalRarity(s.set_code, s.set_rarity), price: moneyOrNull(s.set_price) };
 }
 
-function parseOne(rec: Record<string, unknown> & { card_images?: Array<{ image_url?: string }>; card_sets?: Array<{ set_name?: string; set_code?: string; set_rarity?: string; set_price?: string }>; card_prices?: Array<{ tcgplayer_price?: string }> }): CardInfo {
+function parseOne(rec: Record<string, unknown> & { card_images?: Array<{ id?: number; image_url?: string }>; card_sets?: Array<{ set_name?: string; set_code?: string; set_rarity?: string; set_price?: string }>; card_prices?: Array<{ tcgplayer_price?: string }> }): CardInfo {
   const prices = rec.card_prices?.[0];
   return {
     id: Number(rec.id), name: String(rec.name), type: String(rec.humanReadableCardType ?? rec.type), desc: String(rec.desc ?? ''),
@@ -155,7 +179,12 @@ function parseOne(rec: Record<string, unknown> & { card_images?: Array<{ image_u
     def: typeof rec.def === 'number' ? rec.def : undefined,
     level: typeof rec.level === 'number' ? rec.level : undefined,
     archetype: rec.archetype != null ? String(rec.archetype) : undefined,
+    linkval: typeof rec.linkval === 'number' ? rec.linkval : undefined,
+    scale: typeof rec.scale === 'number' ? rec.scale : undefined,
+    frameType: rec.frameType != null ? String(rec.frameType) : undefined,
+    typeline: Array.isArray(rec.typeline) ? (rec.typeline as unknown[]).map(String) : undefined,
     imageUrl: rec.card_images?.[0]?.image_url ?? `https://images.ygoprodeck.com/images/cards/${rec.id}.jpg`,
+    imageIds: [...new Set((rec.card_images ?? []).map((i) => Number((i as { id?: number }).id)).filter((n) => Number.isFinite(n) && n > 0))],
     pageUrl: rec.ygoprodeck_url != null ? String(rec.ygoprodeck_url) : undefined,
     printings: (rec.card_sets ?? []).map(parsePrinting),
     tcgplayerPrice: moneyOrNull(prices?.tcgplayer_price),
@@ -185,12 +214,16 @@ async function fetchCard(param: 'name' | 'fname', q: string): Promise<CardInfo |
 
 async function lookup(name: string, key: string): Promise<CardInfo | null> {
   const hit = await dbGet<Cached>('cards', key);
-  if (hit && Date.now() - hit.at < TTL_MS && (hit.info == null || Array.isArray(hit.info.printings))) return hit.info;
+  // vc51: entries cached before alt-art ids were stored get refreshed once when online; offline keeps the cached copy.
+  const fresh = hit && Date.now() - hit.at < TTL_MS && (hit.info == null || Array.isArray(hit.info.printings));
+  // vc51: a cached copy saved from a set list (no artFull) is refreshed by name once, so the alt-art strip shows every artwork.
+  if (fresh && (hit!.info == null || (Array.isArray(hit!.info.imageIds) && hit!.info.artFull))) return hit!.info;
+  if (fresh && typeof navigator !== 'undefined' && navigator.onLine === false) return hit!.info;
   const queries = queryNamesFor(name);
   let info: CardInfo | null = null;
   for (const q of queries.exact) {
     info = await fetchCard('name', q);
-    if (info) break;
+    if (info) { info = { ...info, artFull: true }; break; }
   }
   if (!info) {
     for (const q of queries.fuzzy) {

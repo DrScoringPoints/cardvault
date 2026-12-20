@@ -25,6 +25,7 @@ import { go } from '../lib/useHash';
 import { OwnedMeta, Rarity, SetRarityChips } from './ui';
 import { PrintingPicker } from './PrintingPicker';
 import { ExtraOwnedList } from './ExtraOwnedList';
+import { AllPrintingsPanel } from './AllPrintingsPanel';
 import type { CardPrinting } from '../lib/types';
 
 function localDateInput(iso: string): string {
@@ -318,6 +319,8 @@ export function VaultCardSheet({
             <ExtraOwnedList col={liveCol} card={liveCard} />
           </div>
         )}
+
+        <AllPrintingsPanel name={liveCard.name} currentCode={numberFor(liveCard, liveCol)} />
 
         <div className="vault-sheet-foot">
           <button type="button" className="btn ghost small" onClick={() => { onClose(); go(`/card/${encodeURIComponent(liveCard.name)}`); }}>

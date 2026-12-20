@@ -16,6 +16,9 @@ import { go } from '../lib/useHash';
 import { playCardFlip, playVaultClick } from '../lib/vault-audio';
 import type { Collection } from '../lib/types';
 import { Empty } from './ui';
+import { loadCardNames, searchCards } from '../lib/ygo';
+import { mergeOnlineCards, rankSearchCards, searchCardPath, shouldOpenSearchPopup, type SearchCardHit } from '../lib/search-popup';
+import { money } from '../lib/stats';
 
 function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number }) {
   const stats = useMemo(() => computeStats(col.cards), [col.cards]);
@@ -126,6 +129,46 @@ export function Dashboard({
     return initialEra && valid.includes(initialEra as VaultEraId) ? (initialEra as VaultEraId) : 'started';
   });
   const [query, setQuery] = useState('');
+  // vc51: Search popup (Devin Dec 19 2026). Opens only on Search / Enter, lists unique card names.
+  const [popupQuery, setPopupQuery] = useState<string | null>(null);
+  const [popupCards, setPopupCards] = useState<SearchCardHit[]>([]);
+  const [popupBusy, setPopupBusy] = useState(false);
+  const [scanNote, setScanNote] = useState(false);
+  const popupSeq = useRef(0);
+  const submitSearch = () => {
+    if (!shouldOpenSearchPopup('submit', query)) return;
+    const q = query.trim();
+    const seq = ++popupSeq.current;
+    setPopupQuery(q);
+    setPopupBusy(true);
+    void (async () => {
+      const names = (await loadCardNames()) ?? [];
+      if (seq !== popupSeq.current) return;
+      let hits = rankSearchCards(q, names, state.data.collections);
+      setPopupCards(hits);
+      if (hits.length < 15 && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+        try {
+          const online = await searchCards(q, 0, 30);
+          if (seq !== popupSeq.current) return;
+          hits = mergeOnlineCards(hits, online.cards.map((c) => c.name), q);
+          setPopupCards(hits);
+        } catch { /* offline: local names are enough */ }
+      }
+      if (seq === popupSeq.current) setPopupBusy(false);
+    })();
+  };
+  const closePopup = () => { popupSeq.current++; setPopupQuery(null); setPopupCards([]); setPopupBusy(false); };
+  useEffect(() => {
+    if (popupQuery == null) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePopup(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [popupQuery]);
+  const launchScan = () => {
+    const btn = document.querySelector<HTMLButtonElement>('button.top-scan');
+    if (btn) { btn.click(); return; }
+    setScanNote(true);
+  };
   const [defaultSetSort, setDefaultSetSort] = useState<VaultSetSort>(getDefaultSetSort);
   const [tempSort, setTempSort] = useState<VaultSetSort | null>(null);
   const activeSort: VaultSetSort = tempSort ?? defaultSetSort;
@@ -317,14 +360,23 @@ export function Dashboard({
         </div>
 
         <div className="vault-case-search">
-          <input
-            type="search"
-            className="vault-brass-input"
-            placeholder="Filter sets or codes (PSV, LOB, INFO…)"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Filter sets by name or set code"
-          />
+          <form className="vault-search-form" role="search" onSubmit={(e) => { e.preventDefault(); submitSearch(); }}>
+            <input
+              type="search"
+              className="vault-brass-input"
+              placeholder="Set, code, or card…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              enterKeyHint="search"
+              aria-label="Search sets by name or set code, or cards by name"
+            />
+            <button type="submit" className="vault-search-btn" aria-label="Search" title="Search cards">
+              <span aria-hidden="true">⌕</span>
+            </button>
+            <button type="button" className="vault-search-scan" onClick={launchScan} aria-label="Scan a card to open its card page with price" title="Scan a card">
+              <span aria-hidden="true">▣</span>
+            </button>
+          </form>
           {query && (
             <button type="button" className="vault-brass-mini" onClick={() => setQuery('')}>Clear</button>
           )}
@@ -375,6 +427,44 @@ export function Dashboard({
             aria-label="Next page of sets" onClick={() => { playVaultClick(); setPage(Math.min(pageCount - 1, safePage + 1)); }}>→</button>
         </div>
       </div>
+      {popupQuery != null && createPortal(
+        <div className="vault-search-backdrop" role="presentation" onClick={closePopup}>
+          <div className="vault-search-popup" role="dialog" aria-modal="true" aria-label={'Card results for ' + popupQuery} onClick={(e) => e.stopPropagation()}>
+            <div className="vault-search-popup-head">
+              <strong>Cards matching “{popupQuery}”</strong>
+              <button type="button" className="vault-search-close" onClick={closePopup} aria-label="Close search results">✕</button>
+            </div>
+            {popupCards.length === 0 ? (
+              <p className="muted small">{popupBusy ? 'Searching…' : 'No cards match. Sets matching a code or name are shown on the shelf.'}</p>
+            ) : (
+              <ul className="vault-search-results">
+                {popupCards.map((c) => (
+                  <li key={c.name}>
+                    <button type="button" className="vault-search-result" onClick={() => { closePopup(); go(searchCardPath(c.name)); }}>
+                      <span className="vault-search-result-name">{c.name}</span>
+                      <span className="vault-search-result-meta mono">{c.owned ? 'Owned · ' : ''}{c.price != null ? money(c.price) : ''}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="muted small vault-search-foot">Tap a card to open its card page with prices. Nothing is added to a set.</p>
+          </div>
+        </div>,
+        document.body,
+      )}
+      {scanNote && createPortal(
+        <div className="vault-search-backdrop" role="presentation" onClick={() => setScanNote(false)}>
+          <div className="vault-search-popup" role="dialog" aria-modal="true" aria-label="Scan" onClick={(e) => e.stopPropagation()}>
+            <div className="vault-search-popup-head">
+              <strong>Scan a card</strong>
+              <button type="button" className="vault-search-close" onClick={() => setScanNote(false)} aria-label="Close scan note">✕</button>
+            </div>
+            <p className="muted small">The camera scanner is available in the CardVault Android app. A scan opens the card page with its price and does not add the card to a set.</p>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
