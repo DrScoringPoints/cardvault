@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import type { Card, Collection } from './types';
 import { tokensMatchHay } from './name-search';
 import { numberFor, priceFor, rarityFor } from './printings';
+import { compareSetNumber, rarityRank } from './sort-prefs';
 
 export interface Item { card: Card; col: Collection; idx: number }
 export type Status = 'all' | 'owned' | 'needed';
-export type Sort = 'sheet' | 'name' | 'price-desc' | 'price-asc' | 'number' | 'added-desc';
+export type Sort = 'sheet' | 'name' | 'price-desc' | 'price-asc' | 'number' | 'added-desc' | 'rarity-desc';
 export type GroupBy = 'none' | 'set' | 'rarity' | 'collection';
 
-/** A collection opens sorted by set number (EN001, EN002…). The Sort control changes it for that visit; nothing is saved. */
+/** Default collection/binder sort is set number (EN001, EN002…). */
 export const COLLECTION_DEFAULT_SORT: Sort = 'number';
 
 export interface FilterState { q: string; status: Status; rarity: string; sort: Sort; groupBy: GroupBy }
@@ -16,6 +17,11 @@ export interface FilterState { q: string; status: Status; rarity: string; sort: 
 export function useFilters(initial: Partial<FilterState> = {}) {
   const [f, setF] = useState<FilterState>({ q: '', status: 'all', rarity: '', sort: 'sheet', groupBy: 'none', ...initial });
   return [f, (p: Partial<FilterState>) => setF((s) => ({ ...s, ...p }))] as const;
+}
+
+function validPrice(it: Item): number | null {
+  const p = priceFor(it.card, it.col);
+  return p != null && Number.isFinite(p) ? p : null;
 }
 
 export function applyFilters(items: Item[], f: FilterState): Item[] {
@@ -32,12 +38,34 @@ export function applyFilters(items: Item[], f: FilterState): Item[] {
     }
     return true;
   });
+  const byNumber = (a: Item, b: Item) =>
+    compareSetNumber(numberFor(a.card, a.col), numberFor(b.card, b.col))
+    || a.card.name.localeCompare(b.card.name, undefined, { sensitivity: 'base' });
+
   const cmp: Record<Sort, ((a: Item, b: Item) => number) | null> = {
     sheet: null,
-    name: (a, b) => a.card.name.localeCompare(b.card.name),
-    number: (a, b) => numberFor(a.card, a.col).localeCompare(numberFor(b.card, b.col), undefined, { numeric: true }),
-    'price-desc': (a, b) => (priceFor(b.card, b.col) ?? -1) - (priceFor(a.card, a.col) ?? -1),
-    'price-asc': (a, b) => (priceFor(a.card, a.col) ?? Infinity) - (priceFor(b.card, b.col) ?? Infinity),
+    name: (a, b) => a.card.name.localeCompare(b.card.name, undefined, { sensitivity: 'base' }) || byNumber(a, b),
+    number: byNumber,
+    'rarity-desc': (a, b) => {
+      const diff = rarityRank(rarityFor(b.card, b.col)) - rarityRank(rarityFor(a.card, a.col));
+      return diff !== 0 ? diff : byNumber(a, b);
+    },
+    'price-desc': (a, b) => {
+      const pa = validPrice(a);
+      const pb = validPrice(b);
+      if (pa != null && pb != null && pa !== pb) return pb - pa;
+      if (pa != null && pb == null) return -1;
+      if (pa == null && pb != null) return 1;
+      return byNumber(a, b);
+    },
+    'price-asc': (a, b) => {
+      const pa = validPrice(a);
+      const pb = validPrice(b);
+      if (pa != null && pb != null && pa !== pb) return pa - pb;
+      if (pa != null && pb == null) return -1;
+      if (pa == null && pb != null) return 1;
+      return byNumber(a, b);
+    },
     // Newest owned first; unowned cards (and any with no date) after.
     'added-desc': (a, b) => (b.card.owned && b.card.addedAt ? b.card.addedAt : '').localeCompare(a.card.owned && a.card.addedAt ? a.card.addedAt : ''),
   };

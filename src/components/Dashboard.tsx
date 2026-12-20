@@ -3,6 +3,13 @@ import { createPortal } from 'react-dom';
 import { useStore } from '../lib/useStore';
 import { computeStats } from '../lib/stats';
 import { buildEraDrawers, type VaultEraId } from '../lib/vault-eras';
+import {
+  getDefaultSetSort,
+  SORT_PREFS_EVENT,
+  sortVaultSets,
+  VAULT_SET_SORT_OPTIONS,
+  type VaultSetSort,
+} from '../lib/sort-prefs';
 import { getChibiIconForSet, pickSignatureCard, ygoCroppedImageUrl } from '../lib/vault-icons';
 import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
 import { go } from '../lib/useHash';
@@ -119,6 +126,18 @@ export function Dashboard({
     return initialEra && valid.includes(initialEra as VaultEraId) ? (initialEra as VaultEraId) : 'started';
   });
   const [query, setQuery] = useState('');
+  const [defaultSetSort, setDefaultSetSort] = useState<VaultSetSort>(getDefaultSetSort);
+  const [tempSort, setTempSort] = useState<VaultSetSort | null>(null);
+  const activeSort: VaultSetSort = tempSort ?? defaultSetSort;
+  useEffect(() => {
+    const onPref = () => setDefaultSetSort(getDefaultSetSort());
+    window.addEventListener(SORT_PREFS_EVENT, onPref);
+    window.addEventListener('storage', onPref);
+    return () => {
+      window.removeEventListener(SORT_PREFS_EVENT, onPref);
+      window.removeEventListener('storage', onPref);
+    };
+  }, []);
   // vc38: hamburger quick menu to pick an era without leaving Collections.
   const [eraMenuOpen, setEraMenuOpen] = useState(false);
   const eraMenuRef = useRef<HTMLDivElement>(null);
@@ -170,7 +189,7 @@ export function Dashboard({
     return () => { dead = true; };
   }, []);
 
-  const drawers = useMemo(() => buildEraDrawers(state.data.collections), [state.data.collections]);
+  const drawers = useMemo(() => buildEraDrawers(state.data.collections, activeSort), [state.data.collections, activeSort]);
 
   // vc38: every era listed in the quick menu and drawer opens that era, even when it has no sets
   // (it then shows its own title and "No sets in this era"). Only an unknown era id falls back.
@@ -184,20 +203,23 @@ export function Dashboard({
   const displayedSets = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return activeDrawer?.collections ?? [];
-    return state.data.collections
-      .filter((c) => c.kind !== 'binder')
-      .filter((c) =>
-        c.name.toLowerCase().includes(q) ||
-        (c.setCode ?? '').toLowerCase().includes(q) ||
-        (c.tcgDate ?? '').includes(q),
-      );
-  }, [query, activeDrawer, state.data.collections]);
+    return sortVaultSets(
+      state.data.collections
+        .filter((c) => c.kind !== 'binder')
+        .filter((c) =>
+          c.name.toLowerCase().includes(q) ||
+          (c.setCode ?? '').toLowerCase().includes(q) ||
+          (c.tcgDate ?? '').includes(q),
+        ),
+      activeSort,
+    );
+  }, [query, activeDrawer, state.data.collections, activeSort]);
 
   const perPage = grid.cols * grid.rows;
   const pageCount = Math.max(1, Math.ceil(displayedSets.length / perPage));
   const safePage = Math.min(page, pageCount - 1);
   const pageSets = displayedSets.slice(safePage * perPage, safePage * perPage + perPage);
-  useEffect(() => { setPage(0); }, [effectiveEra, query, perPage]);
+  useEffect(() => { setPage(0); }, [effectiveEra, query, perPage, activeSort]);
 
   // vc38: close the era quick menu on a tap/click outside it or on Escape.
   useEffect(() => {
@@ -306,6 +328,21 @@ export function Dashboard({
           {query && (
             <button type="button" className="vault-brass-mini" onClick={() => setQuery('')}>Clear</button>
           )}
+          <select
+            className={'vault-sort-select' + (tempSort ? ' is-temp' : '')}
+            value={activeSort}
+            onChange={(e) => {
+              const next = e.target.value as VaultSetSort;
+              setTempSort(next === defaultSetSort ? null : next);
+            }}
+            aria-label="Sort sets (temporary)"
+            data-temp-sort={tempSort ? 'true' : 'false'}
+            title={tempSort ? 'Temporary sort for this visit — change default in Settings' : 'Sort sets for this visit (change default in Settings)'}
+          >
+            {VAULT_SET_SORT_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>{tempSort === o.id ? '★ ' + o.shortLabel : o.shortLabel}</option>
+            ))}
+          </select>
         </div>
 
         {displayedSets.length === 0 ? (

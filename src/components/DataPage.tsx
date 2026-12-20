@@ -6,6 +6,16 @@ import { demoImport } from '../lib/demo';
 import { emptyData } from '../lib/types';
 import { backupDocument, parseBackup } from '../lib/backup';
 import { getShowArt, recordExport, setShowArt as saveShowArt } from '../lib/settings';
+import {
+  BINDER_SORT_OPTIONS,
+  getDefaultBinderSort,
+  getDefaultSetSort,
+  setDefaultBinderSort,
+  setDefaultSetSort,
+  VAULT_SET_SORT_OPTIONS,
+  type BinderCardSort,
+  type VaultSetSort,
+} from '../lib/sort-prefs';
 import { userFacingCollectionCount } from '../lib/stats';
 import { go } from '../lib/useHash';
 import { SyncSettings } from './SyncSettings';
@@ -18,6 +28,9 @@ export function DataPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [drag, setDrag] = useState(false);
   const [showArt, setShowArt] = useState(getShowArt);
+  const [defaultSetSort, setDefaultSetSortState] = useState<VaultSetSort>(getDefaultSetSort);
+  const [defaultBinderSort, setDefaultBinderSortState] = useState<BinderCardSort>(getDefaultBinderSort);
+  const [sortSaved, setSortSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const backupRef = useRef<HTMLInputElement>(null);
   const existing = userFacingCollectionCount(state.data.collections);
@@ -74,6 +87,50 @@ export function DataPage() {
       <h1 className="title">Vault Settings &amp; Backup</h1>
       <BackupBanner />
       {msg && <div className={`notice ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</div>}
+
+      <section className="panel" aria-label="Default sorting preferences">
+        <h2>Default Sorting</h2>
+        <p className="muted small">Remembered across app restarts. You can still switch sorting temporarily inside any shelf or collection without changing these defaults.</p>
+        <div className="settings-sort-grid">
+          <label className="settings-sort-field" htmlFor="setting-default-set-sort">
+            <span className="settings-sort-label">Default Set Sort (Vault Shelves)</span>
+            <select
+              id="setting-default-set-sort"
+              className="input"
+              value={defaultSetSort}
+              onChange={(e) => {
+                const next = e.target.value as VaultSetSort;
+                setDefaultSetSort(next);
+                setDefaultSetSortState(next);
+                setSortSaved(true);
+              }}
+            >
+              {VAULT_SET_SORT_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>{o.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="settings-sort-field" htmlFor="setting-default-binder-sort">
+            <span className="settings-sort-label">Default Binder / Collection Sort</span>
+            <select
+              id="setting-default-binder-sort"
+              className="input"
+              value={defaultBinderSort}
+              onChange={(e) => {
+                const next = e.target.value as BinderCardSort;
+                setDefaultBinderSort(next);
+                setDefaultBinderSortState(next);
+                setSortSaved(true);
+              }}
+            >
+              {BINDER_SORT_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>{o.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {sortSaved && <p className="muted small settings-sort-saved" role="status">Default sort saved — remembered across restarts.</p>}
+      </section>
 
       <section className="panel">
         <h2>Import from your spreadsheet</h2>

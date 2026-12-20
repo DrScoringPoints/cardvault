@@ -1,5 +1,6 @@
 import type { Collection } from './types';
 import { computeStats } from './stats';
+import { DEFAULT_VAULT_SET_SORT, sortVaultSets, type VaultSetSort } from './sort-prefs';
 
 export type VaultEraId =
   | 'started'
@@ -68,7 +69,7 @@ export interface EraDrawerGroup {
   totalCards: number;
 }
 
-export function buildEraDrawers(collections: Collection[]): EraDrawerGroup[] {
+export function buildEraDrawers(collections: Collection[], sort: VaultSetSort = DEFAULT_VAULT_SET_SORT): EraDrawerGroup[] {
   const nonBinders = collections.filter((c) => c.kind !== 'binder');
   const buckets = new Map<VaultEraId, Collection[]>();
   for (const e of VAULT_ERAS) buckets.set(e.id, []);
@@ -79,26 +80,8 @@ export function buildEraDrawers(collections: Collection[]): EraDrawerGroup[] {
     buckets.get(eraId)!.push(col);
   }
 
-  // Sort each bucket: started sets first, then newest release date or alphabetical.
-  const sortCols = (list: Collection[], eraId: VaultEraId) =>
-    [...list].sort((a, b) => {
-      if (eraId !== 'started') {
-        const as = isStartedSet(a) ? 0 : 1;
-        const bs = isStartedSet(b) ? 0 : 1;
-        if (as !== bs) return as - bs;
-      }
-      const ad = a.tcgDate ?? '';
-      const bd = b.tcgDate ?? '';
-      if (eraId === 'modern' || eraId === 'started') {
-        if (ad !== bd) return bd.localeCompare(ad);
-      } else if (ad !== bd) {
-        return ad.localeCompare(bd);
-      }
-      return a.name.localeCompare(b.name);
-    });
-
   return VAULT_ERAS.map((era) => {
-    const cols = sortCols(buckets.get(era.id) ?? [], era.id);
+    const cols = sortVaultSets(buckets.get(era.id) ?? [], sort);
     let ownedCards = 0;
     let totalCards = 0;
     for (const c of cols) {

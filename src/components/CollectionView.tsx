@@ -6,7 +6,8 @@ import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, usesS
 import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
-import { COLLECTION_DEFAULT_SORT, itemsOf, useFilters, useFiltered, type Item } from '../lib/filter';
+import { itemsOf, useFilters, useFiltered, type Item, type Sort } from '../lib/filter';
+import { BINDER_SORT_OPTIONS, getDefaultBinderSort, SORT_PREFS_EVENT, type BinderCardSort } from '../lib/sort-prefs';
 import { BinderPicker } from './BinderPicker';
 import { isPersonalBinder } from '../lib/binders';
 import { BinderView } from './BinderView';
@@ -29,7 +30,21 @@ import { useStayInAddBox } from '../lib/stay-in-add-box';
 export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', focusKey = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string; initialLetter?: string; focusKey?: string }) {
   const { state, dispatch } = useStore();
   const col = state.data.collections.find((c) => c.id === id);
-  const [f, set] = useFilters({ groupBy: 'none', q: initialQ, sort: COLLECTION_DEFAULT_SORT });
+  const [defaultBinderSort, setDefaultBinderSort] = useState<BinderCardSort>(getDefaultBinderSort);
+  const [f, set] = useFilters({ groupBy: 'none', q: initialQ, sort: getDefaultBinderSort() });
+  const isTempSort = f.sort !== defaultBinderSort;
+  useEffect(() => {
+    const onPref = () => setDefaultBinderSort(getDefaultBinderSort());
+    window.addEventListener(SORT_PREFS_EVENT, onPref);
+    window.addEventListener('storage', onPref);
+    return () => {
+      window.removeEventListener(SORT_PREFS_EVENT, onPref);
+      window.removeEventListener('storage', onPref);
+    };
+  }, []);
+  useEffect(() => {
+    set({ sort: defaultBinderSort });
+  }, [id, defaultBinderSort]);
   const [more, setMore] = useState(false);
   const [allRar, setAllRar] = useState(false);
   const [viewMode, setViewMode] = useState<'trunk' | 'list' | 'binder'>(() => {
@@ -286,7 +301,19 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
             aria-label="Cycle owned filter">
             {trunkOwnedOnly === 'all' ? 'All' : trunkOwnedOnly === 'missing' ? 'Missing' : 'Owned'}
           </button>
-          <button type="button" className="tf-trunk-chip tf-trunk-info" onClick={() => setSetInfoOpen(true)}>Set Info</button>
+          <select
+            className={'tf-trunk-sort' + (isTempSort ? ' is-temp' : '')}
+            value={f.sort}
+            onChange={(e) => set({ sort: e.target.value as Sort })}
+            aria-label="Sort cards (temporary)"
+            data-temp-sort={isTempSort ? 'true' : 'false'}
+            title={isTempSort ? 'Temporary sort for this visit — change default in Settings' : 'Sort cards for this visit (change default in Settings)'}
+          >
+            {BINDER_SORT_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>{isTempSort && f.sort === o.id ? '★ ' + o.shortLabel : o.shortLabel}</option>
+            ))}
+          </select>
+          <button type="button" className="tf-trunk-chip tf-trunk-info" onClick={() => setSetInfoOpen(true)}>Info</button>
           <button type="button" className="tf-trunk-arrow" disabled={!nav.next} onClick={goNext}
             aria-label={nav.next ? 'Next set: ' + nav.next.name : 'No next set'} title={nav.next?.name}>Next →</button>
         </div>
@@ -492,7 +519,7 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
         </p>
       )}
 
-      <FilterBar f={f} set={set} rarities={rar.map((r) => r.rarity)} groupOptions />
+      <FilterBar f={f} set={set} rarities={rar.map((r) => r.rarity)} groupOptions tempSort={isTempSort} />
       <div className="muted small count">{shown.length.toLocaleString()} cards{viewNeed.text ? ` · ${viewNeed.text}` : ''}{viewNeed.note ? ` · ${viewNeed.note}` : ''}</div>
       {usesNamePrintings(col) && <p className="muted small">Owned cards show the printing you have (set code, rarity, and 1st Ed or Limited Edition if marked). Tap that line to switch printings. Open a card to compare prices, cheapest first.</p>}
       {isAzBinder && (

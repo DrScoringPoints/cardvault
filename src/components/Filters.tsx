@@ -1,8 +1,8 @@
 import type { FilterState, Sort, Status } from '../lib/filter';
 
-export function FilterBar({ f, set, rarities, hideStatus, groupOptions, showCollectionGroup }: {
+export function FilterBar({ f, set, rarities, hideStatus, groupOptions, showCollectionGroup, tempSort }: {
   f: FilterState; set: (p: Partial<FilterState>) => void; rarities: string[]; hideStatus?: boolean;
-  groupOptions?: boolean; showCollectionGroup?: boolean;
+  groupOptions?: boolean; showCollectionGroup?: boolean; tempSort?: boolean;
 }) {
   return (
     <div className="filters">
@@ -18,12 +18,20 @@ export function FilterBar({ f, set, rarities, hideStatus, groupOptions, showColl
         <option value="">All rarities</option>
         {rarities.map((r) => <option key={r}>{r}</option>)}
       </select>
-      <select className="input" value={f.sort} onChange={(e) => set({ sort: e.target.value as Sort })} aria-label="Sort">
-        <option value="sheet">Sheet order</option>
-        <option value="name">Name A–Z</option>
+      <select
+        className={'input sort-select' + (tempSort ? ' is-temp' : '')}
+        value={f.sort}
+        onChange={(e) => set({ sort: e.target.value as Sort })}
+        aria-label="Sort cards (temporary)"
+        data-temp-sort={tempSort ? 'true' : 'false'}
+        title={tempSort ? 'Temporary sort (resets when you leave; change default in Settings)' : 'Sort cards for this visit (change default in Settings)'}
+      >
         <option value="number">Set number</option>
+        <option value="rarity-desc">Rarity (highest first)</option>
         <option value="price-desc">Price high → low</option>
         <option value="price-asc">Price low → high</option>
+        <option value="name">Name A–Z</option>
+        <option value="sheet">Sheet order</option>
         <option value="added-desc">Date added (newest)</option>
       </select>
       {groupOptions && (
