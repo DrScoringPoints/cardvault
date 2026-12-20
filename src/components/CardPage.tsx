@@ -217,7 +217,7 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
   }, [printings]);
 
   return (
-    <>
+    <div className="card-page">
       <a className="back" href="#/search">← Search</a>
       <h1 className="title">{name}</h1>
       {scan && <ScanPanel code={scan} printings={printings} ownedHits={ownedHits} ready={load.s === 'ok'} />}
@@ -329,6 +329,6 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
           {load.s === 'ok' && !printings.length && <div className="empty">No set printings returned.</div>}
         </div>
       </section>
-    </>
+    </div>
   );
 }

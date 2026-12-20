@@ -30,7 +30,13 @@ export function shortRarityLabel(rarity: string): string {
   else if (low.includes('platinum secret')) out = 'PlScR';
   else if (low.includes('prismatic secret')) out = 'PScR';
   else if (low.includes('secret')) out = 'ScR';
-  else if (low.startsWith('duel terminal')) out = low.replace('duel terminal', 'DT').replace(/\s*rare/g, '').replace(/\s+/g, ' ').trim();
+  else if (low.startsWith('duel terminal')) {
+    if (low.includes('normal parallel')) out = 'DT NPR';
+    else if (low.includes('super parallel')) out = 'DT SPR';
+    else if (low.includes('ultra parallel')) out = 'DT UPR';
+    else if (low.includes('parallel')) out = 'DT PR';
+    else out = 'DT';
+  }
   else if (low.includes('ultra parallel')) out = 'UPR';
   else if (low.includes('ultra')) out = 'UR';
   else if (low.includes('super')) out = 'SR';

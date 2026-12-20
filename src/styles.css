@@ -5510,10 +5510,10 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
 .all-printings-summary b { font-size: 12px; color: #ffe9a3; }
 .all-printings-chips { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .all-printings-chips .chip { flex: 0 0 auto; font-size: 11px; }
-.all-printings-tools { display: flex; gap: 6px; margin: 4px 0 6px; }
-.all-printings-tools .input { min-width: 0; }
-.all-printings-tools input { flex: 1 1 auto; }
-.all-printings-tools select { flex: 0 0 auto; width: 104px; }
+.all-printings-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.all-printings-tools .input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.all-printings-tools input, .vault-theme .all-printings-tools input.input { flex: 1 1 140px; width: auto; min-width: 0; }
+.all-printings-tools select, .vault-theme .all-printings-tools select.input { flex: 0 1 124px; width: 124px; min-width: 0; max-width: 45%; }
 .all-printings-set { display: flex; flex-direction: column; gap: 2px; }
 .all-printings-rarity { align-self: flex-start; font-size: 10px; padding: 0 5px; border-radius: 5px; border: 1px solid rgba(255,255,255,.18); }
 .all-printings-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; color: #f3dc98; font-weight: 800; }
@@ -5561,3 +5561,15 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
 .card-page-hero .card-stats { justify-content: center; }
 .card-page-hero .card-text { font-size: 13px; }
 .card-page-hero + .alt-art, .alt-art { margin-top: 4px; }
+
+/* vc51 nits: keep All Printings toolbar, tile labels and "In your collection" chips inside their panels on phones */
+.all-printings, .all-printings-grid { min-width: 0; max-width: 100%; }
+.printing-tile { min-width: 0; overflow: hidden; }
+.printing-tile > * { max-width: 100%; min-width: 0; }
+.printing-tile-rarity, .printing-tile-code, .printing-tile-variant-label, .printing-tile-price { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; }
+.card-page .panel, .card-page section { min-width: 0; max-width: 100%; }
+.card-page .plain-list, .card-page .plain-list > li { min-width: 0; max-width: 100%; }
+.card-page .check-label { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.card-page .check-label > * { min-width: 0; max-width: 100%; }
+.card-page .printing-chips { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.card-page .chip-print { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

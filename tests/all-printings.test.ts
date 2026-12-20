@@ -71,6 +71,8 @@ describe('vc51 every rarity and art variant gets its own tile', () => {
     expect(artVariantLabel('Rare (Purple Alternate Art)')).toBe('Purple Alt Art');
     expect(artVariantLabel('Ultra Rare')).toBe('');
     expect(shortRarityLabel('Quarter Century Secret Rare')).toBe('QCR');
+    expect(shortRarityLabel('Duel Terminal Normal Parallel Rare')).toBe('DT NPR');
+    expect(shortRarityLabel('Duel Terminal Parallel Rare')).toBe('DT PR');
     expect(shortRarityLabel('Ultra Rare (Extended Art)')).toBe('UR');
     expect(pageCount(59)).toBe(3);
     expect(pageCount(25)).toBe(1);
