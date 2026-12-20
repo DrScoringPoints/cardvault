@@ -146,6 +146,29 @@ function isFoilGrailRarity(rarity: string): boolean {
  * widens into the slot's empty shelf space (never past the slot edges), and the font is sized again.
  */
 const MIN_READABLE = 8;
+/** vc52 (Beat nit): trophy gold label name that wraps to 2 lines and shrinks just enough to show the whole name, never "…". */
+function TrophyPlaqueName({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.removeProperty('font-size');
+      let size = parseFloat(getComputedStyle(el).fontSize) || 8;
+      let guard = 0;
+      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && size > 5 && guard++ < 12) {
+        size -= 0.5;
+        el.style.setProperty('font-size', `${size}px`, 'important');
+      }
+    };
+    fit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (ro && el.parentElement) ro.observe(el.parentElement);
+    return () => ro?.disconnect();
+  }, [name]);
+  return <span ref={ref} className="trophy-name" title={name}>{name}</span>;
+}
+
 function TrophyFallbackName({ name }: { name: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -420,7 +443,7 @@ export function Portfolio() {
                       {foil && <span className="trophy-foil-glint" aria-hidden="true" />}
                     </div>
                     <div className="trophy-plaque">
-                      <span className="trophy-name">{e.name}</span>
+                      <TrophyPlaqueName name={e.name} />
                       <span className="trophy-meta mono">{e.number}{e.rarity ? ` · ${e.rarity}` : ''}</span>
                       <strong className="trophy-val mono">{money(e.value)}</strong>
                     </div>

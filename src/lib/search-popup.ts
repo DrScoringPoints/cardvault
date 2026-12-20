@@ -1,4 +1,5 @@
 import type { Collection } from './types';
+import { scanPath as scanPathForSearch } from './set-code-scan';
 import { foldName } from './name-search';
 
 export const SEARCH_POPUP_MIN = 10;
@@ -103,3 +104,18 @@ export function mergeOnlineCards(base: SearchCardHit[], onlineNames: readonly st
   }
   return [...base, ...extra].slice(0, limit);
 }
+
+/**
+ * vc52 (Beat nit): a query that is a card set code, e.g. "LOB-001", "lob 001", "MAMS-EN007".
+ * Returns the tidied code, or '' when the query is a name / set name instead.
+ */
+export function searchSetCodeQuery(query: string): string {
+  const t = (query ?? '').toUpperCase().replace(/[\u2010-\u2015\u2212_.~]/g, '-').trim().replace(/\s*-\s*/g, '-').replace(/\s+/g, '-');
+  if (/^[A-Z0-9]{2,5}-[A-Z]{0,2}[0-9]{3}$/.test(t) && /[A-Z]/.test(t.split('-')[0])) return t;
+  const m = /^([A-Z0-9]{2,5})([A-Z]{2})([0-9]{3})$/.exec(t);
+  if (m && /[A-Z]/.test(m[1]) && !/^\d+$/.test(m[1])) return `${m[1]}-${m[2]}${m[3]}`;
+  return '';
+}
+
+/** Card page for an exact printing found by set code: viewing only, never adds it to a set. */
+export const searchSetCodePath = (name: string, code: string) => scanPathForSearch(name, code);

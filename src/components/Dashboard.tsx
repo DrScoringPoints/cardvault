@@ -17,7 +17,8 @@ import { playCardFlip, playVaultClick } from '../lib/vault-audio';
 import type { Collection } from '../lib/types';
 import { Empty } from './ui';
 import { loadCardNames, searchCards } from '../lib/ygo';
-import { mergeOnlineCards, rankSearchCards, searchCardPath, shouldOpenSearchPopup, type SearchCardHit } from '../lib/search-popup';
+import { mergeOnlineCards, rankSearchCards, searchCardPath, searchSetCodePath, searchSetCodeQuery, shouldOpenSearchPopup, type SearchCardHit } from '../lib/search-popup';
+import { resolveScan } from '../lib/set-code-scan';
 import { money } from '../lib/stats';
 
 function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number }) {
@@ -134,6 +135,8 @@ export function Dashboard({
   const [popupCards, setPopupCards] = useState<SearchCardHit[]>([]);
   const [popupBusy, setPopupBusy] = useState(false);
   const [scanNote, setScanNote] = useState(false);
+  // vc52: exact card printing found when the query is a set code such as LOB-001.
+  const [popupCode, setPopupCode] = useState<{ code: string; name: string } | null>(null);
   const popupSeq = useRef(0);
   const submitSearch = () => {
     if (!shouldOpenSearchPopup('submit', query)) return;
@@ -141,6 +144,19 @@ export function Dashboard({
     const seq = ++popupSeq.current;
     setPopupQuery(q);
     setPopupBusy(true);
+    setPopupCode(null);
+    const code = searchSetCodeQuery(q);
+    if (code) {
+      void (async () => {
+        try {
+          const hit = await resolveScan([code], state.data.collections);
+          if (seq !== popupSeq.current) return;
+          if (hit.name) setPopupCode({ code: hit.code || code, name: hit.name });
+        } catch { /* offline and unknown locally: fall through to the empty message */ }
+        if (seq === popupSeq.current) setPopupBusy(false);
+      })();
+      return;
+    }
     void (async () => {
       const names = (await loadCardNames()) ?? [];
       if (seq !== popupSeq.current) return;
@@ -157,7 +173,7 @@ export function Dashboard({
       if (seq === popupSeq.current) setPopupBusy(false);
     })();
   };
-  const closePopup = () => { popupSeq.current++; setPopupQuery(null); setPopupCards([]); setPopupBusy(false); };
+  const closePopup = () => { popupSeq.current++; setPopupQuery(null); setPopupCards([]); setPopupCode(null); setPopupBusy(false); };
   useEffect(() => {
     if (popupQuery == null) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePopup(); };
@@ -434,7 +450,16 @@ export function Dashboard({
               <strong>Cards matching “{popupQuery}”</strong>
               <button type="button" className="vault-search-close" onClick={closePopup} aria-label="Close search results">✕</button>
             </div>
-            {popupCards.length === 0 ? (
+            {popupCode ? (
+              <ul className="vault-search-results">
+                <li>
+                  <button type="button" className="vault-search-result" onClick={() => { const t = popupCode; closePopup(); go(searchSetCodePath(t.name, t.code)); }}>
+                    <span className="vault-search-result-name">{popupCode.name}</span>
+                    <span className="vault-search-result-meta mono">{popupCode.code}</span>
+                  </button>
+                </li>
+              </ul>
+            ) : popupCards.length === 0 ? (
               <p className="muted small">{popupBusy ? 'Searching…' : 'No cards match. Sets matching a code or name are shown on the shelf.'}</p>
             ) : (
               <ul className="vault-search-results">

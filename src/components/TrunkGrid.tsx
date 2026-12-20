@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { sortPriceLabel, type Item } from '../lib/filter';
 import type { Collection } from '../lib/types';
 import { rowKey } from '../lib/row-identity';
-import { isPersonalBinder } from '../lib/binders';
-import { formatBinderCardPrice, formatCardPrice, numberFor, rarityFor } from '../lib/printings';
+import { numberFor, rarityFor } from '../lib/printings';
 import { rarityClass } from '../lib/stats';
 import { getCachedCardId, hydrateCachedCardIds, loadSetArtIds, resolveCardArtId } from '../lib/card-art';
 import { ygoSmallImageUrl } from '../lib/vault-icons';
@@ -32,14 +31,12 @@ function TrunkCardTile({
   item,
   artVersion,
   spotlight,
-  showPrice,
   sortPrice,
   onSelect,
 }: {
   item: Item;
   artVersion: number;
   spotlight: boolean;
-  showPrice: boolean;
   sortPrice?: boolean;
   onSelect: (it: Item) => void;
 }) {
@@ -78,9 +75,6 @@ function TrunkCardTile({
   const owned = Boolean(item.card.owned);
   const rar = rarityFor(item.card, item.col);
   const num = numberFor(item.card, item.col);
-  const price = showPrice
-    ? (isPersonalBinder(item.col) ? formatBinderCardPrice(item.card, item.col) : formatCardPrice(item.card, item.col))
-    : '';
 
   return (
     <button
@@ -109,7 +103,7 @@ function TrunkCardTile({
         {rar && <span className={`trunk-rar-pill ${rarityClass(rar)}`}>{shortRarityLabel(rar)}</span>}
         {sortPrice
           ? <span className={`trunk-price-pill trunk-sort-price mono${sortPriceLabel(item) === '—' ? ' is-unpriced' : ''}`} data-sort-price>{sortPriceLabel(item)}</span>
-          : price && <span className="trunk-price-pill mono">{price}</span>}
+          : null}
       </div>
       <div className="trunk-card-meta">
         <span className="trunk-card-name">{item.card.name}</span>
@@ -175,7 +169,6 @@ export function TrunkGrid({
 
   if (!items.length) return <div className="empty">No cards match the current filter.</div>;
 
-  const personal = isPersonalBinder(col);
   const focusLower = (focusKey ?? '').toLowerCase();
 
   return (
@@ -203,7 +196,6 @@ export function TrunkGrid({
               item={it}
               artVersion={artVersion}
               spotlight={isSpot}
-              showPrice={personal || Boolean(it.card.owned)}
               sortPrice={priceSort}
               onSelect={onSelect}
             />
