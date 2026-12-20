@@ -1,3 +1,5 @@
+import { ExtArtImg } from './ExtArtImg';
+import { extendedArtProductForRow } from '../lib/extended-art';
 import { useEffect, useRef, useState } from 'react';
 import { sortPriceLabel, type Item } from '../lib/filter';
 import type { Collection } from '../lib/types';
@@ -32,10 +34,13 @@ function TrunkCardTile({
   artVersion,
   spotlight,
   sortPrice,
+  showStatus,
   onSelect,
 }: {
   item: Item;
   artVersion: number;
+  showStatus?: boolean;
+  hideToolbar?: boolean;
   spotlight: boolean;
   sortPrice?: boolean;
   onSelect: (it: Item) => void;
@@ -86,9 +91,11 @@ function TrunkCardTile({
       data-row-key={rowKey(item.card)}
     >
       <div className="trunk-card-artbox">
-        {id ? (
-          <img
-            src={ygoSmallImageUrl(id)}
+        {id || extendedArtProductForRow(item.card) ? (
+          <ExtArtImg
+            productId={extendedArtProductForRow(item.card)}
+            small
+            fallback={id ? ygoSmallImageUrl(id) : null}
             alt={item.card.name}
             className="trunk-card-img"
             loading="lazy"
@@ -100,6 +107,7 @@ function TrunkCardTile({
           </div>
         )}
         {owned && <span className="trunk-owned-dot" aria-hidden>✓</span>}
+        {showStatus && <span className={'trunk-az-status ' + (owned ? 'is-owned' : 'is-needed')}>{owned ? 'Owned' : 'Needed'}</span>}
         {rar && <span className={`trunk-rar-pill ${rarityClass(rar)}`}>{shortRarityLabel(rar)}</span>}
         {sortPrice
           ? <span className={`trunk-price-pill trunk-sort-price mono${sortPriceLabel(item) === '—' ? ' is-unpriced' : ''}`} data-sort-price>{sortPriceLabel(item)}</span>
@@ -119,11 +127,16 @@ export function TrunkGrid({
   focusKey,
   onSelect,
   priceSort,
+  showStatus,
+  hideToolbar,
 }: {
   col: Collection;
   items: Item[];
   focusKey?: string;
   onSelect: (it: Item) => void;
+  hideToolbar?: boolean;
+  /** vc57: A to Z search results label each tile Owned / Needed. */
+  showStatus?: boolean;
   priceSort?: boolean;
 }) {
   const [artVersion, setArtVersion] = useState(0);
@@ -173,7 +186,7 @@ export function TrunkGrid({
 
   return (
     <section className="trunk-wrap">
-      <div className="trunk-toolbar">
+      {!hideToolbar && <div className="trunk-toolbar">
         <span className="muted small">
           Tap any card to open its <strong>Card Page</strong> and edit Owned, rarity &amp; values
         </span>
@@ -181,7 +194,7 @@ export function TrunkGrid({
           <button type="button" className={`chip ${density === 'standard' ? 'on' : ''}`} onClick={() => setDens('standard')}>7–8 / row</button>
           <button type="button" className={`chip ${density === 'compact' ? 'on' : ''}`} onClick={() => setDens('compact')}>10 / row</button>
         </div>
-      </div>
+      </div>}
 
       <div className={`trunk-grid density-${density}`}>
         {items.map((it) => {
@@ -197,6 +210,7 @@ export function TrunkGrid({
               artVersion={artVersion}
               spotlight={isSpot}
               sortPrice={priceSort}
+              showStatus={showStatus}
               onSelect={onSelect}
             />
           );

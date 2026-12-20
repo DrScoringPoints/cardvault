@@ -1,0 +1,425 @@
+{
+ "fetchedAt": "2026-12-20T05:41:30.406Z",
+ "source": "https://tcgcsv.com/tcgplayer/2/<group>/products — Extended Art products; image https://tcgplayer-cdn.tcgplayer.com/product/<productId>_400w.jpg",
+ "images": {
+  "BETB-027|starlight rare": 719866,
+  "BETB-027|ultra rare": 719865,
+  "BETB-028|starlight rare": 719869,
+  "BETB-028|ultra rare": 719868,
+  "BETB-036|starlight rare": 719879,
+  "BETB-036|ultra rare (extended art)": 719878,
+  "BETB-044|starlight rare": 719889,
+  "BETB-044|ultra rare (extended art)": 719888,
+  "BETB-081|starlight rare": 719928,
+  "BETB-081|ultra rare (extended art)": 719927,
+  "CORI-022|starlight rare": 702378,
+  "CORI-022|ultra rare": 702376,
+  "CORI-027|starlight rare": 702385,
+  "CORI-027|ultra rare": 702383,
+  "CORI-028|starlight rare": 702388,
+  "CORI-028|ultra rare": 702386,
+  "CORI-081|starlight rare": 702447,
+  "CORI-081|ultra rare (extended art)": 702446,
+  "MAMO-001|starlight rare": 714655,
+  "MAMO-001|ultra rare (extended art)": 714702,
+  "MAMO-002|starlight rare": 714656,
+  "MAMO-002|ultra rare (extended art)": 714704,
+  "MAMO-003|starlight rare": 714657,
+  "MAMO-003|ultra rare (extended art)": 714706,
+  "MAMO-004|starlight rare": 714658,
+  "MAMO-004|ultra rare (extended art)": 714708,
+  "MAMO-005|starlight rare": 714659,
+  "MAMO-005|ultra rare (extended art)": 714710,
+  "MAMO-006|starlight rare": 714660,
+  "MAMO-006|ultra rare (extended art)": 714712,
+  "MAMO-007|starlight rare": 714661,
+  "MAMO-007|ultra rare (extended art)": 714714,
+  "MAMO-008|starlight rare": 714662,
+  "MAMO-008|ultra rare (extended art)": 714716,
+  "MAMO-009|starlight rare": 714663,
+  "MAMO-009|ultra rare (extended art)": 714718,
+  "MAMO-010|starlight rare": 714664,
+  "MAMO-010|ultra rare (extended art)": 714720,
+  "MAMO-011|starlight rare": 714665,
+  "MAMO-011|ultra rare (extended art)": 714722,
+  "MAMO-012|starlight rare": 714666,
+  "MAMO-012|ultra rare (extended art)": 714724,
+  "MAMO-013|starlight rare": 714667,
+  "MAMO-013|ultra rare (extended art)": 714726,
+  "MAMO-014|starlight rare": 714668,
+  "MAMO-014|ultra rare (extended art)": 714728,
+  "MAMO-015|starlight rare": 714669,
+  "MAMO-015|ultra rare (extended art)": 714730,
+  "MAMO-016|starlight rare": 714670,
+  "MAMO-016|ultra rare (extended art)": 714732,
+  "MAMO-017|starlight rare": 714671,
+  "MAMO-017|ultra rare (extended art)": 714734,
+  "MAMO-018|starlight rare": 714672,
+  "MAMO-018|ultra rare (extended art)": 714736,
+  "MAMO-019|starlight rare": 714673,
+  "MAMO-019|ultra rare": 714737,
+  "MAMO-020|starlight rare": 714674,
+  "MAMO-020|ultra rare": 714738,
+  "MAMS-001|ultra rare (extended art)": 731470,
+  "MAMS-002|ultra rare (extended art)": 731474,
+  "MAMS-003|ultra rare (extended art)": 731478,
+  "MAMS-004|ultra rare (extended art)": 731482,
+  "MAMS-005|ultra rare (extended art)": 731486,
+  "MAMS-006|ultra rare (extended art)": 731490,
+  "MAMS-007|ultra rare (extended art)": 731494,
+  "MAMS-008|ultra rare (extended art)": 731498,
+  "MAMS-009|ultra rare (extended art)": 731502,
+  "MAMS-010|ultra rare (extended art)": 731506,
+  "MAMS-011|ultra rare (extended art)": 731510,
+  "MAMS-012|ultra rare (extended art)": 731514,
+  "MAMS-013|ultra rare (extended art)": 731518,
+  "MAMS-014|ultra rare (extended art)": 731522,
+  "MAMS-015|ultra rare (extended art)": 731526,
+  "MAMS-016|ultra rare (extended art)": 731530,
+  "MAMS-017|ultra rare (extended art)": 731534,
+  "MAMS-018|ultra rare (extended art)": 731538,
+  "MAMS-120|ultra rare": 731724,
+  "MAMS-121|ultra rare": 731726,
+  "MAMS-122|ultra rare": 731728,
+  "MAMS-123|ultra rare": 731730,
+  "MAMS-124|ultra rare": 731732,
+  "MAMS-125|ultra rare": 731734,
+  "RA05-141|starlight rare": 687313,
+  "RA05-141|ultra rare": 687314,
+  "RA05-142|starlight rare": 687315,
+  "RA05-142|ultra rare": 687316,
+  "RA05-143|starlight rare": 687317,
+  "RA05-143|ultra rare": 687318,
+  "RA05-144|starlight rare": 687319,
+  "RA05-144|ultra rare": 687320,
+  "RA05-145|starlight rare": 687321,
+  "RA05-145|ultra rare": 687322,
+  "RA05-146|starlight rare": 687323,
+  "RA05-146|ultra rare": 687324,
+  "RA05-147|starlight rare": 687325,
+  "RA05-147|ultra rare": 687326,
+  "RA05-148|starlight rare": 687327,
+  "RA05-148|ultra rare": 687328,
+  "RA05-149|starlight rare": 687329,
+  "RA05-149|ultra rare": 687330,
+  "RA05-150|starlight rare": 687331,
+  "RA05-150|ultra rare": 687332
+ },
+ "arts": [
+  {
+   "code": "BETB-EN027",
+   "name": "The Great Gallant Bandit",
+   "productId": 719865
+  },
+  {
+   "code": "BETB-EN028",
+   "name": "Elemental Saga Doriado",
+   "productId": 719868
+  },
+  {
+   "code": "BETB-EN036",
+   "name": "Red-Eyes Black Dragon Exceed",
+   "productId": 719878
+  },
+  {
+   "code": "BETB-EN044",
+   "name": "CXyz Hope Chaos Barian Dragon",
+   "productId": 719888
+  },
+  {
+   "code": "BETB-EN081",
+   "name": "Audhumla, Progenitor of the Frozen Expanse",
+   "productId": 719927
+  },
+  {
+   "code": "CORI-EN022",
+   "name": "Phara the Primordial Goddess",
+   "productId": 702376
+  },
+  {
+   "code": "CORI-EN027",
+   "name": "Magician of Dark Chaos - Black Chaos",
+   "productId": 702383
+  },
+  {
+   "code": "CORI-EN028",
+   "name": "Black Luster Soldier - Soldier of Light and Darkness",
+   "productId": 702386
+  },
+  {
+   "code": "CORI-EN081",
+   "name": "Witness of the Ancient",
+   "productId": 702446
+  },
+  {
+   "code": "MAMO-EN001",
+   "name": "Dark Magician, the Pharaoh's Servant",
+   "productId": 714702
+  },
+  {
+   "code": "MAMO-EN002",
+   "name": "Kuriboh - Multiply!",
+   "productId": 714704
+  },
+  {
+   "code": "MAMO-EN003",
+   "name": "Dark Magical Curtain",
+   "productId": 714706
+  },
+  {
+   "code": "MAMO-EN004",
+   "name": "Favorite HERO Shining Flare Wingman",
+   "productId": 714708
+  },
+  {
+   "code": "MAMO-EN005",
+   "name": "Favorite HERO Flame Wingman",
+   "productId": 714710
+  },
+  {
+   "code": "MAMO-EN006",
+   "name": "Winged Kuriboh Sabatiel LV10",
+   "productId": 714712
+  },
+  {
+   "code": "MAMO-EN007",
+   "name": "Stardust Dragon - Victim Sanctuary",
+   "productId": 714714
+  },
+  {
+   "code": "MAMO-EN008",
+   "name": "Starjunk Synchron",
+   "productId": 714716
+  },
+  {
+   "code": "MAMO-EN009",
+   "name": "Synchro Emergency",
+   "productId": 714718
+  },
+  {
+   "code": "MAMO-EN010",
+   "name": "Number 39: Utopia, Emissary of Light",
+   "productId": 714720
+  },
+  {
+   "code": "MAMO-EN011",
+   "name": "Gagaga Magician - Gagaga Magic",
+   "productId": 714722
+  },
+  {
+   "code": "MAMO-EN012",
+   "name": "Gagaga Girl - Cell Phone Subtraction",
+   "productId": 714724
+  },
+  {
+   "code": "MAMO-EN013",
+   "name": "Odd-Eyes Pendulum Dragon, Four Heavenly Dragons",
+   "productId": 714726
+  },
+  {
+   "code": "MAMO-EN014",
+   "name": "Horoscope Sorcerer, the Stargazer Magician",
+   "productId": 714728
+  },
+  {
+   "code": "MAMO-EN015",
+   "name": "Astrograph Sorcerer, the Starfrost Magician",
+   "productId": 714730
+  },
+  {
+   "code": "MAMO-EN016",
+   "name": "Decode Talker Integration",
+   "productId": 714732
+  },
+  {
+   "code": "MAMO-EN017",
+   "name": "Cyberse Code Magician",
+   "productId": 714734
+  },
+  {
+   "code": "MAMO-EN018",
+   "name": "Cyberse Contract Witch",
+   "productId": 714736
+  },
+  {
+   "code": "MAMO-EN019",
+   "name": "Sky Striker Mecha - Widow Anchor",
+   "productId": 714737
+  },
+  {
+   "code": "MAMO-EN020",
+   "name": "Sky Striker Mobilize - Linkage!",
+   "productId": 714738
+  },
+  {
+   "code": "MAMS-EN001",
+   "name": "Blue-Eyes White Dragon, the White Phantom Beast",
+   "productId": 731470
+  },
+  {
+   "code": "MAMS-EN002",
+   "name": "Deep-Eyes White Dragon, the Blue Abyss",
+   "productId": 731474
+  },
+  {
+   "code": "MAMS-EN003",
+   "name": "The Guiding Flute of Summoning Dragons",
+   "productId": 731478
+  },
+  {
+   "code": "MAMS-EN004",
+   "name": "Cyber End Dragon, the Final Strike Dragon",
+   "productId": 731482
+  },
+  {
+   "code": "MAMS-EN005",
+   "name": "Cyber Dragon, the Luminous Mech Dragon",
+   "productId": 731486
+  },
+  {
+   "code": "MAMS-EN006",
+   "name": "Future Fusion Nova",
+   "productId": 731490
+  },
+  {
+   "code": "MAMS-EN007",
+   "name": "Crimson Dragon Quetzalcoatl",
+   "productId": 731494
+  },
+  {
+   "code": "MAMS-EN008",
+   "name": "Red Nova Dragon - Burning Soul",
+   "productId": 731498
+  },
+  {
+   "code": "MAMS-EN009",
+   "name": "Red Dragon Archfiend's Chains",
+   "productId": 731502
+  },
+  {
+   "code": "MAMS-EN010",
+   "name": "Neo Galaxy-Eyes Photon Dragon - Photon Howling",
+   "productId": 731506
+  },
+  {
+   "code": "MAMS-EN011",
+   "name": "Galaxy-Eyes Photon Change Dragon",
+   "productId": 731510
+  },
+  {
+   "code": "MAMS-EN012",
+   "name": "Galaxy Defense Robot Orbital 7",
+   "productId": 731514
+  },
+  {
+   "code": "MAMS-EN013",
+   "name": "Starving Venom Fusion Dragon, Four Heavenly Dragons",
+   "productId": 731518
+  },
+  {
+   "code": "MAMS-EN014",
+   "name": "Clear Wing Synchro Dragon, Four Heavenly Dragons",
+   "productId": 731522
+  },
+  {
+   "code": "MAMS-EN015",
+   "name": "Dark Rebellion Xyz Dragon, Four Heavenly Dragons",
+   "productId": 731526
+  },
+  {
+   "code": "MAMS-EN016",
+   "name": "Borreload Liberator Dragon",
+   "productId": 731530
+  },
+  {
+   "code": "MAMS-EN017",
+   "name": "Rokket Barrage",
+   "productId": 731534
+  },
+  {
+   "code": "MAMS-EN018",
+   "name": "Triple Borrel Launch",
+   "productId": 731538
+  },
+  {
+   "code": "MAMS-EN120",
+   "name": "Blue-Eyes Toon Dragon",
+   "productId": 731724
+  },
+  {
+   "code": "MAMS-EN121",
+   "name": "Toon Dark Magician Girl",
+   "productId": 731726
+  },
+  {
+   "code": "MAMS-EN122",
+   "name": "Witchcrafter Madame Verre",
+   "productId": 731728
+  },
+  {
+   "code": "MAMS-EN123",
+   "name": "Witchcrafter Vice-Madame",
+   "productId": 731730
+  },
+  {
+   "code": "MAMS-EN124",
+   "name": "Unchained Abomination",
+   "productId": 731732
+  },
+  {
+   "code": "MAMS-EN125",
+   "name": "Unchained Soul Lord of Yama",
+   "productId": 731734
+  },
+  {
+   "code": "RA05-EN141",
+   "name": "Red-Eyes Dark Dragoon",
+   "productId": 687314
+  },
+  {
+   "code": "RA05-EN142",
+   "name": "Wake Up Your Elemental HERO",
+   "productId": 687316
+  },
+  {
+   "code": "RA05-EN143",
+   "name": "Shooting Quasar Dragon",
+   "productId": 687318
+  },
+  {
+   "code": "RA05-EN144",
+   "name": "Number 99: Utopia Dragonar",
+   "productId": 687320
+  },
+  {
+   "code": "RA05-EN145",
+   "name": "Odd-Eyes Arcray Dragon",
+   "productId": 687322
+  },
+  {
+   "code": "RA05-EN146",
+   "name": "Firewall Dragon Singularity",
+   "productId": 687324
+  },
+  {
+   "code": "RA05-EN147",
+   "name": "Kurikara Divincarnate",
+   "productId": 687326
+  },
+  {
+   "code": "RA05-EN148",
+   "name": "Mirrorjade the Iceblade Dragon",
+   "productId": 687328
+  },
+  {
+   "code": "RA05-EN149",
+   "name": "Super Polymerization",
+   "productId": 687330
+  },
+  {
+   "code": "RA05-EN150",
+   "name": "Dominus Purge",
+   "productId": 687332
+  }
+ ]
+}

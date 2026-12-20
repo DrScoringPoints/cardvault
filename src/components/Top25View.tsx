@@ -7,6 +7,8 @@ import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/
 import { playCardFlip } from '../lib/vault-audio';
 import { go } from '../lib/useHash';
 import { cardPagePath } from '../lib/card-page-path';
+import { ExtArtImg } from './ExtArtImg';
+import { extendedArtProductForRow } from '../lib/extended-art';
 
 function cardThumbUrl(id: number): string {
   return `https://images.ygoprodeck.com/images/cards_small/${id}.jpg`;
@@ -88,9 +90,11 @@ export function Top25View() {
             <div className="vault-champ-crown" aria-hidden="true">👑</div>
             <div className="vault-champ-rank mono">#1</div>
             <div className="vault-champ-crystal">
-              {getCachedCardId(champion.entry.name) ? (
-                <img
-                  src={cardThumbUrl(getCachedCardId(champion.entry.name)!)}
+              {getCachedCardId(champion.entry.name) || extendedArtProductForRow(champion.entry) ? (
+                <ExtArtImg
+                  productId={extendedArtProductForRow(champion.entry)}
+                  small
+                  fallback={getCachedCardId(champion.entry.name) ? cardThumbUrl(getCachedCardId(champion.entry.name)!) : null}
                   alt={champion.entry.name}
                   loading="lazy"
                   decoding="async"
@@ -119,8 +123,8 @@ export function Top25View() {
                   onClick={() => openDetail(item)}
                 >
                   <div className="poll-thumb vault-crystal-thumb">
-                    {cid ? (
-                      <img src={cardThumbUrl(cid)} alt="" loading="lazy" decoding="async" />
+                    {cid || extendedArtProductForRow(item.entry) ? (
+                      <ExtArtImg productId={extendedArtProductForRow(item.entry)} small fallback={cid ? cardThumbUrl(cid) : null} alt="" loading="lazy" decoding="async" />
                     ) : (
                       <span className="poll-thumb-fallback">#{item.rank}</span>
                     )}
@@ -158,8 +162,8 @@ export function Top25View() {
                       onClick={() => openDetail(item)}
                     >
                       <div className="poll-thumb vault-crystal-thumb">
-                        {cid ? (
-                          <img src={cardThumbUrl(cid)} alt="" loading="lazy" decoding="async" />
+                        {cid || extendedArtProductForRow(item.entry) ? (
+                          <ExtArtImg productId={extendedArtProductForRow(item.entry)} small fallback={cid ? cardThumbUrl(cid) : null} alt="" loading="lazy" decoding="async" />
                         ) : (
                           <span className="poll-thumb-fallback">#{item.rank}</span>
                         )}

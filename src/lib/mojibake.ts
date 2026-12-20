@@ -1,4 +1,5 @@
 import type { AppData, Card, Collection, Trunk } from './types';
+import { dedupeSetCollections } from './set-code-dedupe';
 
 /**
  * Marks left when UTF-8 was read as Latin-1/Windows-1252:
@@ -113,6 +114,10 @@ export function repairCollectionData(data: AppData): { data: AppData; changed: b
   const flag = { changed: false };
   const collections = data.collections.map((c) => fixCollection(c, flag));
   const trunks = data.trunks.map((t) => fixTrunk(t, flag));
+  const fixed = flag.changed ? { ...data, collections, trunks } : data;
+  // vc57: one slot per set code in standard sets (sheet '<card> (extended art)' rows merged into the catalog row).
+  const deduped = dedupeSetCollections(fixed);
+  if (deduped !== fixed) return { data: deduped, changed: true };
   if (!flag.changed) return { data, changed: false };
-  return { data: { ...data, collections, trunks }, changed: true };
+  return { data: fixed, changed: true };
 }

@@ -1,4 +1,5 @@
 import { dropAzRowsInSets } from './binder-dedupe';
+import { baseNameOf, dedupeSetCodeRows, dedupeSetCollections } from './set-code-dedupe';
 import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
 import { slug } from './importer';
@@ -241,17 +242,18 @@ export function catalogCodesFrom(sets: TcgSet[]): string[] {
 export function attachSetCards(col: Collection, incoming: Card[]): Collection {
   // Guard: typo-prefix rows saved by vc18 (GTP2 in GFP2) are dropped before any saved row is matched, so a suffix match
   // can't hand a typo row's mark to a different-numbered row.
-  col = dropTypoPrefixRows(col);
-  const byKey = new Map(col.cards.map((c) => [`${c.number}|${c.name}`.toLowerCase(), c]));
+  col = dedupeSetCodeRows(dropTypoPrefixRows(col));
+  // vc57: a saved sheet row '<card> (extended art)' is the same set slot as the catalog row of that code.
+  const byKey = new Map(col.cards.map((c) => [`${c.number}|${baseNameOf(c.name)}`.toLowerCase(), c]));
   const byName = new Map<string, Card[]>();
   for (const c of col.cards) {
-    const k = c.name.toLowerCase();
+    const k = baseNameOf(c.name).toLowerCase();
     byName.set(k, [...(byName.get(k) ?? []), c]);
   }
   const bySuffix = new Map<string, Card>();
   for (const c of col.cards) {
     const suffix = numberSuffix(c.number);
-    if (suffix != null) bySuffix.set(`${suffix}|${c.name}`.toLowerCase(), c);
+    if (suffix != null) bySuffix.set(`${suffix}|${baseNameOf(c.name)}`.toLowerCase(), c);
   }
   // A saved row can be claimed by only one incoming row. A card listed twice in one set under two codes
   // (Uria: MZMU-EN000 Starlight Rare and MZMU-EN074 Rare) must not copy the first row's mark onto the second.
@@ -259,8 +261,8 @@ export function attachSetCards(col: Collection, incoming: Card[]): Collection {
   const claim = (c: Card | undefined) => (c && !claimed.has(c) ? c : undefined);
   const cards = incoming.map((c, i) => {
     const suffix = numberSuffix(c.number);
-    const exact = claim(byKey.get(`${c.number}|${c.name}`.toLowerCase()));
-    let prev = exact ?? claim(suffix != null ? bySuffix.get(`${suffix}|${c.name}`.toLowerCase()) : undefined);
+    const exact = claim(byKey.get(`${c.number}|${baseNameOf(c.name)}`.toLowerCase()));
+    let prev = exact ?? claim(suffix != null ? bySuffix.get(`${suffix}|${baseNameOf(c.name)}`.toLowerCase()) : undefined);
     if (!prev) {
       // Name-only match (old rows saved without this code): never a saved row that carries a different code,
       // and never when this incoming row's code is already saved under another row.
@@ -282,7 +284,9 @@ export function attachSetCards(col: Collection, incoming: Card[]): Collection {
     const saved = (merged.ownedPrinting ?? '').split('|');
     if (saved.length === 2 && saved[0].toUpperCase() === (merged.number || '').toUpperCase()) {
       const listed = (merged.printings ?? []).find((q) => samePrintingId(q.id, merged.ownedPrinting))?.rarity;
-      const rar = listed ?? canonicalRarity(merged.number, saved[1]);
+      // vc57: a saved mark stores the rarity lower-cased ('ultra rare (extended art)'); show it in normal spelling.
+      const titled = canonicalRarity(merged.number, saved[1]).replace(/\b[a-z]/g, (ch, i, str) => (i > 0 && str[i - 1] === "'" ? ch : ch.toUpperCase()));
+      const rar = listed ?? titled;
       // Keep the stored spelling when it is the same rarity.
       if (rar && rarityKey(rar) !== rarityKey(merged.rarity)) merged.rarity = rar;
     }
@@ -431,7 +435,7 @@ export function guardCollectionRows<T extends { collections: Collection[] }>(dat
     return next;
   });
   const guarded = changed ? { ...data, collections } : data;
-  return dropAzRowsInSets(guarded).data;
+  return dedupeSetCollections(dropAzRowsInSets(guarded).data);
 }
 
 

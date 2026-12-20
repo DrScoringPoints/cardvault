@@ -5699,3 +5699,18 @@ button.back.card-page-back { background: none; border: 0; padding: 0; font: inhe
   .tf-trunk-tools { flex-wrap: wrap; }
   .tf-trunk-tools .tf-trunk-search { flex: 1 0 100%; order: -1; font-size: 13px; }
 }
+
+/* vc57: Extended Art thumbnails in the Card Page Artworks strip */
+.alt-art-thumb-ext { position: relative; }
+.alt-art-ext-badge { position: absolute; left: 1px; top: 1px; font-size: 7px; font-weight: 900; padding: 0 2px; border-radius: 3px; color: #fff; background: rgba(124,92,255,.9); line-height: 1.3; }
+
+/* vc57: cleaned-up A to Z binder — search + Owned / Needed / All only */
+.set-nav-az { justify-content: flex-start; }
+.az-clean-tools { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 6px; }
+.az-clean-search { width: 100%; box-sizing: border-box; }
+.az-clean-status { align-self: flex-start; }
+.az-search-status { margin: 2px 0 6px; font-size: 13px; color: #e8dcb8; }
+.az-needed-count { color: #f0b35a; }
+.trunk-az-status { position: absolute; left: 2px; bottom: 2px; z-index: 2; font-size: 8px; font-weight: 900; line-height: 1.3; padding: 0 3px; border-radius: 3px; letter-spacing: .02em; }
+.trunk-az-status.is-owned { color: #062b12; background: #5fe08a; }
+.trunk-az-status.is-needed { color: #2b1a06; background: #f0b35a; }

@@ -1,3 +1,5 @@
+import { ExtArtImg } from './ExtArtImg';
+import { extendedArtProductForRow } from '../lib/extended-art';
 import { useEffect, useMemo, useState } from 'react';
 import { binderStats, groupSetsByBinder, isPersonalBinder, setIsStarted, standaloneBinders, visibleNoneBinderSets } from '../lib/binders';
 import { SPECIAL_BINDER_ID } from '../lib/binder-dedupe';
@@ -149,9 +151,11 @@ export function BindersView() {
                     onClick={() => { playCardFlip(); go(`/card/${encodeURIComponent(card.name)}`); }}
                     aria-label={card.name}
                   >
-                    {cid ? (
-                      <img
-                        src={`https://images.ygoprodeck.com/images/cards_small/${cid}.jpg`}
+                    {cid || extendedArtProductForRow(card) ? (
+                      <ExtArtImg
+                        productId={extendedArtProductForRow(card)}
+                        small
+                        fallback={cid ? `https://images.ygoprodeck.com/images/cards_small/${cid}.jpg` : null}
                         alt={card.name}
                         className="vault-pocket-card-img"
                         loading="lazy"

@@ -89,3 +89,9 @@ export function sortPriceLabel(it: Item): string {
   const p = priceFor(it.card, it.col);
   return p != null && Number.isFinite(p) ? money(p) : '—';
 }
+
+/** vc57: the A to Z binder opens on Owned cards; while a search is typed every match shows (owned and needed) with its status. */
+export const AZ_DEFAULT_STATUS: Status = 'owned';
+export function azEffectiveStatus(status: Status, q: string): Status {
+  return q.trim() ? 'all' : status;
+}

@@ -117,3 +117,11 @@ try {
   if (existsSync(namesPath)) console.error(`card names refresh failed (${err.message}); keeping existing list`);
   else throw err;
 }
+
+// vc57: keep the Extended Art scan map (src/data/extended-art-images.json) in step with the price snapshot.
+try {
+  const { refreshExtendedArtImages } = await import('./refresh-extended-art-images.mjs');
+  await refreshExtendedArtImages();
+} catch (err) {
+  console.error('extended art image refresh failed (' + err.message + ')');
+}

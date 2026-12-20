@@ -6,7 +6,7 @@ import { completionCost, formatCostToComplete, lowOnly, numberFor, rarityFor, us
 import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
-import { isPriceSort, itemsOf, useFilters, useFiltered, type Item, type Sort } from '../lib/filter';
+import { AZ_DEFAULT_STATUS, azEffectiveStatus, isPriceSort, itemsOf, useFilters, useFiltered, type Item, type Sort } from '../lib/filter';
 import { BINDER_SORT_OPTIONS, getDefaultBinderSort, SORT_PREFS_EVENT, type BinderCardSort } from '../lib/sort-prefs';
 import { BinderPicker } from './BinderPicker';
 import { isPersonalBinder } from '../lib/binders';
@@ -27,11 +27,13 @@ import { neighborCollections, readDashboardFilter } from '../lib/dashboard-order
 import { defaultOwnedEdition, formatPrintingPrices, isLimitedEditionPrinting, isLimitedEditionProduct } from '../lib/limited-edition';
 import { useStayInAddBox } from '../lib/stay-in-add-box';
 
+const azCountLabel = (n: number, status: string) => n.toLocaleString() + (status === 'owned' ? ' owned' : status === 'needed' ? ' needed' : '') + ' cards';
+
 export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLetter = '', focusKey = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string; initialLetter?: string; focusKey?: string }) {
   const { state, dispatch } = useStore();
   const col = state.data.collections.find((c) => c.id === id);
   const [defaultBinderSort, setDefaultBinderSort] = useState<BinderCardSort>(getDefaultBinderSort);
-  const [f, set] = useFilters({ groupBy: 'none', q: initialQ, sort: getDefaultBinderSort() });
+  const [f, set] = useFilters({ groupBy: 'none', q: initialQ, sort: getDefaultBinderSort(), ...(id === SPECIAL_BINDER_ID ? { status: AZ_DEFAULT_STATUS } : {}) });
   const isTempSort = f.sort !== defaultBinderSort;
   useEffect(() => {
     const onPref = () => setDefaultBinderSort(getDefaultBinderSort());
@@ -69,6 +71,8 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
   const addBox = useStayInAddBox();
   const items = useMemo(() => (col ? itemsOf([col]) : []), [col]);
   const isAzBinder = Boolean(col && (col.id === SPECIAL_BINDER_ID || /special binder|a.?z/i.test(col.name)));
+  // vc57 (Devin: A to Z defaults to owned cards; searching shows owned or needed even while Owned is selected).
+  const azSearching = isAzBinder && f.q.trim().length > 0;
   const azCounts = useMemo(() => {
     const map = new Map<string, number>();
     if (!isAzBinder) return map;
@@ -79,7 +83,8 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
     }
     return map;
   }, [isAzBinder, items]);
-  const filteredRaw = useFiltered(items, f);
+  // While searching A to Z, ignore the Owned / Needed / All choice so every match shows with its status.
+  const filteredRaw = useFiltered(items, azSearching ? { ...f, status: azEffectiveStatus(f.status, f.q) } : f);
   const shown = useMemo(() => {
     if (!isAzBinder || !azLetter) return filteredRaw;
     return filteredRaw.filter((it) => {
@@ -359,8 +364,9 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
 
   return (
     <>
-      <nav className="set-nav" aria-label="Nearby collections">
+      <nav className={'set-nav' + (isAzBinder ? ' set-nav-az' : '')} aria-label="Nearby collections">
         <a className="back" href={col.kind === 'binder' ? '#/binders' : '#/collections'}>← {col.kind === 'binder' ? 'Binders' : 'Collections'}</a>
+        {!isAzBinder && (<>
         <div className="set-nav-arrows">
           <button
             type="button"
@@ -386,6 +392,7 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
           </button>
         </div>
         <span className="muted small set-nav-hint">Swipe left or right on this bar or the summary to change sets (swipes over the card list scroll instead) · ← → keys on a keyboard</span>
+        </>)}
       </nav>
       <section className={`summary ${isPersonalBinder(col) ? 'summary-golden-safe' : isAzBinder ? 'summary-az-shelf' : 'summary-vault'}`} data-set-nav-swipe>
         {!isPersonalBinder(col) && <Ring pct={stats.pct} />}
@@ -423,7 +430,7 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
       {loadingSet && <p className="muted">{col.cards.length && needsPrintingHydration(col) && !setListNeedsReload(col) ? 'Loading printing prices…' : 'Loading the card list for this set…'}</p>}
       {loadErr && <div className="notice bad">{loadErr}</div>}
 
-      {usesNamePrintings(col) && (
+      {usesNamePrintings(col) && !isAzBinder && (
         <section className="panel quick-add">
           <h2>Add a card</h2>
           <p className="muted small">Search any card by name or set code, pick the printing, and add it here. New cards are marked owned with today’s date and the current market price as the cost basis.</p>
@@ -498,7 +505,7 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
         </section>
       )}
 
-      <section className="rarity-bars">
+      {!isAzBinder && <section className="rarity-bars">
         {rar.slice(0, allRar ? rar.length : 6).map((r) => (
           <div key={r.rarity} className="rbar">
             <Rarity r={r.rarity} />
@@ -507,17 +514,49 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
           </div>
         ))}
         {rar.length > 6 && <button className="btn ghost small" onClick={() => setAllRar(!allRar)}>{allRar ? 'Fewer rarities' : `+${rar.length - 6} more rarities`}</button>}
-      </section>
+      </section>}
 
-      {col.description && (
+      {col.description && !isAzBinder && (
         <p className="muted small desc" onClick={() => setMore(!more)} style={{ cursor: 'pointer' }}>
           {more || col.description.length < 220 ? col.description : `${col.description.slice(0, 200)}… (tap to expand)`}
         </p>
       )}
 
-      <FilterBar f={f} set={set} rarities={rar.map((r) => r.rarity)} groupOptions tempSort={isTempSort} />
-      <div className="muted small count">{shown.length.toLocaleString()} cards{viewNeed.text ? ` · ${viewNeed.text}` : ''}{viewNeed.note ? ` · ${viewNeed.note}` : ''}</div>
-      {usesNamePrintings(col) && <p className="muted small">Owned cards show the printing you have (set code, rarity, and 1st Ed or Limited Edition if marked). Tap that line to switch printings. Open a card to compare prices, cheapest first.</p>}
+      {isAzBinder ? (
+        <div className="az-clean-tools" aria-label="A to Z search and status">
+          <input
+            className="input az-clean-search"
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder="Search A to Z by name or set code…"
+            value={f.q}
+            onChange={(e) => set({ q: e.target.value })}
+            aria-label="Search the A to Z binder"
+          />
+          <div className="seg az-clean-status" role="group" aria-label="Show">
+            {(['owned', 'needed', 'all'] as const).map((st) => (
+              <button key={st} type="button" className={!azSearching && f.status === st ? 'on' : ''} aria-pressed={!azSearching && f.status === st} onClick={() => set({ status: st, ...(azSearching ? { q: '' } : {}) })}>
+                {st === 'owned' ? 'Owned' : st === 'needed' ? 'Needed' : 'All'}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : <FilterBar f={f} set={set} rarities={rar.map((r) => r.rarity)} groupOptions tempSort={isTempSort} />}
+      {azSearching && (
+        <div className="az-search-status" role="status" aria-label="A to Z search results">
+          {shown.length === 0 ? (
+            <span>No card in A to Z matches “{f.q.trim()}”.</span>
+          ) : (
+            <span>
+              <b className="mono">{shown.length}</b> match{shown.length === 1 ? '' : 'es'} in A to Z · <b className="ok">{shown.filter((it) => it.card.owned).length} owned</b> · <b className="az-needed-count">{shown.filter((it) => !it.card.owned).length} needed</b>
+            </span>
+          )}
+        </div>
+      )}
+      {!(isAzBinder && azSearching) && <div className="muted small count">{isAzBinder ? azCountLabel(shown.length, f.status) : (shown.length.toLocaleString() + ' cards')}{viewNeed.text ? ` · ${viewNeed.text}` : ''}{viewNeed.note ? ` · ${viewNeed.note}` : ''}</div>}
+      {usesNamePrintings(col) && !isAzBinder && <p className="muted small">Owned cards show the printing you have (set code, rarity, and 1st Ed or Limited Edition if marked). Tap that line to switch printings. Open a card to compare prices, cheapest first.</p>}
       {isAzBinder && (
         <div className="az-bookshelf-bar" role="tablist" aria-label="A-Z Bookshelf volumes">
           <button type="button" role="tab" aria-selected={!azLetter} className={`az-book-spine ${!azLetter ? 'on' : ''}`} onClick={() => setAzLetter('')}>
@@ -544,18 +583,20 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
           })}
         </div>
       )}
-      <div className="seg" role="group" aria-label="View" style={{ margin: '6px 0' }}>
+      {!isAzBinder && <div className="seg" role="group" aria-label="View" style={{ margin: '6px 0' }}>
         <button className={viewMode === 'trunk' ? 'on' : ''} onClick={() => { setViewMode('trunk'); try { localStorage.setItem('cardvault-view', 'trunk'); } catch { /* ignore */ } }}>Trunk grid</button>
         <button className={viewMode === 'list' ? 'on' : ''} onClick={() => { setViewMode('list'); try { localStorage.setItem('cardvault-view', 'list'); } catch { /* ignore */ } }}>List</button>
         <button className={viewMode === 'binder' ? 'on' : ''} onClick={() => { setViewMode('binder'); try { localStorage.setItem('cardvault-view', 'binder'); } catch { /* ignore */ } }}>Binder pages</button>
-      </div>
-      {viewMode === 'trunk' ? (
+      </div>}
+      {viewMode === 'trunk' || isAzBinder ? (
         <TrunkGrid
           col={col}
           items={shown}
           focusKey={focusKey}
           priceSort={isPriceSort(f.sort)}
           onSelect={openCardPage}
+          showStatus={azSearching}
+          hideToolbar={isAzBinder}
         />
       ) : viewMode === 'binder' ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={openCardPage} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} priceSort={isPriceSort(f.sort)} /> : <CardTable
         items={shown}
@@ -588,7 +629,7 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
           dispatch({ type: 'removeCard', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) });
         } : undefined}
       />}
-      {(col.kind === 'custom' || col.kind === 'binder') && shown.length > 0 && (
+      {(col.kind === 'custom' || col.kind === 'binder') && !isAzBinder && shown.length > 0 && (
         <p className="muted small">Tip: tap any card to open its Card Page, where you can mark it Owned, change rarity, edition and copies. Use Remove to drop it from this collection only.</p>
       )}
     </>

@@ -20,6 +20,8 @@ import { CardLightbox } from './CardLightbox';
 import { SelectedPrintingControls } from './SelectedPrintingControls';
 import { findPrintingHomes } from '../lib/printing-homes';
 import { artUrl, cardStatChips, rowKeyOf } from '../lib/card-page-view';
+import { extendedArtImageUrl, extendedArtworkForPrinting, extendedArtworksFor } from '../lib/extended-art';
+import { mergeAllPrintings } from '../lib/all-printings';
 import type { AllPrintingRow } from '../lib/all-printings';
 import { LocalShops } from './LocalShops';
 import { numberFor, rarityFor } from '../lib/printings';
@@ -191,6 +193,8 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
   const [heroArt, setHeroArt] = useState(0);
   const [heroPrinting, setHeroPrinting] = useState<AllPrintingRow | null>(null);
   const [lightbox, setLightbox] = useState(false);
+  // vc57: Extended Art scans that failed to load fall back to the normal YGOPRODeck artwork.
+  const [failedExt, setFailedExt] = useState<Set<number>>(() => new Set());
 
   useEffect(() => {
     let dead = false;
@@ -208,6 +212,12 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
   }, [state.data.collections, name]);
 
   const info = load.s === 'ok' ? load.info : null;
+  // vc57: every printing of this card (same list as All Printings), used to find its Extended Art scans.
+  const cardPrintings = useMemo(
+    () => mergeAllPrintings(info?.name ?? name, info?.printings ?? [], state.data.collections, ''),
+    [info, name, state.data.collections],
+  );
+  const extArts = useMemo(() => extendedArtworksFor(cardPrintings, info?.name ?? name), [cardPrintings, info, name]);
   // vc56 (Beat nit): the hero chip's ★ Owned follows live collection state, like the selected-printing panel.
   const heroOwned = !!heroPrinting && findPrintingHomes(state.data.collections, info?.name ?? name, heroPrinting).some((h) => h.owned);
   const printings = useMemo(() => {
@@ -230,15 +240,23 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
       {load.s === 'err' && <p className="warn">Couldn't reach the card database: {load.msg}</p>}
       {info && (() => {
         const ids = info.imageIds?.length ? info.imageIds : [info.id];
-        const art = Math.min(heroArt, ids.length - 1);
-        const heroSrc = art > 0 || heroPrinting ? artUrl(ids[art]) : info.imageUrl;
+        const art = Math.max(0, Math.min(heroArt, ids.length - 1));
+        const normalSrc = art > 0 || heroPrinting ? artUrl(ids[art]) : info.imageUrl;
+        // vc57: an Extended Art printing (or its Artworks thumbnail) shows the real extended-art scan inline.
+        const extHero = heroPrinting
+          ? extendedArtworkForPrinting(extArts, heroPrinting.setCode, heroPrinting.rarity)
+          : heroArt < 0 ? extArts[-heroArt - 1] ?? null : null;
+        const extShown = !!extHero && !failedExt.has(extHero.productId);
+        const heroSrc = extShown ? extendedArtImageUrl(extHero!.productId) : normalSrc;
+        const extPick = extHero ? -(extArts.indexOf(extHero) + 1) : null;
+        const onHeroError = () => { if (extShown) setFailedExt((prev) => new Set(prev).add(extHero!.productId)); };
         return (
           <>
             <section className="detail page-detail card-page-hero">
               <div className="art">
                 {showArt ? (
                   <button type="button" className="card-hero-zoom" onClick={() => setLightbox(true)} aria-label={`View ${info.name} full screen`} title="Tap for full screen">
-                    <img src={heroSrc} alt={info.name} referrerPolicy="no-referrer" data-art={art} />
+                    <img src={heroSrc} alt={info.name} referrerPolicy="no-referrer" data-art={extShown ? 'ext' : art} data-ext-art={extShown ? extHero!.productId : undefined} onError={onHeroError} />
                     <span className="card-hero-zoom-hint" aria-hidden="true">⛶</span>
                   </button>
                 ) : <div className="art-ph">Art hidden</div>}
@@ -260,7 +278,22 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
                 <p className="card-text">{info.desc}</p>
               </div>
             </section>
-            <AltArtStrip info={info} showArt={showArt} pick={art} onPick={(i) => { setHeroArt(i); setHeroPrinting(null); }} />
+            <AltArtStrip
+              info={info}
+              showArt={showArt}
+              pick={extShown && extPick != null ? extPick : art}
+              onPick={(i) => { setHeroArt(i); setHeroPrinting(null); }}
+              extended={extArts}
+              onPickExtended={(k) => {
+                const a = extArts[k];
+                if (!a) return;
+                const ck = (c: string) => c.trim().toUpperCase().replace(/-EN(?=\d)/, '-');
+                const same = cardPrintings.filter((r) => ck(r.setCode) === ck(a.code) && extendedArtworkForPrinting(extArts, r.setCode, r.rarity));
+                const row = same.find((r) => /extended art/i.test(r.rarity)) ?? same.find((r) => /ultra/i.test(r.rarity)) ?? same[0] ?? null;
+                setHeroArt(-(k + 1));
+                setHeroPrinting(row);
+              }}
+            />
             {lightbox && showArt && <CardLightbox src={heroSrc} alt={info.name} caption={heroPrinting ? `${heroPrinting.setCode} · ${heroPrinting.rarity}` : undefined} onClose={() => setLightbox(false)} />}
           </>
         );

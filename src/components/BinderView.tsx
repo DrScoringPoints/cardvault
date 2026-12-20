@@ -1,3 +1,5 @@
+import { ExtArtImg } from './ExtArtImg';
+import { extendedArtProductForRow } from '../lib/extended-art';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCachedCardId, hydrateCachedCardIds } from '../lib/card-art';
 import { buildBinderPages, maxMovePage, parseMoveTo, type BinderPage, type SlotPos } from '../lib/binder-slots';
@@ -141,9 +143,11 @@ export function BinderView({
               >
                 <button type="button" className="pocket-handle" aria-label={`Drag ${shown.card.name} to another slot on this page`} onPointerDown={(e) => startDrag(e, pos, shown.card.name)}>⠿</button>
                 <button type="button" className="pocket-main" onClick={() => onOpen(shown)} aria-label={`Open ${shown.card.name} card page`}>
-                  {getCachedCardId(shown.card.name) ? (
-                    <img
-                      src={`https://images.ygoprodeck.com/images/cards_small/${getCachedCardId(shown.card.name)}.jpg`}
+                  {getCachedCardId(shown.card.name) || extendedArtProductForRow(shown.card) ? (
+                    <ExtArtImg
+                      productId={extendedArtProductForRow(shown.card)}
+                      small
+                      fallback={getCachedCardId(shown.card.name) ? `https://images.ygoprodeck.com/images/cards_small/${getCachedCardId(shown.card.name)}.jpg` : null}
                       alt=""
                       className="pocket-art"
                       loading="lazy"
