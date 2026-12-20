@@ -142,6 +142,23 @@ export const VAULT_CHIBI_ICONS: Record<string, ChibiIconEntry> = {
   DUOV: { code: 'DUOV', monster: "Ferocious Flame Swordsman", url: VAULT_CHIBI_URLS.DUOV },
   SESL: { code: 'SESL', monster: "Eldlich the Golden Lord", url: VAULT_CHIBI_URLS.SESL },
   ETCO: { code: 'ETCO', monster: "Accesscode Talker", url: VAULT_CHIBI_URLS.ETCO },
+  // vc47: 16 Modern Batch 1 little monster icons (Devin Dec 19 2026: "Excellent icons"); BLTR, PHRE, WISU, BLGG, BLMR are the fixed drafts; GLVI is Cielo, the Veil of Raise Moon
+  MZMC: { code: 'MZMC', monster: "Rampant Barrel Dragon", url: VAULT_CHIBI_URLS.MZMC },
+  IMPH: { code: 'IMPH', monster: "The Winged Dragon of Ra, Sun God of Darkness", url: VAULT_CHIBI_URLS.IMPH },
+  GLVI: { code: 'GLVI', monster: "Cielo, the Veil of Raise Moon", url: VAULT_CHIBI_URLS.GLVI },
+  BLGG: { code: 'BLGG', monster: "Dark Magician Girl", url: VAULT_CHIBI_URLS.BLGG },
+  PHRE: { code: 'PHRE', monster: "Enneacraft - Atori.MAR", url: VAULT_CHIBI_URLS.PHRE },
+  BLMM: { code: 'BLMM', monster: "Elemental HERO Neos", url: VAULT_CHIBI_URLS.BLMM },
+  MZTM: { code: 'MZTM', monster: "The Man with the Mark", url: VAULT_CHIBI_URLS.MZTM },
+  CRBR: { code: 'CRBR', monster: "Ryzeal Detonator", url: VAULT_CHIBI_URLS.CRBR },
+  ROTA: { code: 'ROTA', monster: "Number C32: Shark Drake LeVeiss", url: VAULT_CHIBI_URLS.ROTA },
+  BLTR: { code: 'BLTR', monster: "Dragon Master Magia", url: VAULT_CHIBI_URLS.BLTR },
+  LEDE: { code: 'LEDE', monster: "Gandora-G the Dragon of Destruction", url: VAULT_CHIBI_URLS.LEDE },
+  PHNI: { code: 'PHNI', monster: "Yubel - The Loving Defender Forever", url: VAULT_CHIBI_URLS.PHNI },
+  AGOV: { code: 'AGOV', monster: "Odd-Eyes Arcray Dragon", url: VAULT_CHIBI_URLS.AGOV },
+  DUNE: { code: 'DUNE', monster: "Cosmic Quasar Dragon", url: VAULT_CHIBI_URLS.DUNE },
+  BLMR: { code: 'BLMR', monster: "Extox Hydra", url: VAULT_CHIBI_URLS.BLMR },
+  WISU: { code: 'WISU', monster: "Transcendosaurus Meteorus", url: VAULT_CHIBI_URLS.WISU },
 };
 
 export function vaultAssetUrl(relPath: string): string {

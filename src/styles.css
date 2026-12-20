@@ -5293,3 +5293,36 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
 .vault-binder-value-plaque .vault-binder-entry-icon { margin: -3px -2px -3px -6px; }
 .az-bookshelf-head .az-entry-icon { width: 44px; height: 44px; align-self: center; }
 .az-bookshelf-head-text { flex: 1 1 auto; min-width: 0; }
+
+/* vc47 (Devin 7:08 PM CT Dec 19 2026: "we need to fit the art and the textbox on the screen" / "The icon and the text"):
+   1) each little-monster icon sits tight right above its gold set-code badge + card count (bottom-aligned in its stage, no +8px push),
+      and the icon + badge + count are grouped as one unit centered in the row.
+   2) the shelf grid ends above the cabinet's bottom lip on tall screens too, and the PAGE controls sit below the bottom rail. */
+.vault-case-frame.vault-case-paged {
+  position: relative;
+  /* % padding is relative to width, so use the frame height instead */
+  padding-bottom: calc((100dvh - var(--top-h, 56px) - 8px) * 0.155) !important;
+}
+.vault-case-paged .vault-case-tray {
+  padding-bottom: 0 !important;
+}
+.vault-case-paged .velvet-bay {
+  justify-content: center;
+}
+.vault-case-paged .velvet-bay-stage {
+  flex: 0 1 auto;
+  align-items: flex-end;
+}
+.vault-case-paged .velvet-bay .velvet-chibi-img {
+  transform: none;
+  /* the cutouts carry ~6% transparent padding under the art; let it overlap the gap so the art itself sits close to the badge */
+  margin-bottom: -4px;
+}
+.vault-case-paged .vault-case-pager {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 91.2%;
+  padding: 0;
+  z-index: 2;
+}
