@@ -19,24 +19,39 @@ import {
   type ScanCandidate,
 } from '../lib/scan-v13';
 import { matchScannedName } from '../lib/scan-name';
-import { codeAliases, dedupeCodeAliases, looseCodeFromText, MAX_SUGGESTIONS, suggestCardNames, suggestSetCodes } from '../lib/scan-suggest';
+import { codeAliases, dedupeCodeAliases, looksLikeSetCode, looseCodeFromText, MAX_SUGGESTIONS, suggestCardNames, suggestSetCodes } from '../lib/scan-suggest';
+import { scanPath } from '../lib/set-code-scan';
 import { rowKey } from '../lib/row-identity';
 
-function findTrunkMatch(collections: Collection[], code: string, name: string | null): { colId: string; rk: string } | null {
+/** Where a scanner open should land. Exported so the LOB-001 -> BLMM-EN001 regression can be tested. */
+export function scanOpenTarget(collections: Collection[], code: string, name: string | null): string | null {
+  const hit = findTrunkMatch(collections, code, name);
+  if (hit) return '/c/' + hit.colId + '?focus=' + encodeURIComponent(hit.rk);
+  // A scanned set code whose exact print isn't in his collections: open the card page on that print
+  // (the scan panel lists that set code's printings) instead of a reprint of the same card.
+  if (name && looksLikeSetCode(code)) return scanPath(name, code.trim().toUpperCase());
+  if (name) return '/card/' + encodeURIComponent(name);
+  return null;
+}
+
+export function findTrunkMatch(collections: Collection[], code: string, name: string | null): { colId: string; rk: string } | null {
   const codeUpper = code.trim().toUpperCase();
   const nameLower = (name ?? '').trim().toLowerCase();
-  // 1. Exact set-code match in any collection (prefer sets first)
+  // 1. Exact set-code match in any collection (prefer sets first). LOB-001 and LOB-EN001 are the same print
+  //    written two ways, so either writing matches the stored row.
   if (codeUpper) {
+    const aliases = new Set(codeAliases(codeUpper));
     for (const kind of ['set', 'binder', 'custom'] as const) {
       for (const col of collections) {
         if (col.kind !== kind) continue;
-        const hit = col.cards.find((c) => c.number.toUpperCase() === codeUpper);
+        const hit = col.cards.find((c) => aliases.has((c.number || '').toUpperCase()));
         if (hit) return { colId: col.id, rk: rowKey(hit) };
       }
     }
   }
-  // 2. Card name match (prefer sets first)
-  if (nameLower) {
+  // 2. Card name match, only when no set code was scanned (a name scan). A scanned set code must never
+  //    jump to a different printing of the same card (LOB-001 opening the BLMM-EN001 reprint).
+  if (nameLower && !looksLikeSetCode(codeUpper)) {
     for (const kind of ['set', 'binder', 'custom'] as const) {
       for (const col of collections) {
         if (col.kind !== kind) continue;
@@ -187,12 +202,7 @@ export function ScanButton() {
     window.clearTimeout(reopenTimer.current);
     if (name) {
       startActiveScan(code, name, ownedSnapshot(dataRef.current.collections, name));
-      const trunkHit = findTrunkMatch(dataRef.current.collections, code, name);
-      if (trunkHit) {
-        go(`/c/${trunkHit.colId}?focus=${encodeURIComponent(trunkHit.rk)}`);
-      } else {
-        go(`/card/${encodeURIComponent(name)}`);
-      }
+      go(scanOpenTarget(dataRef.current.collections, code, name)!);
     } else {
       clearActiveScan();
       go(`/search/${encodeURIComponent(code)}`);

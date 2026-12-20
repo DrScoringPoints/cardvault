@@ -213,3 +213,6 @@ export function dedupeCodeAliases<T extends { code: string }>(list: T[], known: 
   }
   return order.map((k) => byKey.get(k)!);
 }
+
+/** A set-code-looking string such as LOB-001, LOB-EN001 or BLMM-EN001 (a card name scan passes the name instead). */
+export const looksLikeSetCode = (s: string): boolean => /^[A-Z0-9]{2,6}-[A-Z]{0,2}[0-9]{1,4}[A-Z]?$/i.test(s.trim());
