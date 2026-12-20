@@ -2,6 +2,8 @@ import type { Collection } from './types';
 import { foldName } from './name-search';
 import { baseCardName } from './search-popup';
 import { canonicalRarity } from './rarity';
+import { REPRINT_FAMILIES, familyForCollection, formatSetNumber, numberMatchesSpec, numberSuffix } from './reprint-editions';
+import { familyOwnedId } from './printing-homes';
 
 export interface ApiPrinting { setName: string; setCode: string; rarity: string; price: number | null }
 
@@ -14,13 +16,24 @@ export interface AllPrintingRow {
   current: boolean;
 }
 
-/** LOB-001 and LOB-EN001 are the same print. */
-export function printingKey(code: string, rarity: string): string {
-  const c = (code ?? '').trim().toUpperCase().replace(/-EN(?=\d)/, '-');
-  return c + '|' + canonicalRarity(code, rarity).trim().toLowerCase();
+/**
+ * vc58: on the classic retro sets (LOB, MRD, SRL, PSV, DCR, IOC) the "-EN" code is the separate
+ * 25th Anniversary printing (PSV-EN094) with its own price, not another writing of the original (PSV-094).
+ */
+export function is25thAnniversaryCode(code: string): boolean {
+  const c = (code ?? '').trim().toUpperCase();
+  return REPRINT_FAMILIES.some((f) => f.printings.some((spec) => spec.region === 'EN' && /25th/i.test(spec.label) && numberMatchesSpec(c, spec)));
 }
 
-const codeKey = (code: string) => (code ?? '').trim().toUpperCase().replace(/-EN(?=\d)/, '-');
+/** LOB-001 and LOB-EN001 are the same print, except a classic set's 25th Anniversary "-EN" printing (vc58). */
+export function printingKey(code: string, rarity: string): string {
+  return codeKey(code) + '|' + canonicalRarity(code, rarity).trim().toLowerCase();
+}
+
+const codeKey = (code: string) => {
+  const c = (code ?? '').trim().toUpperCase();
+  return is25thAnniversaryCode(c) ? c : c.replace(/-EN(?=\d)/, '-');
+};
 
 /**
  * Every printing of one card: YGOPRODeck card_sets (set_price) merged with printings already in his
@@ -64,6 +77,20 @@ export function mergeAllPrintings(
         const saved = (c.ownedPrinting ?? '').trim();
         const i = saved.indexOf('|');
         const ownedRar = c.owned && i > 0 && saved.slice(0, i).toUpperCase() === (c.number || '').toUpperCase() ? saved.slice(i + 1) : (c.rarity ?? '');
+        const fam = col.kind === 'set' ? familyForCollection(col) : undefined;
+        if (fam && c.number) {
+          // vc58: classic set rows list each family printing (Original, 25th Anniversary, ...) with its own price;
+          // the row is owned as exactly one of them (its saved mark, else inferred from its number).
+          const ownedId = familyOwnedId(col, c);
+          const suffix = numberSuffix(c.number);
+          for (const spec of fam.printings) {
+            const pr = (c.printings ?? []).find((x) => x.id === spec.id);
+            const code = pr?.number || (suffix != null ? formatSetNumber(spec.code, spec.region, suffix) : '');
+            const label = /25th/i.test(spec.label) ? fam.tileName + ' (25th Anniversary)' : spec.label === 'Original' ? col.name : spec.label;
+            add(code, pr?.rarity || c.rarity || '', pr ? pr.price : (ownedId === spec.id ? c.price : null), label, !!c.owned && ownedId === spec.id);
+          }
+          continue;
+        }
         add(c.number, ownedRar, c.price, col.name, !!c.owned);
         for (const e of c.extraOwned ?? []) if (!e.deleted) add(c.number, e.ownedPrinting.split('|').slice(1).join('|'), null, col.name, true);
       }

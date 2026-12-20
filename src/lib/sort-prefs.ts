@@ -167,5 +167,22 @@ export function compareSetNumber(aNum: string | undefined, bNum: string | undefi
   const b = (bNum ?? '').trim();
   if (a && !b) return -1;
   if (!a && b) return 1;
+  // vc58: sort by the numeric card number, ignoring the region tag, so PSV-000 < PSV-EN001 < PSV-003
+  // (raw text put every 'PSV-0xx' before 'PSV-ENxxx' because '0' < 'E').
+  const pa = splitSetNumber(a), pb = splitSetNumber(b);
+  if (pa && pb) {
+    return sortPrefix(pa.prefix).localeCompare(sortPrefix(pb.prefix), undefined, { sensitivity: 'base' })
+      || pa.num - pb.num
+      || pa.tail.localeCompare(pb.tail, undefined, { numeric: true, sensitivity: 'base' })
+      || a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  }
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+// Magic Ruler (MRL) is the same consolidated set as Spell Ruler (SRL).
+const sortPrefix = (p: string) => (p === 'MRL' ? 'SRL' : p);
+
+function splitSetNumber(code: string): { prefix: string; num: number; tail: string } | null {
+  const m = code.toUpperCase().match(/^([A-Z0-9]+)-([A-Z]{0,3})(\d+)([A-Z]?)$/);
+  return m ? { prefix: m[1], num: Number(m[3]), tail: m[4] } : null;
 }

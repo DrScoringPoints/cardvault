@@ -12,7 +12,7 @@ import { isPersonalBinder } from './binders';
 import { SPECIAL_BINDER_ID } from './binder-dedupe';
 import { matchSets, setPath } from './set-search';
 import { rowKey } from './row-identity';
-import { familyForCollection } from './reprint-editions';
+import { familyForCollection, numberMatchesSpec } from './reprint-editions';
 
 /**
  * vc55 (Devin: "make sure I can select any set from the card page if I own or dont own"):
@@ -47,6 +47,10 @@ const isBinderLike = (col: Collection) => !!familyForCollection(col) || usesName
 function binderRowIsPrinting(col: Collection, card: Card, p: PrintingPick): boolean {
   const want = ygoPrintingId(p.setCode, p.rarity);
   if (familyForCollection(col)) {
+    // vc58: a classic-set row holds whichever of its family's printings (Original / 25th Anniversary / Magic Ruler) he picked,
+    // so every printing of that family is marked on this one row.
+    const fam = familyForCollection(col)!;
+    if (fam.printings.some((spec) => numberMatchesSpec(p.setCode, spec))) return true;
     const mark = markIdForPrinting(col, p);
     if (mark) return samePrintingId(ownedPrintingOf(card, col) ?? '', mark) || (!card.ownedPrinting && sameCode(card.number, p.setCode));
   }
@@ -56,6 +60,24 @@ function binderRowIsPrinting(col: Collection, card: Card, p: PrintingPick): bool
     if (card.owned) return false;
   }
   return sameCode(card.number, p.setCode) && (!card.rarity || !p.rarity || sameRarity(p.setCode, card.rarity, p.rarity));
+}
+
+
+/** vc58: which family printing id a classic-set row is owned as (saved mark, else inferred from its number). */
+export function familyOwnedId(col: Collection, card: Card): string | undefined {
+  const fam = familyForCollection(col);
+  if (!fam || !card.owned) return undefined;
+  const saved = (card.ownedPrinting ?? '').trim();
+  if (saved && fam.printings.some((s) => s.id === saved)) return saved;
+  return ownedPrintingOf(card, col) ?? fam.printings[0]?.id;
+}
+
+function familyRowOwns(col: Collection, card: Card, p: PrintingPick): boolean {
+  const fam = familyForCollection(col);
+  if (!fam) return false;
+  const spec = fam.printings.find((s) => numberMatchesSpec(p.setCode, s));
+  if (!spec) return hitOwnsPrinting(card, col, p) || sameCode(card.number, p.setCode);
+  return familyOwnedId(col, card) === spec.id;
 }
 
 /** Every collection row that stands for this printing, owned ones first. */
@@ -68,7 +90,8 @@ export function findPrintingHomes(collections: readonly Collection[], name: stri
       if (foldName(baseCardName(card.name)) !== want) continue;
       if (isBinderLike(col)) {
         if (!binderRowIsPrinting(col, card, p)) continue;
-        const owned = !!card.owned && (familyForCollection(col) ? hitOwnsPrinting(card, col, p) || sameCode(card.number, p.setCode) : true);
+        // vc58: a classic-set row owns only the family printing it is marked as (Original vs 25th Anniversary).
+        const owned = !!card.owned && (familyForCollection(col) ? familyRowOwns(col, card, p) : true);
         out.push({ col, card, owned, extra: false, qty: card.qty ?? 1, edition: ownedEditionOf(card) ?? 'unl' });
       } else if (usesSetRarityChoice(col)) {
         if (!sameCode(card.number, p.setCode)) continue;
@@ -110,6 +133,10 @@ export function markOwnedActions(collections: readonly Collection[], name: strin
     const { col, card } = home;
     const base = { collectionId: col.id, cardId: card.id, rowKey: rowKey(card) };
     if (usesSetRarityChoice(col)) return [{ type: 'setOwnedPrinting', ...base, printingId: rec.id, printing: rec, addRarity: true }];
+    const fam = familyForCollection(col);
+    const spec = fam?.printings.find((sp) => numberMatchesSpec(p.setCode, sp));
+    // vc58: classic set rows keep their own number (PSV-094); only the family mark (psv / psv-25th) changes.
+    if (fam && spec) return [{ type: 'setOwnedPrinting', ...base, printingId: spec.id }];
     if (isBinderLike(col)) {
       const id = markIdForPrinting(col, p);
       if (id || canMarkPrintingOn(col, card, p)) return [{ type: 'setOwnedPrinting', ...base, printingId: id ?? rec.id, printing: rec }];
@@ -118,7 +145,15 @@ export function markOwnedActions(collections: readonly Collection[], name: strin
   }
   // No row yet: put it in the tracked set for this code, else Special Binder (A-Z), else Personal Binder.
   const prefix = p.setCode.toUpperCase().split('-')[0];
-  const dest = collections.find((c) => c.kind === 'set' && (c.setCode ?? '').toUpperCase().split('-')[0] === prefix)
+  const setForCode = collections.find((c) => c.kind === 'set' && (c.setCode ?? '').toUpperCase().split('-')[0] === prefix);
+  // vc58 (Devin: MAMO for Medius "shouldnt even show up for A to Z since it has a Duelist Advance copy"):
+  // a set that does not list this card (e.g. Magnificent Monsters, which only holds the few copies he owns) is not
+  // where a voluntary extra copy goes when the card already lives in another tracked set: keep it in A to Z.
+  const livesInTrackedSet = collections.some((c) => c.kind === 'set' && c !== setForCode && c.id !== SPECIAL_BINDER_ID
+    && c.cards.some((x) => foldName(baseCardName(x.name)) === foldName(baseCardName(name))));
+  const dest = (setForCode && livesInTrackedSet && !setForCode.cards.some((x) => foldName(baseCardName(x.name)) === foldName(baseCardName(name)))
+    ? undefined
+    : setForCode)
     ?? collections.find((c) => c.id === SPECIAL_BINDER_ID)
     ?? collections.find((c) => isPersonalBinder(c));
   if (!dest) return [];
@@ -140,4 +175,24 @@ export function markUnownedActions(collections: readonly Collection[], name: str
     else if (h.card.owned) out.push({ type: 'toggle', ...base });
   }
   return out;
+}
+
+/** vc58: where marking this printing owned would save it (an existing row's collection, else the new-row destination). */
+export function markDestinationName(collections: readonly Collection[], name: string, p: PrintingPick): string {
+  const homes = findPrintingHomes(collections, name, p);
+  if (homes.length) return homes[0].col.name;
+  const prefix = p.setCode.toUpperCase().split('-')[0];
+  const setForCode = collections.find((c) => c.kind === 'set' && (c.setCode ?? '').toUpperCase().split('-')[0] === prefix);
+  const want = foldName(baseCardName(name));
+  const livesInTrackedSet = collections.some((c) => c.kind === 'set' && c !== setForCode && c.id !== SPECIAL_BINDER_ID
+    && c.cards.some((x) => foldName(baseCardName(x.name)) === want));
+  if (setForCode && !(livesInTrackedSet && !setForCode.cards.some((x) => foldName(baseCardName(x.name)) === want))) return setForCode.name;
+  return collections.find((c) => c.id === SPECIAL_BINDER_ID)?.name ?? collections.find((c) => isPersonalBinder(c))?.name ?? 'Special Binder (A-Z)';
+}
+
+/** vc58: the tracked set that already lists this card (owned or not), if any. */
+export function trackedSetListing(collections: readonly Collection[], name: string): Collection | null {
+  const want = foldName(baseCardName(name));
+  const hits = collections.filter((c) => c.kind === 'set' && c.id !== SPECIAL_BINDER_ID && c.cards.some((x) => foldName(baseCardName(x.name)) === want));
+  return hits.find((c) => c.cards.some((x) => x.owned && foldName(baseCardName(x.name)) === want)) ?? hits[0] ?? null;
 }

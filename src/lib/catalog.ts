@@ -3,7 +3,7 @@ import { baseNameOf, dedupeSetCodeRows, dedupeSetCollections } from './set-code-
 import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
 import { slug } from './importer';
-import type { AppData, Card, CardPrinting, Collection } from './types';
+import type { AppData, Card, CardPrinting, Collection, ExtraOwned } from './types';
 import { dbGet, dbSet } from './db';
 import { familyForCollection, isAbsorbedAlias, isAnniversarySetName, numberMatchesSpec, numberSuffix, parseSetNumber } from './reprint-editions';
 import { getCardsets, type CardInfo, type TcgSet } from './ygo';
@@ -209,6 +209,21 @@ export function absorbAliasCollections(cols: Collection[]): boolean {
         absorbed.add(key(c));
         // Keep whichever tick is newer; an owned canonical tick is never replaced by an unowned alias one.
         const aNewer = (a.ownedUpdatedAt ?? '') > (c.ownedUpdatedAt ?? '');
+        // vc58: owned in both tiles: keep both copies (qty summed) and, if they are different printings
+        // (Magic Ruler vs Spell Ruler vs 25th), keep the other printing as one more owned printing.
+        if (c.owned && a.owned) {
+          const qty = (c.qty ?? 1) + (a.qty ?? 1);
+          if ((a.ownedPrinting ?? '') && (c.ownedPrinting ?? '') && a.ownedPrinting !== c.ownedPrinting) {
+            const extra = [...(c.extraOwned ?? [])];
+            if (!extra.some((e) => !e.deleted && e.ownedPrinting === a.ownedPrinting)) {
+              const entry: ExtraOwned = { ownedPrinting: a.ownedPrinting!, updatedAt: a.ownedUpdatedAt ?? new Date().toISOString() };
+              if (a.qty != null) entry.qty = a.qty;
+              extra.push(entry);
+            }
+            return { ...c, qty, extraOwned: extra };
+          }
+          return { ...c, qty };
+        }
         if (c.owned && (!a.owned || !aNewer)) return c;
         if (!a.owned && !aNewer) return c;
         return { ...c, ...pickOwned(a), owned: a.owned };
@@ -435,7 +450,14 @@ export function guardCollectionRows<T extends { collections: Collection[] }>(dat
     return next;
   });
   const guarded = changed ? { ...data, collections } : data;
-  return dedupeSetCollections(dropAzRowsInSets(guarded).data);
+  // vc58 (Devin: "MRL and SRL need to be consolidated to 1 collection as well"): fold a separate Magic Ruler tile
+  // into Spell Ruler on every load / import / sync, keeping every owned copy. Idempotent: no alias tile, no change.
+  let folded = guarded;
+  if (guarded.collections.some((c) => c.kind === 'set' && isAbsorbedAlias(c.name, c.setCode) && isRebuildableCatalog(c))) {
+    const cols = guarded.collections.map((c) => ({ ...c }));
+    if (absorbAliasCollections(cols)) folded = { ...guarded, collections: cols };
+  }
+  return dedupeSetCollections(dropAzRowsInSets(folded).data);
 }
 
 

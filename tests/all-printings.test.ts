@@ -20,8 +20,9 @@ const cols: Collection[] = [
 ];
 
 describe('vc51 All Printings & Set Prices', () => {
-  it('treats LOB-001 and LOB-EN001 as the same print', () => {
-    expect(printingKey('LOB-001', 'Ultra Rare')).toBe(printingKey('LOB-EN001', 'Ultra Rare'));
+  it('vc58: LOB-EN001 is the separate 25th Anniversary printing, while other -EN codes still match their plain code', () => {
+    expect(printingKey('LOB-001', 'Ultra Rare')).not.toBe(printingKey('LOB-EN001', 'Ultra Rare'));
+    expect(printingKey('SDY-001', 'Ultra Rare')).toBe(printingKey('SDY-EN001', 'Ultra Rare'));
   });
   it('merges API card_sets with local rows, dedupes, and keeps each set code + rarity with its own price', () => {
     const rows = mergeAllPrintings('Dark Magician', api, cols);
@@ -29,9 +30,12 @@ describe('vc51 All Printings & Set Prices', () => {
       ['BLMM-EN001', 'Secret Rare', 4.25],
       ['BLMM-EN099', 'Starlight Rare', null],
       ['LOB-001', 'Ultra Rare', 12.5],
+      ['LOB-EN001', 'Ultra Rare', 11],
       ['SDY-001', 'Ultra Rare', 3],
     ]);
-    expect(rows.find((r) => r.setCode === 'LOB-001')?.owned).toBe(true);
+    // The LOB row has no saved family mark and number LOB-EN001, so it is owned as the 25th Anniversary printing.
+    expect(rows.find((r) => r.setCode === 'LOB-EN001')?.owned).toBe(true);
+    expect(rows.find((r) => r.setCode === 'LOB-001')?.owned).toBe(false);
     expect(rows.find((r) => r.setCode === 'BLMM-EN001')?.owned).toBe(false);
   });
   it('puts the currently viewed printing first', () => {

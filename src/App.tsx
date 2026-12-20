@@ -35,6 +35,11 @@ import { useVaultAudio } from './lib/vault-audio';
 import { cardPagePath } from './lib/card-page-path';
 import { numberFor, rarityFor } from './lib/printings';
 
+/** vc58: a stray % in a hash (e.g. a hand-typed name) must never throw and blank the app. */
+export function safeDecode(s: string): string {
+  try { return decodeURIComponent(s); } catch { return s; }
+}
+
 function subScreenTitle(kind: string): string {
   switch (kind) {
     case 'collections': return 'Collections';
@@ -214,9 +219,9 @@ export function App() {
   const focusKey = qsParams.get('focus') ?? '';
   const letterParam = qsParams.get('letter') ?? '';
   const eraParam = qsParams.get('era') ?? '';
-  const searchQ = kind === 'search' ? decodeURIComponent(arg) : '';
+  const searchQ = kind === 'search' ? safeDecode(arg) : '';
   const scanCode = kind === 'card' ? new URLSearchParams(qs ?? '').get('scan') ?? '' : '';
-  const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
+  const cardName = kind === 'card' ? safeDecode(arg) : '';
   const printCode = kind === 'card' ? qsParams.get('code') ?? '' : '';
   const printRarity = kind === 'card' ? qsParams.get('rarity') ?? '' : '';
 
@@ -228,7 +233,8 @@ export function App() {
       {isHome && (
         <div className="vault-home-search-row global-search-row">
           <GlobalSearchBar showScan />
-          <span className="global-search-scan-host" hidden><ScanButton /></span>
+          {/* vc58: the host must NOT be [hidden]: that also hid the scan result bar (notes + closest-match suggestions) on Vault Home. CSS hides only its button. */}
+          <span className="global-search-scan-host"><ScanButton /></span>
         </div>
       )}
       {!isHome && (

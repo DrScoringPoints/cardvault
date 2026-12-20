@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '../lib/useStore';
 import { go, useHash } from '../lib/useHash';
 import type { Card, Collection } from '../lib/types';
@@ -370,6 +371,14 @@ export function ScanButton() {
     };
 
     let cands = await lookup(parsed.code);
+    // vc58: LOB-EN001 and LOB-001 are the same print written two ways; try the other writing before giving up.
+    if (!cands.length) {
+      for (const alias of codeAliases(parsed.code)) {
+        if (alias.toUpperCase() === parsed.code.toUpperCase()) continue;
+        const alt = await lookup(alias);
+        if (alt.length) { parsed = { ...parsed, code: alias }; cands = alt; break; }
+      }
+    }
     if (!cands.length) {
       const fixed = correctSetCodePrefix(parsed, (c) => Boolean(priceIndexNow()?.has(c)) || findScanCandidates(c, dataRef.current.collections).length > 0);
       if (fixed.code !== parsed.code) {
@@ -529,7 +538,7 @@ export function ScanButton() {
   return (
     <>
       <button className="btn top-scan" onClick={openCamera} aria-label="Scan a card's set code or name">Scan</button>
-      {barOpen && (
+      {barOpen && createPortal(
         <div className="scan-bar" role="status">
           <div className="scan-bar-text">
             {added && (
@@ -651,7 +660,8 @@ export function ScanButton() {
               ×
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
