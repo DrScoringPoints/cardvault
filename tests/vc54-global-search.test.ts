@@ -17,7 +17,7 @@ describe('vc54 universal search bar in every menu', () => {
     const app = src('App.tsx');
     expect(app).toContain('vault-home-search-row');
     expect(app).toContain('vault-sub-search-row global-search-row');
-    expect((app.match(/<GlobalSearchBar \/>/g) ?? []).length).toBe(2);
+    expect((app.match(/<GlobalSearchBar( showScan)? \/>/g) ?? []).length).toBe(2);
     expect(app).not.toContain('SetSearchBox');
     expect(app).not.toContain("kind === 'search' && (");
   });

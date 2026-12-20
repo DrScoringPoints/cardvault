@@ -39,7 +39,7 @@ export function rankTopCards(collections: Collection[], limit = 30): OwnedEntry[
 }
 
 /**
- * Computes CFB AP Poll–style rank movement compared to a previous ordered list of entry keys.
+ * Computes AP Poll–style rank movement compared to a previous ordered list of entry keys.
  */
 export function computePollMovement(entries: OwnedEntry[], prevKeys: string[]): Top25PollResult {
   const hasPrev = prevKeys.length > 0;

@@ -17,6 +17,7 @@ import { AddToWishlist } from './Wishlist';
 import { AllPrintingsPanel } from './AllPrintingsPanel';
 import { AltArtStrip } from './AltArtStrip';
 import { CardLightbox } from './CardLightbox';
+import { SelectedPrintingControls } from './SelectedPrintingControls';
 import { artUrl, cardStatChips, rowKeyOf } from '../lib/card-page-view';
 import type { AllPrintingRow } from '../lib/all-printings';
 import { LocalShops } from './LocalShops';
@@ -181,7 +182,7 @@ function ScanPanel({ code, printings, ownedHits, ready }: { code: string; printi
   );
 }
 
-export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
+export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: string; scan?: string; code?: string; rarity?: string }) {
   const { state, dispatch } = useStore();
   const [load, setLoad] = useState<{ s: 'loading' } | { s: 'ok'; info: CardInfo } | { s: 'none' } | { s: 'err'; msg: string }>({ s: 'loading' });
   const [tcgNames, setTcgNames] = useState<Set<string> | undefined>();
@@ -193,7 +194,7 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
   useEffect(() => {
     let dead = false;
     setLoad({ s: 'loading' });
-    setHeroArt(0); setHeroPrinting(null); setLightbox(false);
+    setLightbox(false); // vc55: the page is keyed by card, and clearing the hero here wiped the auto-selected printing
     getCardInfo(name).then((info) => { if (!dead) setLoad(info ? { s: 'ok', info } : { s: 'none' }); })
       .catch((e: Error) => { if (!dead) setLoad({ s: 'err', msg: e.message }); });
     getCardsets().then((sets: TcgSet[]) => { if (!dead) setTcgNames(new Set(sets.map((s) => s.name.toLowerCase()))); }).catch(() => undefined);
@@ -218,7 +219,7 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
 
   return (
     <div className="card-page">
-      <a className="back" href="#/search">← Search</a>
+      <button type="button" className="back card-page-back" onClick={() => { if (window.history.length > 1) window.history.back(); else go('/'); }}>← Back</button>
       <h1 className="title">{name}</h1>
       {scan && <ScanPanel code={scan} printings={printings} ownedHits={ownedHits} ready={load.s === 'ok'} />}
       {load.s === 'loading' && !scan && <p className="muted">Looking up card…</p>}
@@ -262,7 +263,9 @@ export function CardPage({ name, scan = '' }: { name: string; scan?: string }) {
         );
       })()}
 
-      <AllPrintingsPanel name={name} currentCode={scan} info={info} selectedKey={heroPrinting ? rowKeyOf(heroPrinting) : ''} onSelect={(row, ai) => { setHeroPrinting(row); setHeroArt(ai); }} />
+      {heroPrinting && <SelectedPrintingControls name={info?.name ?? name} row={heroPrinting} />}
+
+      <AllPrintingsPanel name={name} currentCode={scan || code} info={info} selectedKey={heroPrinting ? rowKeyOf(heroPrinting) : ''} onSelect={(row, ai) => { setHeroPrinting(row); setHeroArt(ai); }} autoSelectCode={code} autoSelectRarity={rarity} selectedRow={heroPrinting} />
 
       {ownedHits.length > 0 && (
         <section className="panel">

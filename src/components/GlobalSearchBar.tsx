@@ -34,7 +34,7 @@ export function matchingSetsFor(query: string, collections: Parameters<typeof se
  * vc54 (Devin: "It should exist in all menus"): universal search bar in the persistent header.
  * The popup opens ONLY on the Search button or Enter / the Android keyboard Search key, never while typing.
  */
-export function GlobalSearchBar() {
+export function GlobalSearchBar({ showScan = false }: { showScan?: boolean } = {}) {
   const { state } = useStore();
   const [query, setQuery] = useState('');
   const [popupQuery, setPopupQuery] = useState<string | null>(null);
@@ -141,9 +141,9 @@ export function GlobalSearchBar() {
         <button type="submit" className="vault-search-btn global-search-btn" aria-label="Search" title="Search">
           <span aria-hidden="true">⌕</span><span className="global-search-btn-label">Search</span>
         </button>
-        <button type="button" className="vault-search-scan global-search-scan" onClick={launchScan} aria-label="Scan a card to open its card page with price" title="Scan a card">
+        {showScan && <button type="button" className="vault-search-scan global-search-scan" onClick={launchScan} aria-label="Scan a card to open its card page with price" title="Scan a card">
           <span aria-hidden="true">▣</span><span className="global-search-scan-label">Scan</span>
-        </button>
+        </button>}
       </form>
 
       {popupQuery != null && createPortal(

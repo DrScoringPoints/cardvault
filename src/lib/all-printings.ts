@@ -1,5 +1,6 @@
 import type { Collection } from './types';
 import { foldName } from './name-search';
+import { baseCardName } from './search-popup';
 import { canonicalRarity } from './rarity';
 
 export interface ApiPrinting { setName: string; setCode: string; rarity: string; price: number | null }
@@ -32,7 +33,7 @@ export function mergeAllPrintings(
   collections: readonly Collection[],
   currentCode = '',
 ): AllPrintingRow[] {
-  const want = foldName(cardName);
+  const want = foldName(baseCardName(cardName));
   const rows = new Map<string, AllPrintingRow>();
   for (const p of api) {
     const k = printingKey(p.setCode, p.rarity);
@@ -41,7 +42,7 @@ export function mergeAllPrintings(
   }
   for (const col of collections) {
     for (const c of col.cards) {
-      if (foldName(c.name) !== want) continue;
+      if (foldName(baseCardName(c.name)) !== want) continue;
       const add = (code: string, rarity: string, price: number | null | undefined, setName: string, owned: boolean) => {
         if (!code) return;
         const k = printingKey(code, rarity);
@@ -59,7 +60,12 @@ export function mergeAllPrintings(
         for (const pr of prints) add(pr.number, pr.rarity ?? '', pr.price, pr.label ?? '', !!c.owned);
         if (!prints.length && c.number) add(c.number, c.rarity ?? '', c.price, c.set ?? '', !!c.owned);
       } else {
-        add(c.number, c.rarity ?? '', c.price, col.name, !!c.owned);
+        // vc55: a plain set row owned as another rarity / Extended Art marks that printing, not the row's listed rarity.
+        const saved = (c.ownedPrinting ?? '').trim();
+        const i = saved.indexOf('|');
+        const ownedRar = c.owned && i > 0 && saved.slice(0, i).toUpperCase() === (c.number || '').toUpperCase() ? saved.slice(i + 1) : (c.rarity ?? '');
+        add(c.number, ownedRar, c.price, col.name, !!c.owned);
+        for (const e of c.extraOwned ?? []) if (!e.deleted) add(c.number, e.ownedPrinting.split('|').slice(1).join('|'), null, col.name, true);
       }
     }
   }

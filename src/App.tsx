@@ -32,11 +32,13 @@ import { ScanToast } from './components/ScanToast';
 import { Top25View } from './components/Top25View';
 import { ShopHuntView } from './components/ShopHuntView';
 import { useVaultAudio } from './lib/vault-audio';
+import { cardPagePath } from './lib/card-page-path';
+import { numberFor, rarityFor } from './lib/printings';
 
 function subScreenTitle(kind: string): string {
   switch (kind) {
     case 'collections': return 'Collections';
-    case 'top25': return 'CFB Top 25 Poll';
+    case 'top25': return 'Top 25';
     case 'portfolio': return 'Portfolio';
     case 'binders': return 'Binders';
     case 'shop-hunt': return 'Shop Hunt';
@@ -203,7 +205,7 @@ export function App() {
     return () => { ro.disconnect(); removeEventListener('resize', set); };
   }, []);
 
-  const open = (it: Item) => go(`/card/${encodeURIComponent(it.card.name)}`);
+  const open = (it: Item) => go(cardPagePath(it.card.name, numberFor(it.card, it.col), rarityFor(it.card, it.col)));
   const [path, qs] = hash.split('?');
   const [, kind, ...rest] = path.split('/');
   const arg = rest.join('/');
@@ -215,6 +217,8 @@ export function App() {
   const searchQ = kind === 'search' ? decodeURIComponent(arg) : '';
   const scanCode = kind === 'card' ? new URLSearchParams(qs ?? '').get('scan') ?? '' : '';
   const cardName = kind === 'card' ? decodeURIComponent(arg) : '';
+  const printCode = kind === 'card' ? qsParams.get('code') ?? '' : '';
+  const printRarity = kind === 'card' ? qsParams.get('rarity') ?? '' : '';
 
   const isHome = !kind;
 
@@ -223,7 +227,7 @@ export function App() {
       <VaultSplash loaded={state.loaded} listsLeft={listsLeft} replayToken={replayToken} />
       {isHome && (
         <div className="vault-home-search-row global-search-row">
-          <GlobalSearchBar />
+          <GlobalSearchBar showScan />
           <span className="global-search-scan-host" hidden><ScanButton /></span>
         </div>
       )}
@@ -270,7 +274,7 @@ export function App() {
           {kind === 'c' && <CollectionView key={`${arg}:${filterQ}:${letterParam}`} id={arg} initialQ={filterQ} initialLetter={letterParam} focusKey={focusKey} onOpen={open} />}
           {kind === 'needs' && <CrossList key="needs" mode="needs" onOpen={open} />}
           {kind === 'search' && <CardSearch key={`s${searchQ}`} initialQ={searchQ} />}
-          {kind === 'card' && <CardPage key={`${cardName}:${scanCode}`} name={cardName} scan={scanCode} />}
+          {kind === 'card' && <CardPage key={`${cardName}:${scanCode}:${printCode}:${printRarity}`} name={cardName} scan={scanCode} code={printCode} rarity={printRarity} />}
           {kind === 'data' && <DataPage />}
         </ErrorBoundary>
       </main>

@@ -1810,7 +1810,7 @@ body {
   color: #fde68a;
 }
 
-/* CFB AP Top 25 Poll */
+/* Top 25 Poll */
 .top25-page {
   display: flex;
   flex-direction: column;
@@ -5661,3 +5661,27 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
 .global-search-set-chip .mono { color: #f5d77f; font-weight: 800; }
 .global-search-set-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 @media (max-width: 360px) { .global-search-scan-label { display: none; } }
+
+/* vc55: selected All Printings tile controls on the Card Page (owned or not). */
+.selected-printing { display: flex; flex-direction: column; gap: 8px; border-color: rgba(245, 208, 108, .55); }
+.selected-printing-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.selected-printing-code { font-weight: 900; color: #f5d77f; }
+.selected-printing-set { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.selected-printing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.selected-printing-rarity { font-size: .86rem; }
+.selected-printing-price { color: #f5d77f; }
+.selected-printing-status { font-weight: 800; font-size: .82rem; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(212, 175, 55, .45); }
+.selected-printing-status.is-owned { color: #9ff0b0; border-color: rgba(120, 220, 140, .6); }
+.selected-printing-status.is-missing { color: #d8d2c2; }
+.selected-printing-own { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.selected-printing-own .vault-switch-btn { min-height: 40px; }
+.selected-printing-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.selected-printing-qty { display: inline-flex; align-items: center; gap: 6px; }
+.selected-printing-qty .btn { min-width: 38px; min-height: 36px; }
+.selected-printing-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+button.back.card-page-back { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+/* vc55: full header titles on phones. */
+@media (max-width: 480px) {
+  .vault-theme.is-vault-sub .vault-sub-title { letter-spacing: 0.03em; font-size: 13px; }
+}

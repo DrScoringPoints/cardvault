@@ -1,25 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { resolveAndPersistPoll, type RankedPollCard } from '../lib/top25';
-import { money, rarityClass } from '../lib/stats';
+import { money } from '../lib/stats';
 
-/** COLLECTION DATE as e.g. "Dec 19, 2026" (addedAt is stored as an ISO stamp). */
-function formatPollDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
 import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
 import { playCardFlip } from '../lib/vault-audio';
 import { go } from '../lib/useHash';
+import { cardPagePath } from '../lib/card-page-path';
 
 function cardThumbUrl(id: number): string {
   return `https://images.ygoprodeck.com/images/cards_small/${id}.jpg`;
 }
 
-function cardFullUrl(id: number): string {
-  return `https://images.ygoprodeck.com/images/cards/${id}.jpg`;
-}
 
 function MoveBadge({ item }: { item: RankedPollCard }) {
   if (item.move === 'new') return <span className="poll-move poll-move-new">NEW</span>;
@@ -31,7 +23,6 @@ function MoveBadge({ item }: { item: RankedPollCard }) {
 export function Top25View() {
   const { state } = useStore();
   const [, setArtTick] = useState(0);
-  const [selected, setSelected] = useState<RankedPollCard | null>(null);
 
   const poll = useMemo(
     () => resolveAndPersistPoll(state.data.collections),
@@ -52,22 +43,15 @@ export function Top25View() {
     return () => { dead = true; };
   }, [poll]);
 
-  useEffect(() => {
-    if (!selected) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelected(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selected]);
 
   const champion = poll.top25[0] ?? null;
   const contenders = poll.top25.slice(1);
 
+  // vc55 (Devin: "anytime I click on a card to link to the card page"): a poll card opens its Card Page on that printing.
   const openDetail = (item: RankedPollCard) => {
     playCardFlip();
-    setSelected(item);
+    go(cardPagePath(item.entry.name, item.entry.number, item.entry.rarity));
   };
-
-  const selectedCid = selected ? getCachedCardId(selected.entry.name) : null;
 
   return (
     <div className="top25-page vault-poll-wall">
@@ -199,126 +183,6 @@ export function Top25View() {
         </>
       )}
 
-      {/* Full-Screen Obsidian & Brass Card Detail Showcase */}
-      {selected && (
-        <div
-          className="poll-detail-fullscreen"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${selected.entry.name} details`}
-        >
-          <div className="poll-detail-topbar">
-            <button type="button" className="poll-detail-back" onClick={() => setSelected(null)}>
-              ← Top 25
-            </button>
-            <div className="poll-detail-rank-pill">
-              <span className="mono">#{selected.rank} IN VAULT POLL</span>
-              <MoveBadge item={selected} />
-            </div>
-          </div>
-
-          <div className="poll-detail-scroll">
-            <div className="poll-detail-art-wrap">
-              {selectedCid ? (
-                <img
-                  src={cardFullUrl(selectedCid)}
-                  alt={selected.entry.name}
-                  className="poll-detail-art"
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (!img.dataset.fallback) {
-                      img.dataset.fallback = '1';
-                      img.src = cardThumbUrl(selectedCid);
-                    }
-                  }}
-                />
-              ) : (
-                <div className="poll-detail-art-fallback">#{selected.rank}</div>
-              )}
-            </div>
-
-            <div className="poll-detail-body">
-              <h2 className="poll-detail-name">{selected.entry.name}</h2>
-
-              <div className="poll-detail-price-box">
-                <div>
-                  <div className="poll-detail-price-label">CURRENT VAULT VALUE</div>
-                  <div className="poll-detail-price-val mono">{money(selected.entry.value)}</div>
-                </div>
-                {selected.entry.qty > 1 && selected.entry.unit != null && (
-                  <div className="poll-detail-unit-wrap">
-                    <div className="poll-detail-price-label">UNIT × QTY</div>
-                    <div className="poll-detail-unit mono">{money(selected.entry.unit)} × {selected.entry.qty}</div>
-                  </div>
-                )}
-              </div>
-
-              <div className="poll-detail-grid">
-                <div className="poll-detail-cell">
-                  <span className="poll-detail-cell-label">SET / COLLECTION</span>
-                  <span className="poll-detail-cell-val">{selected.entry.col.name}</span>
-                </div>
-                <div className="poll-detail-cell">
-                  <span className="poll-detail-cell-label">CARD NUMBER</span>
-                  <span className="poll-detail-cell-val mono">{selected.entry.number || '—'}</span>
-                </div>
-                <div className="poll-detail-cell">
-                  <span className="poll-detail-cell-label">RARITY</span>
-                  <span className="poll-detail-cell-val">
-                    {selected.entry.rarity ? (
-                      <span className={`chip ${rarityClass(selected.entry.rarity)}`}>{selected.entry.rarity}</span>
-                    ) : '—'}
-                  </span>
-                </div>
-                <div className="poll-detail-cell">
-                  <span className="poll-detail-cell-label">EDITION &amp; STATUS</span>
-                  <span className="poll-detail-cell-val">
-                    Owned · {selected.entry.edition === '1st' ? '1st Edition' : selected.entry.edition === 'le' ? 'Limited Edition' : 'Unlimited'}
-                    {selected.entry.card.condition ? ` · ${selected.entry.card.condition}` : ''}
-                  </span>
-                </div>
-                {selected.entry.card.addedAt && (
-                  <div className="poll-detail-cell">
-                    <span className="poll-detail-cell-label">COLLECTION DATE</span>
-                    <span className="poll-detail-cell-val mono">{formatPollDate(selected.entry.card.addedAt)}</span>
-                  </div>
-                )}
-                {selected.prevRank != null && (
-                  <div className="poll-detail-cell">
-                    <span className="poll-detail-cell-label">PREVIOUS POLL RANK</span>
-                    <span className="poll-detail-cell-val mono">#{selected.prevRank}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="poll-detail-actions">
-                <button
-                  type="button"
-                  className="btn vault-brass-btn"
-                  onClick={() => {
-                    const name = selected.entry.name;
-                    setSelected(null);
-                    go(`/card/${encodeURIComponent(name)}`);
-                  }}
-                >
-                  All Rarities &amp; Printings
-                </button>
-                <button
-                  type="button"
-                  className="btn ghost"
-                  onClick={() => {
-                    const colId = selected.entry.col.id;
-                    setSelected(null);
-                    go(`/c/${colId}`);
-                  }}
-                >
-                  Open in {selected.entry.col.setCode || 'Set'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

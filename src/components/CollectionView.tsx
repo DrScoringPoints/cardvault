@@ -2,7 +2,7 @@ import { rowKey } from '../lib/row-identity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { computeStats, freshBasis, isUpcomingDate, money, rarityBreakdown, setListNeedsReload } from '../lib/stats';
-import { completionCost, formatCostToComplete, lowOnly, usesNamePrintings, usesSetRarityChoice, ygoPrintingId, type CompletionCost } from '../lib/printings';
+import { completionCost, formatCostToComplete, lowOnly, numberFor, rarityFor, usesNamePrintings, usesSetRarityChoice, ygoPrintingId, type CompletionCost } from '../lib/printings';
 import { trackPrices } from '../lib/price-status';
 import { hydrateCollectionPrintings, needsPrintingHydration } from '../lib/hydrate-printings';
 import { familyForCollection } from '../lib/reprint-editions';
@@ -12,7 +12,7 @@ import { BinderPicker } from './BinderPicker';
 import { isPersonalBinder } from '../lib/binders';
 import { BinderView } from './BinderView';
 import { TrunkGrid } from './TrunkGrid';
-import { VaultCardSheet } from './VaultCardSheet';
+import { cardPagePath } from '../lib/card-page-path';
 import { SPECIAL_BINDER_ID } from '../lib/binder-dedupe';
 import { assignStableSlots, moveBinderSlot } from '../lib/binder-slots';
 import { PrintingPicker } from './PrintingPicker';
@@ -27,7 +27,7 @@ import { neighborCollections, readDashboardFilter } from '../lib/dashboard-order
 import { defaultOwnedEdition, formatPrintingPrices, isLimitedEditionPrinting, isLimitedEditionProduct } from '../lib/limited-edition';
 import { useStayInAddBox } from '../lib/stay-in-add-box';
 
-export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', focusKey = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string; initialLetter?: string; focusKey?: string }) {
+export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLetter = '', focusKey = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string; initialLetter?: string; focusKey?: string }) {
   const { state, dispatch } = useStore();
   const col = state.data.collections.find((c) => c.id === id);
   const [defaultBinderSort, setDefaultBinderSort] = useState<BinderCardSort>(getDefaultBinderSort);
@@ -55,7 +55,6 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
     } catch { /* ignore */ }
     return 'trunk';
   });
-  const [selectedCard, setSelectedCard] = useState<Item | null>(null);
   const [azLetter, setAzLetter] = useState<string>(() => (initialLetter ? initialLetter.toUpperCase() : ''));
   const [loadErr, setLoadErr] = useState('');
   const [loadingSet, setLoadingSet] = useState(false);
@@ -264,6 +263,8 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
   };
 
   const nav = neighborCollections(state.data.collections, state.data.trunks, col.id, readDashboardFilter());
+  // vc55 (Devin: "anytime I click on a card to link to the card page"): every card tap opens its Card Page on that printing.
+  const openCardPage = (it: Item) => go(cardPagePath(it.card.name, numberFor(it.card, it.col), rarityFor(it.card, it.col)));
   const goPrev = () => { if (nav.prev) go(`/c/${nav.prev.id}`); };
   const goNext = () => { if (nav.next) go(`/c/${nav.next.id}`); };
 
@@ -324,14 +325,8 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
           items={trunkShown}
           focusKey={focusKey}
           priceSort={isPriceSort(f.sort)}
-          onSelect={(it) => setSelectedCard(it)}
+          onSelect={openCardPage}
         />
-        {selectedCard && (
-          <VaultCardSheet
-            item={selectedCard}
-            onClose={() => setSelectedCard(null)}
-          />
-        )}
         {setInfoOpen && (
           <div className="tf-info-backdrop" onClick={() => setSetInfoOpen(false)} role="presentation">
             <div className="tf-info-modal" role="dialog" aria-modal="true" aria-label={'Set info for ' + col.name} onClick={(e) => e.stopPropagation()}>
@@ -560,12 +555,12 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
           items={shown}
           focusKey={focusKey}
           priceSort={isPriceSort(f.sort)}
-          onSelect={(it) => setSelectedCard(it)}
+          onSelect={openCardPage}
         />
-      ) : viewMode === 'binder' ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={onOpen} onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} priceSort={isPriceSort(f.sort)} /> : <CardTable
+      ) : viewMode === 'binder' ? <BinderView key={col.id} items={shown} allItems={items} pagesSpec={col.pages} onOpen={openCardPage} onMove={(from, to, layout) => { addBox.stay({ focus: false }); dispatch({ type: 'setCards', collectionId: col.id, cards: moveBinderSlot(col.cards, from, to, new Date().toISOString(), layout, col.pages) }); }} priceSort={isPriceSort(f.sort)} /> : <CardTable
         items={shown}
         groupBy={f.groupBy}
-        onOpen={onOpen}
+        onOpen={openCardPage}
         onToggle={(it) => { addBox.stay({ focus: false }); dispatch({ type: 'toggle', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) }); }}
         onPickOwnedPrinting={usesNamePrintings(col) ? (it) => setPicking((cur) => (cur?.card.id === it.card.id ? null : it)) : undefined}
         pickingCardId={picking?.card.id}
@@ -594,17 +589,7 @@ export function CollectionView({ id, onOpen, initialQ = '', initialLetter = '', 
         } : undefined}
       />}
       {(col.kind === 'custom' || col.kind === 'binder') && shown.length > 0 && (
-        <p className="muted small">Tip: tap any card to open its Vault Card Sheet for Owned/rarity values. Use Remove to drop it from this collection only.</p>
-      )}
-      {selectedCard && (
-        <VaultCardSheet
-          item={selectedCard}
-          onClose={() => setSelectedCard(null)}
-          onRemove={(col.kind === 'custom' || col.kind === 'binder') ? (it) => {
-            if (!confirm(`Remove ${it.card.name} from ${col.name}? It leaves this list for good (reload and sync keep it gone) and does not change the same card in your other collections.`)) return;
-            dispatch({ type: 'removeCard', collectionId: it.col.id, cardId: it.card.id, rowKey: rowKey(it.card) });
-          } : undefined}
-        />
+        <p className="muted small">Tip: tap any card to open its Card Page, where you can mark it Owned, change rarity, edition and copies. Use Remove to drop it from this collection only.</p>
       )}
     </>
   );

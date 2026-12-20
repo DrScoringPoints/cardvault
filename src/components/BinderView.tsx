@@ -9,12 +9,11 @@ const scrollY = () => (typeof window === 'undefined' ? 0 : window.scrollY);
 
 /** 9-pocket binder pages. Drag a card to another pocket on this page, or Move it to a page and slot. */
 export function BinderView({
-  items, allItems, pagesSpec, onToggle, onOpen, onMove, priceSort,
+  items, allItems, pagesSpec, onOpen, onMove, priceSort,
 }: {
   items: Item[];
   allItems?: Item[];
   pagesSpec?: string | null;
-  onToggle: (it: Item) => void;
   onOpen: (it: Item) => void;
   onMove: (from: SlotPos, to: SlotPos, layout: BinderPage[]) => void;
   priceSort?: boolean;
@@ -141,7 +140,7 @@ export function BinderView({
                 data-slot={slot}
               >
                 <button type="button" className="pocket-handle" aria-label={`Drag ${shown.card.name} to another slot on this page`} onPointerDown={(e) => startDrag(e, pos, shown.card.name)}>⠿</button>
-                <button type="button" className="pocket-main" onClick={() => onToggle(shown)} aria-pressed={shown.card.owned} aria-label={`${shown.card.owned ? 'Mark not owned' : 'Mark owned'}: ${shown.card.name}`}>
+                <button type="button" className="pocket-main" onClick={() => onOpen(shown)} aria-label={`Open ${shown.card.name} card page`}>
                   {getCachedCardId(shown.card.name) ? (
                     <img
                       src={`https://images.ygoprodeck.com/images/cards_small/${getCachedCardId(shown.card.name)}.jpg`}

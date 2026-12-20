@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { getCardInfo, type CardInfo } from '../lib/ygo';
 import { money } from '../lib/stats';
-import { mergeAllPrintings, printingPriceText, type AllPrintingRow } from '../lib/all-printings';
+import { mergeAllPrintings, printingKey, printingPriceText, type AllPrintingRow } from '../lib/all-printings';
 import { foldName } from '../lib/name-search';
 import { rarityClass } from '../lib/stats';
 import { PRINTINGS_PER_PAGE, artUrl, artVariantLabel, pageCount, rowKeyOf, shortRarityLabel } from '../lib/card-page-view';
@@ -14,12 +14,16 @@ type Order = 'set' | 'price-desc' | 'price-asc' | 'rarity';
  * vc51 (Devin Dec 19 2026): every printing of this card in a paged 5x5 binder grid. Each distinct rarity and
  * art variant (Extended Art / Alt Art) of the same set code is its own tile with its own artwork and price.
  */
-export function AllPrintingsPanel({ name, currentCode = '', info, selectedKey = '', onSelect }: {
+export function AllPrintingsPanel({ name, currentCode = '', info, selectedKey = '', onSelect, autoSelectCode = '', autoSelectRarity = '', selectedRow = null }: {
   name: string;
   currentCode?: string;
   info?: CardInfo | null;
   selectedKey?: string;
   onSelect?: (row: AllPrintingRow, artIndex: number) => void;
+  /** vc55: a card opened from a set / Top 25 preselects the printing it was tapped on. */
+  autoSelectCode?: string;
+  autoSelectRarity?: string;
+  selectedRow?: AllPrintingRow | null;
 }) {
   const { state } = useStore();
   const [loaded, setLoaded] = useState<CardInfo | null>(info ?? null);
@@ -47,7 +51,7 @@ export function AllPrintingsPanel({ name, currentCode = '', info, selectedKey = 
     const seen: string[] = [];
     for (const r of all) { const k = r.rarity || 'Unknown'; if (!seen.includes(k)) seen.push(k); }
     return seen.sort((a, b) => a.localeCompare(b));
-  }, [all]);
+  }, [all, selectedRow]);
   const rows = useMemo(() => {
     const q = foldName(setQ);
     let list = all.filter((r) => (!rarity || (r.rarity || 'Unknown') === rarity) && (!q || foldName(r.setName + ' ' + r.setCode).includes(q)));
@@ -65,6 +69,38 @@ export function AllPrintingsPanel({ name, currentCode = '', info, selectedKey = 
     return list;
   }, [all, rarity, setQ, order]);
   useEffect(() => { setPage(0); }, [rarity, setQ, order, name]);
+  const autoDone = useRef('');
+  const autoRow = useRef<AllPrintingRow | null>(null);
+  // Refresh the auto-selected printing when the full list (API prices, rarity spelling) replaces his stored rows.
+  useEffect(() => {
+    const prev = autoRow.current;
+    if (!prev || !onSelect) return;
+    const k = printingKey(prev.setCode, prev.rarity);
+    const now = all.find((r) => printingKey(r.setCode, r.rarity) === k);
+    if (selectedRow && printingKey(selectedRow.setCode, selectedRow.rarity) !== k) return; // he picked another tile himself
+    if (now && now !== prev && (now.price !== prev.price || now.rarity !== prev.rarity || now.setName !== prev.setName || now.owned !== prev.owned)) {
+      autoRow.current = now;
+      onSelect(now, artFor(now));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all]);
+  useEffect(() => {
+    if (!autoSelectCode || !onSelect || !all.length) return;
+    const sig = name + '|' + autoSelectCode + '|' + autoSelectRarity;
+    if (autoDone.current === sig) return;
+    const want = printingKey(autoSelectCode, autoSelectRarity);
+    const exact = autoSelectRarity ? all.find((r) => printingKey(r.setCode, r.rarity) === want) : undefined;
+    // The API list can arrive after his stored rows: keep waiting for the exact rarity while it is still loading.
+    if (autoSelectRarity && !exact && !loaded) return;
+    const hit = exact || all.find((r) => r.current && r.owned) || all.find((r) => r.current);
+    if (!hit) return;
+    autoDone.current = sig;
+    autoRow.current = hit;
+    const idx = rows.indexOf(hit);
+    if (idx >= 0) setPage(Math.floor(idx / PRINTINGS_PER_PAGE));
+    onSelect(hit, artFor(hit));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all, autoSelectCode, autoSelectRarity, name, loaded]);
 
   const priced = all.filter((r) => r.price != null).map((r) => r.price!);
   const ownedCount = all.filter((r) => r.owned).length;
@@ -106,7 +142,7 @@ export function AllPrintingsPanel({ name, currentCode = '', info, selectedKey = 
             const key = rowKeyOf(r);
             const ai = artFor(r);
             const variant = artVariantLabel(r.rarity);
-            const selected = key === selectedKey;
+            const selected = !!selectedKey && printingKey(r.setCode, r.rarity) === printingKey(...(selectedKey.split('|') as [string, string]));
             return (
               <button
                 key={key}
