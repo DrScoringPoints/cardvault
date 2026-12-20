@@ -6,7 +6,7 @@ import { buildEraDrawers, type VaultEraId } from '../lib/vault-eras';
 import {
   getDefaultSetSort,
   SORT_PREFS_EVENT,
-  sortVaultSets,
+
   VAULT_SET_SORT_OPTIONS,
   type VaultSetSort,
 } from '../lib/sort-prefs';
@@ -16,10 +16,6 @@ import { go } from '../lib/useHash';
 import { playCardFlip, playVaultClick } from '../lib/vault-audio';
 import type { Collection } from '../lib/types';
 import { Empty } from './ui';
-import { loadCardNames, searchCards } from '../lib/ygo';
-import { mergeOnlineCards, rankSearchCards, searchCardPath, searchSetCodePath, searchSetCodeQuery, shouldOpenSearchPopup, type SearchCardHit } from '../lib/search-popup';
-import { resolveScan } from '../lib/set-code-scan';
-import { money } from '../lib/stats';
 
 function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number }) {
   const stats = useMemo(() => computeStats(col.cards), [col.cards]);
@@ -129,62 +125,6 @@ export function Dashboard({
     const valid: VaultEraId[] = ['started', 'dm', 'gx', '5ds', 'zexal', 'arcv', 'vrains', 'modern', 'other'];
     return initialEra && valid.includes(initialEra as VaultEraId) ? (initialEra as VaultEraId) : 'started';
   });
-  const [query, setQuery] = useState('');
-  // vc51: Search popup (Devin Dec 19 2026). Opens only on Search / Enter, lists unique card names.
-  const [popupQuery, setPopupQuery] = useState<string | null>(null);
-  const [popupCards, setPopupCards] = useState<SearchCardHit[]>([]);
-  const [popupBusy, setPopupBusy] = useState(false);
-  const [scanNote, setScanNote] = useState(false);
-  // vc52: exact card printing found when the query is a set code such as LOB-001.
-  const [popupCode, setPopupCode] = useState<{ code: string; name: string } | null>(null);
-  const popupSeq = useRef(0);
-  const submitSearch = () => {
-    if (!shouldOpenSearchPopup('submit', query)) return;
-    const q = query.trim();
-    const seq = ++popupSeq.current;
-    setPopupQuery(q);
-    setPopupBusy(true);
-    setPopupCode(null);
-    const code = searchSetCodeQuery(q);
-    if (code) {
-      void (async () => {
-        try {
-          const hit = await resolveScan([code], state.data.collections);
-          if (seq !== popupSeq.current) return;
-          if (hit.name) setPopupCode({ code: hit.code || code, name: hit.name });
-        } catch { /* offline and unknown locally: fall through to the empty message */ }
-        if (seq === popupSeq.current) setPopupBusy(false);
-      })();
-      return;
-    }
-    void (async () => {
-      const names = (await loadCardNames()) ?? [];
-      if (seq !== popupSeq.current) return;
-      let hits = rankSearchCards(q, names, state.data.collections);
-      setPopupCards(hits);
-      if (hits.length < 15 && typeof navigator !== 'undefined' && navigator.onLine !== false) {
-        try {
-          const online = await searchCards(q, 0, 30);
-          if (seq !== popupSeq.current) return;
-          hits = mergeOnlineCards(hits, online.cards.map((c) => c.name), q);
-          setPopupCards(hits);
-        } catch { /* offline: local names are enough */ }
-      }
-      if (seq === popupSeq.current) setPopupBusy(false);
-    })();
-  };
-  const closePopup = () => { popupSeq.current++; setPopupQuery(null); setPopupCards([]); setPopupCode(null); setPopupBusy(false); };
-  useEffect(() => {
-    if (popupQuery == null) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePopup(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [popupQuery]);
-  const launchScan = () => {
-    const btn = document.querySelector<HTMLButtonElement>('button.top-scan');
-    if (btn) { btn.click(); return; }
-    setScanNote(true);
-  };
   const [defaultSetSort, setDefaultSetSort] = useState<VaultSetSort>(getDefaultSetSort);
   const [tempSort, setTempSort] = useState<VaultSetSort | null>(null);
   const activeSort: VaultSetSort = tempSort ?? defaultSetSort;
@@ -260,25 +200,14 @@ export function Dashboard({
   const activeDrawer = drawers.find((d) => d.era.id === effectiveEra) ?? drawers[0];
 
   const displayedSets = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return activeDrawer?.collections ?? [];
-    return sortVaultSets(
-      state.data.collections
-        .filter((c) => c.kind !== 'binder')
-        .filter((c) =>
-          c.name.toLowerCase().includes(q) ||
-          (c.setCode ?? '').toLowerCase().includes(q) ||
-          (c.tcgDate ?? '').includes(q),
-        ),
-      activeSort,
-    );
-  }, [query, activeDrawer, state.data.collections, activeSort]);
+    return activeDrawer?.collections ?? [];
+  }, [activeDrawer, state.data.collections, activeSort]);
 
   const perPage = grid.cols * grid.rows;
   const pageCount = Math.max(1, Math.ceil(displayedSets.length / perPage));
   const safePage = Math.min(page, pageCount - 1);
   const pageSets = displayedSets.slice(safePage * perPage, safePage * perPage + perPage);
-  useEffect(() => { setPage(0); }, [effectiveEra, query, perPage, activeSort]);
+  useEffect(() => { setPage(0); }, [effectiveEra, perPage, activeSort]);
 
   // vc38: close the era quick menu on a tap/click outside it or on Escape.
   useEffect(() => {
@@ -329,7 +258,7 @@ export function Dashboard({
               <div className="vault-era-menu" role="menu" aria-label="Eras" ref={eraMenuPopRef} style={eraMenuPos} onPointerDown={(e) => e.stopPropagation()}>
                 <div className="vault-era-menu-head mono">ERAS</div>
                 {drawers.map((d) => {
-                  const on = !query.trim() && d.era.id === effectiveEra;
+                  const on = d.era.id === effectiveEra;
                   const label = d.era.id === 'started' ? 'MY SETS' : d.era.shortLabel.toUpperCase();
                   return (
                     <button
@@ -340,7 +269,6 @@ export function Dashboard({
                       className={`vault-era-menu-item ${on ? 'is-active' : ''}`}
                       onClick={() => {
                         playVaultClick();
-                        setQuery('');
                         setActiveEra(d.era.id);
                         setPage(0);
                         setEraMenuOpen(false);
@@ -359,12 +287,10 @@ export function Dashboard({
           </div>
           <div className="vault-case-rail-info">
             <span className="vault-case-era-title">
-              {query.trim() ? 'Search Results' : activeDrawer?.era.label}
+              {activeDrawer?.era.label}
             </span>
             <span className="vault-case-era-sub mono">
-              {query.trim()
-                ? `${displayedSets.length} sets`
-                : `${activeDrawer?.era.years ?? ''} · ${displayedSets.length} sets`}
+              S2
             </span>
           </div>
           <div className="vault-case-rail-actions">
@@ -375,27 +301,7 @@ export function Dashboard({
           </div>
         </div>
 
-        <div className="vault-case-search">
-          <form className="vault-search-form" role="search" onSubmit={(e) => { e.preventDefault(); submitSearch(); }}>
-            <input
-              type="search"
-              className="vault-brass-input"
-              placeholder="Set, code, or card…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              enterKeyHint="search"
-              aria-label="Search sets by name or set code, or cards by name"
-            />
-            <button type="submit" className="vault-search-btn" aria-label="Search" title="Search cards">
-              <span aria-hidden="true">⌕</span>
-            </button>
-            <button type="button" className="vault-search-scan" onClick={launchScan} aria-label="Scan a card to open its card page with price" title="Scan a card">
-              <span aria-hidden="true">▣</span>
-            </button>
-          </form>
-          {query && (
-            <button type="button" className="vault-brass-mini" onClick={() => setQuery('')}>Clear</button>
-          )}
+        <div className="vault-case-search vault-case-sort-only">
           <select
             className={'vault-sort-select' + (tempSort ? ' is-temp' : '')}
             value={activeSort}
@@ -414,7 +320,7 @@ export function Dashboard({
         </div>
 
         {displayedSets.length === 0 ? (
-          <div className="empty">{query.trim() ? <>No sets match "{query}".</> : 'No sets in this era'}</div>
+          <div className="empty">No sets in this era</div>
         ) : (
           <div
             className="velvet-bay-grid velvet-bay-paged"
@@ -443,53 +349,6 @@ export function Dashboard({
             aria-label="Next page of sets" onClick={() => { playVaultClick(); setPage(Math.min(pageCount - 1, safePage + 1)); }}>→</button>
         </div>
       </div>
-      {popupQuery != null && createPortal(
-        <div className="vault-search-backdrop" role="presentation" onClick={closePopup}>
-          <div className="vault-search-popup" role="dialog" aria-modal="true" aria-label={'Card results for ' + popupQuery} onClick={(e) => e.stopPropagation()}>
-            <div className="vault-search-popup-head">
-              <strong>Cards matching “{popupQuery}”</strong>
-              <button type="button" className="vault-search-close" onClick={closePopup} aria-label="Close search results">✕</button>
-            </div>
-            {popupCode ? (
-              <ul className="vault-search-results">
-                <li>
-                  <button type="button" className="vault-search-result" onClick={() => { const t = popupCode; closePopup(); go(searchSetCodePath(t.name, t.code)); }}>
-                    <span className="vault-search-result-name">{popupCode.name}</span>
-                    <span className="vault-search-result-meta mono">{popupCode.code}</span>
-                  </button>
-                </li>
-              </ul>
-            ) : popupCards.length === 0 ? (
-              <p className="muted small">{popupBusy ? 'Searching…' : 'No cards match. Sets matching a code or name are shown on the shelf.'}</p>
-            ) : (
-              <ul className="vault-search-results">
-                {popupCards.map((c) => (
-                  <li key={c.name}>
-                    <button type="button" className="vault-search-result" onClick={() => { closePopup(); go(searchCardPath(c.name)); }}>
-                      <span className="vault-search-result-name">{c.name}</span>
-                      <span className="vault-search-result-meta mono">{c.owned ? 'Owned · ' : ''}{c.price != null ? money(c.price) : ''}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="muted small vault-search-foot">Tap a card to open its card page with prices. Nothing is added to a set.</p>
-          </div>
-        </div>,
-        document.body,
-      )}
-      {scanNote && createPortal(
-        <div className="vault-search-backdrop" role="presentation" onClick={() => setScanNote(false)}>
-          <div className="vault-search-popup" role="dialog" aria-modal="true" aria-label="Scan" onClick={(e) => e.stopPropagation()}>
-            <div className="vault-search-popup-head">
-              <strong>Scan a card</strong>
-              <button type="button" className="vault-search-close" onClick={() => setScanNote(false)} aria-label="Close scan note">✕</button>
-            </div>
-            <p className="muted small">The camera scanner is available in the CardVault Android app. A scan opens the card page with its price and does not add the card to a set.</p>
-          </div>
-        </div>,
-        document.body,
-      )}
     </div>
   );
 }

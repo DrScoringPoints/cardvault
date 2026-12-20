@@ -26,7 +26,7 @@ import { buildSnapshot, localDay } from './lib/portfolio';
 import { Portfolio } from './components/Portfolio';
 import { Wishlist } from './components/Wishlist';
 import { BoxCheck } from './components/BoxCheck';
-import { SetSearchBox } from './components/SetSearchBox';
+import { GlobalSearchBar } from './components/GlobalSearchBar';
 import { ScanButton } from './components/ScanButton';
 import { ScanToast } from './components/ScanToast';
 import { Top25View } from './components/Top25View';
@@ -221,6 +221,12 @@ export function App() {
   return (
     <div className={`app vault-theme ${isHome ? 'is-vault-home' : 'is-vault-sub'}`}>
       <VaultSplash loaded={state.loaded} listsLeft={listsLeft} replayToken={replayToken} />
+      {isHome && (
+        <div className="vault-home-search-row global-search-row">
+          <GlobalSearchBar />
+          <span className="global-search-scan-host" hidden><ScanButton /></span>
+        </div>
+      )}
       {!isHome && (
         <header className="top vault-sub-header" ref={topRef}>
           <button
@@ -246,11 +252,9 @@ export function App() {
               <button className="vault-mini-btn vault-header-new" onClick={() => setNewOpen(true)} aria-label="New collection">＋</button>
             )}
           </div>
-          {kind === 'search' && (
-            <div className="vault-sub-search-row">
-              <SetSearchBox collections={state.data.collections} defaultValue={searchQ} />
-            </div>
-          )}
+          <div className="vault-sub-search-row global-search-row">
+            <GlobalSearchBar />
+          </div>
         </header>
       )}
             <main className={isHome ? 'vault-home-main' : ''}>

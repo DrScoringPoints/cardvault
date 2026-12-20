@@ -54,7 +54,7 @@ describe('vc52 Beat nits', () => {
     expect(rankSearchCards('LOB-001', ['Blue-Eyes White Dragon', 'Dark Magician'])).toEqual([]);
   });
   it('Dashboard resolves set-code queries through the scanner lookup', () => {
-    const s = src('components/Dashboard.tsx');
+    const s = src('components/GlobalSearchBar.tsx');
     expect(s).toContain('resolveScan([code], state.data.collections)');
     expect(s).toContain('searchSetCodePath(t.name, t.code)');
   });

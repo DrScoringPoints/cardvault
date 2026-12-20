@@ -273,15 +273,24 @@ let namesMem: Promise<string[] | null> | undefined;
 export async function loadCardNames(): Promise<string[] | null> {
   if (!namesMem) {
     namesMem = (async () => {
-      try {
-        const res = await fetch(`${import.meta.env.BASE_URL}card-names.json`);
-        if (!res.ok) return null;
-        const data = await res.json() as { names?: unknown };
-        return Array.isArray(data.names) ? data.names.filter((n): n is string => typeof n === 'string' && n.length > 0) : null;
-      } catch {
-        return null;
+      // vc54: try the bundled list relative to the page (Capacitor serves https://localhost/index.html), then the root.
+      const base = import.meta.env.BASE_URL || './';
+      const urls = [...new Set([`${base}card-names.json`, './card-names.json', '/card-names.json'])];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json() as { names?: unknown };
+          if (Array.isArray(data.names)) {
+            const names = data.names.filter((n): n is string => typeof n === 'string' && n.length > 0);
+            if (names.length) return names;
+          }
+        } catch { /* try the next path */ }
       }
+      return null;
     })();
+    // A failed load is not cached forever, so a later search can try again.
+    void namesMem.then((n) => { if (!n) namesMem = undefined; });
   }
   return namesMem;
 }

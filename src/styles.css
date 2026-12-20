@@ -5621,3 +5621,43 @@ html:has(.vault-case-paged), body:has(.vault-case-paged) { overflow: hidden; }
   z-index: 1;
   box-sizing: border-box;
 }
+
+/* vc54 (Devin: "It should exist in all menus"): universal search bar in the header of every screen, including Vault Home. */
+.global-search { width: 100%; min-width: 0; }
+.global-search-form { position: relative; display: flex; gap: 5px; align-items: stretch; width: 100%; min-width: 0; }
+.global-search-form .global-search-input,
+.vault-theme .global-search-form input.global-search-input {
+  flex: 1 1 auto; min-width: 0; width: auto; height: 38px; box-sizing: border-box;
+  padding: 0 10px; border-radius: 9px;
+  border: 1px solid rgba(212, 175, 55, .55);
+  background: linear-gradient(180deg, #17140f, #0f0d0a); color: #f7ecc8; font-size: 14px;
+}
+.global-search-input::placeholder { color: rgba(247, 236, 200, .62); }
+.global-search-input::-webkit-search-cancel-button { display: none; }
+.global-search-clear { flex: 0 0 auto; width: 26px; height: 38px; border: 0; background: transparent; color: #f5d77f; font-size: 13px; padding: 0; }
+.global-search-form .vault-search-btn, .global-search-form .vault-search-scan { width: auto; min-width: 40px; height: 38px; padding: 0 9px; gap: 4px; font-size: 15px; border-radius: 9px; }
+.global-search-btn-label, .global-search-scan-label { font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+.vault-sub-search-row.global-search-row { width: 100%; margin-top: 6px; }
+.vault-home-search-row {
+  position: fixed; z-index: 30;
+  top: calc(8px + max(var(--cv-inset-top, 0px), env(safe-area-inset-top, 0px)));
+  left: calc(10px + var(--cv-inset-left, 0px)); right: calc(10px + var(--cv-inset-right, 0px));
+  padding: 6px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(30, 29, 27, .94), rgba(20, 20, 22, .9));
+  border: 1px solid rgba(212, 175, 55, .45);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .55);
+}
+.is-vault-home .vault-corner-controls { top: calc(66px + max(var(--cv-inset-top, 0px), env(safe-area-inset-top, 0px))); }
+.vault-case-search.vault-case-sort-only { justify-content: flex-end; margin-bottom: 6px; }
+.vault-case-search.vault-case-sort-only .vault-sort-select { max-width: 140px; }
+.global-search-sets { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(212, 175, 55, .28); }
+.global-search-sets-head { font-size: 11px; letter-spacing: .12em; color: #f5d77f; margin-bottom: 6px; text-transform: uppercase; }
+.global-search-sets-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.global-search-set-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(212, 175, 55, .55);
+  background: linear-gradient(180deg, #2b2419, #191510); color: #f7ecc8; font: inherit; font-size: 12px; cursor: pointer;
+}
+.global-search-set-chip .mono { color: #f5d77f; font-weight: 800; }
+.global-search-set-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@media (max-width: 360px) { .global-search-scan-label { display: none; } }
