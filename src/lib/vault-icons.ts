@@ -96,6 +96,29 @@ export const VAULT_CHIBI_ICONS: Record<string, ChibiIconEntry> = {
   STBL: { code: 'STBL', monster: 'Shooting Star Dragon', url: VAULT_CHIBI_URLS.STBL },
   // vc43: PGLD Slifer the Sky Dragon r3 (Devin 5:52 PM CT Dec 19 2026: "PGLD r3 looks good")
   PGLD: { code: 'PGLD', monster: 'Slifer the Sky Dragon', url: VAULT_CHIBI_URLS.PGLD },
+  // vc44: 22 ARC-V little monster icons (Devin 6:27 PM CT Dec 19 2026: "Better, dark rebellion xyz dragon is a little close to red eyes exceed but otherwise the other ones ill take"); NECH r2 redone to stand apart from BETB
+  DUEA: { code: 'DUEA', monster: "Odd-Eyes Pendulum Dragon", url: VAULT_CHIBI_URLS.DUEA },
+  NECH: { code: 'NECH', monster: "Dark Rebellion Xyz Dragon", url: VAULT_CHIBI_URLS.NECH },
+  SECE: { code: 'SECE', monster: "Rune-Eyes Pendulum Dragon", url: VAULT_CHIBI_URLS.SECE },
+  THSF: { code: 'THSF', monster: "Nekroz of Trishula", url: VAULT_CHIBI_URLS.THSF },
+  CROS: { code: 'CROS', monster: "Clear Wing Synchro Dragon", url: VAULT_CHIBI_URLS.CROS },
+  DRL2: { code: 'DRL2', monster: "Mirror Force Dragon", url: VAULT_CHIBI_URLS.DRL2 },
+  CORE: { code: 'CORE', monster: "Odd-Eyes Rebellion Dragon", url: VAULT_CHIBI_URLS.CORE },
+  HSRD: { code: 'HSRD', monster: "Hot Red Dragon Archfiend Bane", url: VAULT_CHIBI_URLS.HSRD },
+  DOCS: { code: 'DOCS', monster: "Scarlight Red Dragon Archfiend", url: VAULT_CHIBI_URLS.DOCS },
+  BOSH: { code: 'BOSH', monster: "Enlightenment Paladin", url: VAULT_CHIBI_URLS.BOSH },
+  WIRA: { code: 'WIRA', monster: "Raidraptor - Satellite Cannon Falcon", url: VAULT_CHIBI_URLS.WIRA },
+  SHVI: { code: 'SHVI', monster: "Crystal Wing Synchro Dragon", url: VAULT_CHIBI_URLS.SHVI },
+  TDIL: { code: 'TDIL', monster: "Nirvana High Paladin", url: VAULT_CHIBI_URLS.TDIL },
+  DRL3: { code: 'DRL3', monster: "Number 100: Numeron Dragon", url: VAULT_CHIBI_URLS.DRL3 },
+  INOV: { code: 'INOV', monster: "Starving Venom Fusion Dragon", url: VAULT_CHIBI_URLS.INOV },
+  DESO: { code: 'DESO', monster: "Destiny HERO - Dystopia", url: VAULT_CHIBI_URLS.DESO },
+  RATE: { code: 'RATE', monster: "Odd-Eyes Raging Dragon", url: VAULT_CHIBI_URLS.RATE },
+  FUEN: { code: 'FUEN', monster: "Greedy Venom Fusion Dragon", url: VAULT_CHIBI_URLS.FUEN },
+  DUSA: { code: 'DUSA', monster: "Dark Magician", url: VAULT_CHIBI_URLS.DUSA },
+  MACR: { code: 'MACR', monster: "Supreme King Z-ARC", url: VAULT_CHIBI_URLS.MACR },
+  PEVO: { code: 'PEVO', monster: "Astrograph Sorcerer", url: VAULT_CHIBI_URLS.PEVO },
+  BLLR: { code: 'BLLR', monster: "Odd-Eyes Venom Dragon", url: VAULT_CHIBI_URLS.BLLR },
 };
 
 export function vaultAssetUrl(relPath: string): string {
