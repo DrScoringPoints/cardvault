@@ -175,7 +175,7 @@ export function TrunkGrid({
     <section className="trunk-wrap">
       <div className="trunk-toolbar">
         <span className="muted small">
-          Tap any card to toggle <strong>Owned</strong>, pick rarity &amp; check values
+          Tap any card to open its <strong>Card Page</strong> and edit Owned, rarity &amp; values
         </span>
         <div className="trunk-density" role="group" aria-label="Grid density">
           <button type="button" className={`chip ${density === 'standard' ? 'on' : ''}`} onClick={() => setDens('standard')}>7–8 / row</button>

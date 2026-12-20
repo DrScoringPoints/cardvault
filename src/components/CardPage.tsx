@@ -18,6 +18,7 @@ import { AllPrintingsPanel } from './AllPrintingsPanel';
 import { AltArtStrip } from './AltArtStrip';
 import { CardLightbox } from './CardLightbox';
 import { SelectedPrintingControls } from './SelectedPrintingControls';
+import { findPrintingHomes } from '../lib/printing-homes';
 import { artUrl, cardStatChips, rowKeyOf } from '../lib/card-page-view';
 import type { AllPrintingRow } from '../lib/all-printings';
 import { LocalShops } from './LocalShops';
@@ -207,6 +208,8 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
   }, [state.data.collections, name]);
 
   const info = load.s === 'ok' ? load.info : null;
+  // vc56 (Beat nit): the hero chip's ★ Owned follows live collection state, like the selected-printing panel.
+  const heroOwned = !!heroPrinting && findPrintingHomes(state.data.collections, info?.name ?? name, heroPrinting).some((h) => h.owned);
   const printings = useMemo(() => {
     const list = (info?.printings ?? []).filter((p) => isTcgPrinting(p, tcgNames));
     return list.length ? list : (info?.printings ?? []);
@@ -251,7 +254,7 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
                     <span className="card-hero-printing-set">{heroPrinting.setName}</span>
                     <span className="card-hero-printing-rarity">{heroPrinting.rarity}</span>
                     <b className="mono card-hero-printing-price">{heroPrinting.price == null ? '—' : money(heroPrinting.price)}</b>
-                    {heroPrinting.owned && <span className="ok small">★ Owned</span>}
+                    {heroOwned && <span className="ok small">★ Owned</span>}
                   </div>
                 )}
                 <p className="card-text">{info.desc}</p>

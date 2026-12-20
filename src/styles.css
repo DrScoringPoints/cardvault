@@ -5685,3 +5685,17 @@ button.back.card-page-back { background: none; border: 0; padding: 0; font: inhe
 @media (max-width: 480px) {
   .vault-theme.is-vault-sub .vault-sub-title { letter-spacing: 0.03em; font-size: 13px; }
 }
+
+/* vc56 (Beat vc55 blockers): placeholders fully readable at 360px. */
+@media (max-width: 380px) {
+  .vault-home-search-row { padding: 5px; left: calc(6px + var(--cv-inset-left, 0px)); right: calc(6px + var(--cv-inset-right, 0px)); }
+  .vault-home-search-row .global-search-form { gap: 4px; }
+  .vault-home-search-row .global-search-form input.global-search-input { padding: 0 6px; font-size: 13px; }
+  .vault-home-search-row .global-search-form .vault-search-btn,
+  .vault-home-search-row .global-search-form .vault-search-scan { padding: 0 7px; min-width: 36px; }
+}
+/* Set trunk toolbar: the "Find a card…" filter gets its own full-width row on narrow phones. */
+@media (max-width: 420px) {
+  .tf-trunk-tools { flex-wrap: wrap; }
+  .tf-trunk-tools .tf-trunk-search { flex: 1 0 100%; order: -1; font-size: 13px; }
+}

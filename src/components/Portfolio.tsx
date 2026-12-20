@@ -7,6 +7,7 @@ import { BASIS_RULE, CONDITION_RULE, COLLECTION_WORTH_RULE, collectionWorth, mon
 import { additionDays, CHART_RANGES, chartChange, chartSeries, currentGain, formatChartDate, gainChange, todayChange, localDay, movers, recentlyAdded, topCards, tradeList, wantListText, type ChartPoint, type ChartRangeId } from '../lib/portfolio';
 import { numberFor, rarityFor } from '../lib/printings';
 import { go } from '../lib/useHash';
+import { cardPagePath } from '../lib/card-page-path';
 import type { WorthSnapshot } from '../lib/types';
 import { ShareButton } from './ShareBox';
 import { Stat } from './ui';
@@ -425,7 +426,7 @@ export function Portfolio() {
                     key={e.key}
                     type="button"
                     className={`trophy-slot ${foil ? 'is-foil' : ''} ${i === 0 ? 'is-crown' : ''}`}
-                    onClick={() => { playCardFlip(); go(`/card/${encodeURIComponent(e.name)}`); }}
+                    onClick={() => { playCardFlip(); go(cardPagePath(e.name, e.number, e.rarity)); }}
                   >
                     <span className="trophy-rank mono">#{i + 1}</span>
                     <div className="trophy-card-frame">
