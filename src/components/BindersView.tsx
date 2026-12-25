@@ -1,5 +1,6 @@
 import { ExtArtImg } from './ExtArtImg';
 import { extendedArtProductForRow } from '../lib/extended-art';
+import { replicaReplacement } from '../lib/blgg-art';
 import { useEffect, useMemo, useState } from 'react';
 import { binderStats, groupSetsByBinder, isPersonalBinder, setIsStarted, standaloneBinders, visibleNoneBinderSets } from '../lib/binders';
 import { SPECIAL_BINDER_ID } from '../lib/binder-dedupe';
@@ -153,7 +154,7 @@ export function BindersView() {
                   >
                     {cid || extendedArtProductForRow(card) ? (
                       <ExtArtImg
-                        productId={extendedArtProductForRow(card)}
+                        productId={extendedArtProductForRow(card) ?? replicaReplacement(cid ?? undefined)}
                         small
                         fallback={cid ? `https://images.ygoprodeck.com/images/cards_small/${cid}.jpg` : null}
                         alt={card.name}

@@ -9,6 +9,7 @@ import { go } from '../lib/useHash';
 import { cardPagePath } from '../lib/card-page-path';
 import { ExtArtImg } from './ExtArtImg';
 import { extendedArtProductForRow } from '../lib/extended-art';
+import { replicaReplacement } from '../lib/blgg-art';
 
 function cardThumbUrl(id: number): string {
   return `https://images.ygoprodeck.com/images/cards_small/${id}.jpg`;
@@ -92,7 +93,7 @@ export function Top25View() {
             <div className="vault-champ-crystal">
               {getCachedCardId(champion.entry.name) || extendedArtProductForRow(champion.entry) ? (
                 <ExtArtImg
-                  productId={extendedArtProductForRow(champion.entry)}
+                  productId={extendedArtProductForRow(champion.entry) ?? replicaReplacement(getCachedCardId(champion.entry.name) ?? undefined)}
                   small
                   fallback={getCachedCardId(champion.entry.name) ? cardThumbUrl(getCachedCardId(champion.entry.name)!) : null}
                   alt={champion.entry.name}
@@ -124,7 +125,7 @@ export function Top25View() {
                 >
                   <div className="poll-thumb vault-crystal-thumb">
                     {cid || extendedArtProductForRow(item.entry) ? (
-                      <ExtArtImg productId={extendedArtProductForRow(item.entry)} small fallback={cid ? cardThumbUrl(cid) : null} alt="" loading="lazy" decoding="async" />
+                      <ExtArtImg productId={extendedArtProductForRow(item.entry) ?? replicaReplacement(cid ?? undefined)} small fallback={cid ? cardThumbUrl(cid) : null} alt="" loading="lazy" decoding="async" />
                     ) : (
                       <span className="poll-thumb-fallback">#{item.rank}</span>
                     )}
@@ -163,7 +164,7 @@ export function Top25View() {
                     >
                       <div className="poll-thumb vault-crystal-thumb">
                         {cid || extendedArtProductForRow(item.entry) ? (
-                          <ExtArtImg productId={extendedArtProductForRow(item.entry)} small fallback={cid ? cardThumbUrl(cid) : null} alt="" loading="lazy" decoding="async" />
+                          <ExtArtImg productId={extendedArtProductForRow(item.entry) ?? replicaReplacement(cid ?? undefined)} small fallback={cid ? cardThumbUrl(cid) : null} alt="" loading="lazy" decoding="async" />
                         ) : (
                           <span className="poll-thumb-fallback">#{item.rank}</span>
                         )}

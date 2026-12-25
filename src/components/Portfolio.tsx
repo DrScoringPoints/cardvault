@@ -1,5 +1,6 @@
 import { ExtArtImg } from './ExtArtImg';
 import { extendedArtProductForRow } from '../lib/extended-art';
+import { replicaReplacement } from '../lib/blgg-art';
 import { useEffect } from 'react';
 import { getCachedCardId, hydrateCachedCardIds, resolveCardArtId } from '../lib/card-art';
 import { playCardFlip, playVaultClick } from '../lib/vault-audio';
@@ -434,7 +435,7 @@ export function Portfolio() {
                     <div className="trophy-card-frame">
                       {(cid || extendedArtProductForRow(e)) && !failedTrophyArt.has(e.key) ? (
                         <ExtArtImg
-                          productId={extendedArtProductForRow(e)}
+                          productId={extendedArtProductForRow(e) ?? replicaReplacement(cid ?? undefined)}
                           small
                           fallback={`https://images.ygoprodeck.com/images/cards_small/${cid}.jpg`}
                           alt=""
