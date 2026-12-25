@@ -5722,3 +5722,41 @@ button.back.card-page-back { background: none; border: 0; padding: 0; font: inhe
 /* vc58: Original / 25th Anniversary picker on classic-set printings */
 .selected-printing-family { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .selected-printing-family .chip-print.is-this { border-color: #e7c66b; }
+
+/* vc59 Ledger fixes (Devin: Ledger "Recent Pickups" bottom row cut off and won't scroll; long names overlap the date). */
+/* The portfolio page is locked to one cabinet-height viewport with overflow hidden so the Trophy Case fits its shelves.
+   Overview and Ledger are plain lists, so on those tabs the page grows with its content and the page scrolls. */
+.portfolio-page.vault-cabinet-page.is-scroll-tab {
+  height: auto !important;
+  min-height: calc(100dvh - var(--top-h, 56px)) !important;
+  overflow: visible !important;
+  padding-bottom: calc(24px + var(--cv-inset-bottom, 0px)) !important;
+}
+.portfolio-page .ledger-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Phone rows put .row-main in grid column 2 (column 1 is the checkbox on set rows). Ledger rows have no checkbox and
+   only two columns, so the name landed in the narrow auto column and the date fell into column 1 on top of it. */
+.ledger-stack .row.row-as-btn {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.ledger-stack .row.row-as-btn > .row-main {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.ledger-stack .row.row-as-btn > :not(.row-main) {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  white-space: nowrap;
+  text-align: right;
+}
+.ledger-stack .row.row-as-btn .row-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.ledger-stack .row.row-as-btn .row-sub { flex-wrap: wrap; }

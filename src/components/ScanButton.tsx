@@ -460,6 +460,7 @@ export function ScanButton() {
         rowKey: dest.rowKey,
         printingId: printing.id,
         printing,
+        ...(dest.keepNumber ? { keepNumber: true } : {}),
       });
     } else if (dest.newCard) {
       dispatch({ type: 'addCard', collectionId: dest.collectionId, card: dest.newCard });

@@ -241,3 +241,66 @@ export function foldAz<T extends Pick<AppData, 'collections'>>(data: T, at = new
   );
   return { ...data, collections };
 }
+
+const azNameKey = (c: Card) => foldName(c.name.replace(/\s*\((?:extended art|alternate art|alt art)\)\s*$/i, '').trim());
+
+/**
+ * vc59 cleanup (Devin: "the special binder adding twice when one should be sufficient"): before the fix, marking a
+ * printing of a card that already had an unowned Special Binder (A-Z) row listed under another printing added a second,
+ * owned A-Z row (Spirit with Eyes of Blue: "needed" SDWD-EN033 row + owned MP25-EN049 card-page row).
+ * For each A-Z card name with exactly one owned row and one or more unowned rows, the owned copy's mark (printing,
+ * rarity, set, edition, condition, copies, paid, basis, date) moves onto the unowned row, which keeps its own id, set
+ * number and binder spot, and the extra owned row goes with a removal note so a sync does not bring it back.
+ * Skipped (nothing changes) when a name has two or more owned rows, or the owned row carries extra owned rarities,
+ * so no owned data is ever dropped. Only Special Binder (A-Z) is touched; nothing moves between collections.
+ * Idempotent: after one pass no name has both an owned and an unowned row.
+ */
+export function mergeAzDuplicateRows<T extends Pick<AppData, 'collections'>>(data: T, at = new Date().toISOString()): T {
+  let cols: Collection[] | null = null;
+  data.collections.forEach((az, azIdx) => {
+    if (az.id !== SPECIAL_BINDER_ID && !isAzBinder(az)) return;
+    const groups = new Map<string, Card[]>();
+    for (const c of az.cards) {
+      const k = azNameKey(c);
+      if (!k) continue;
+      groups.set(k, [...(groups.get(k) ?? []), c]);
+    }
+    const replace = new Map<Card, Card>();
+    const gone = new Set<Card>();
+    for (const rows of groups.values()) {
+      const owned = rows.filter((c) => rowAnyOwned(c));
+      const unowned = rows.filter((c) => !rowAnyOwned(c));
+      if (owned.length !== 1 || !unowned.length) continue;
+      const src = owned[0];
+      if (!src.owned || (src.extraOwned ?? []).some((e) => !e.deleted)) continue;
+      const keep = unowned.find((c) => c.page != null) ?? unowned[0];
+      const merged: Card = { ...keep, ...pickOwned(src), owned: true };
+      for (const k of ['set', 'printings'] as const) {
+        if (src[k] != null) (merged as unknown as Record<string, unknown>)[k] = src[k];
+      }
+      merged.ownedUpdatedAt = src.ownedUpdatedAt && src.ownedUpdatedAt > at ? src.ownedUpdatedAt : at;
+      merged.addedAt = src.addedAt ?? keep.addedAt;
+      replace.set(keep, merged);
+      gone.add(src);
+      for (const u of unowned) if (u !== keep) gone.add(u);
+    }
+    if (!gone.size) return;
+    // Never note a removal for a key a surviving row still uses (same number + name), or the survivor would vanish on sync.
+    const surviving = new Set(az.cards.filter((c) => !gone.has(c)).map(rowKey));
+    const keys = new Set([...gone].map(rowKey).filter((k) => !surviving.has(k)));
+    const stamp = [...gone].reduce((m, c) => (c.ownedUpdatedAt && c.ownedUpdatedAt > m ? c.ownedUpdatedAt : m), at);
+    const removedMap = new Map((az.removed ?? []).map((r) => [r.key, r.at]));
+    for (const key of keys) {
+      const prev = removedMap.get(key);
+      if (!prev || prev < stamp) removedMap.set(key, stamp);
+    }
+    cols ??= [...data.collections];
+    cols[azIdx] = {
+      ...az,
+      updatedAt: at,
+      cards: az.cards.filter((c) => !gone.has(c)).map((c) => replace.get(c) ?? c),
+      removed: [...removedMap].map(([key, t]) => ({ key, at: t })),
+    };
+  });
+  return cols ? { ...data, collections: cols } : data;
+}

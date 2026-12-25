@@ -9,7 +9,7 @@ import {
 } from './printings';
 import { extraIndex, primaryPrintingId } from './extra-owned';
 import { isPersonalBinder } from './binders';
-import { SPECIAL_BINDER_ID } from './binder-dedupe';
+import { isAzBinder, SPECIAL_BINDER_ID } from './binder-dedupe';
 import { matchSets, setPath } from './set-search';
 import { rowKey } from './row-identity';
 import { familyForCollection, numberMatchesSpec } from './reprint-editions';
@@ -143,6 +143,17 @@ export function markOwnedActions(collections: readonly Collection[], name: strin
     }
     return [{ type: 'toggle', ...base }];
   }
+  // vc59 (Devin: "the special binder adding twice when one should be sufficient"): an A-Z row for this card that is
+  // listed under another printing (Spirit with Eyes of Blue needed as SDWD-EN033, marked as MP25-EN049) is still this
+  // card's one A-Z entry. Fill it instead of adding a second row. Its own set number stays, so the row keeps its sync
+  // identity; the chosen printing is saved as the owned printing.
+  const az = collections.find((c) => c.id === SPECIAL_BINDER_ID || isAzBinder(c));
+  const azRows = az ? az.cards.filter((x) => foldName(baseCardName(x.name)) === foldName(baseCardName(name))) : [];
+  const azRow = azRows.find((x) => !x.owned) ?? azRows[0];
+  if (az && azRow) {
+    const id = markIdForPrinting(az, p) ?? rec.id;
+    return [{ type: 'setOwnedPrinting', collectionId: az.id, cardId: azRow.id, rowKey: rowKey(azRow), printingId: id, printing: rec, keepNumber: true }];
+  }
   // No row yet: put it in the tracked set for this code, else Special Binder (A-Z), else Personal Binder.
   const prefix = p.setCode.toUpperCase().split('-')[0];
   const setForCode = collections.find((c) => c.kind === 'set' && (c.setCode ?? '').toUpperCase().split('-')[0] === prefix);
@@ -187,6 +198,9 @@ export function markDestinationName(collections: readonly Collection[], name: st
   const livesInTrackedSet = collections.some((c) => c.kind === 'set' && c !== setForCode && c.id !== SPECIAL_BINDER_ID
     && c.cards.some((x) => foldName(baseCardName(x.name)) === want));
   if (setForCode && !(livesInTrackedSet && !setForCode.cards.some((x) => foldName(baseCardName(x.name)) === want))) return setForCode.name;
+  // vc59: an existing A-Z row for this card (any printing) is filled instead of a new row.
+  const azExisting = collections.find((c) => (c.id === SPECIAL_BINDER_ID || isAzBinder(c)) && c.cards.some((x) => foldName(baseCardName(x.name)) === want));
+  if (azExisting) return azExisting.name;
   return collections.find((c) => c.id === SPECIAL_BINDER_ID)?.name ?? collections.find((c) => isPersonalBinder(c))?.name ?? 'Special Binder (A-Z)';
 }
 

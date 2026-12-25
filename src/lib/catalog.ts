@@ -1,4 +1,4 @@
-import { dropAzRowsInSets } from './binder-dedupe';
+import { dropAzRowsInSets, mergeAzDuplicateRows } from './binder-dedupe';
 import { baseNameOf, dedupeSetCodeRows, dedupeSetCollections } from './set-code-dedupe';
 import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
@@ -457,7 +457,7 @@ export function guardCollectionRows<T extends { collections: Collection[] }>(dat
     const cols = guarded.collections.map((c) => ({ ...c }));
     if (absorbAliasCollections(cols)) folded = { ...guarded, collections: cols };
   }
-  return dedupeSetCollections(dropAzRowsInSets(folded).data);
+  return dedupeSetCollections(dropAzRowsInSets(mergeAzDuplicateRows(folded)).data);
 }
 
 

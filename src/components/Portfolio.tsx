@@ -319,7 +319,7 @@ export function Portfolio() {
   })();
 
   return (
-    <div className="portfolio-page vault-cabinet-page">
+    <div className={`portfolio-page vault-cabinet-page${tab === 'trophy' ? '' : ' is-scroll-tab'}`} data-tab={tab}>
       {/* Glass-and-Brass Vault Display Cabinet Header */}
       <section className="vault-cabinet-bezel">
         <div className="vault-cabinet-lights" aria-hidden="true">

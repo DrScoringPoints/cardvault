@@ -34,7 +34,7 @@ type Action =
   | { type: 'addCard'; collectionId: string; card: Card }
   | { type: 'removeCard'; collectionId: string; cardId: string; rowKey?: string }
   | { type: 'notice'; text: string | null }
-  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting; addRarity?: boolean }
+  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting; addRarity?: boolean; keepNumber?: boolean }
   | { type: 'extraRarity'; collectionId: string; cardId: string; rowKey?: string; printingId: string; op: 'copy' | 'remove' | 'patch'; patch?: ExtraPatch }
   | { type: 'restoreCard'; collectionId: string; cardId: string; rowKey?: string; card: Card }
   | { type: 'setOwnedEdition'; collectionId: string; cardId: string; rowKey?: string; edition: '1st' | 'unl' | 'le' }
@@ -155,7 +155,7 @@ export function reducer(state: State, a: Action): State {
             if (a.addRarity && p && supportsExtraOwned(c)) return addOwnedRarity(x, c, p, ts);
             const printings = p ? [...(x.printings ?? []).filter((q) => q.id !== p.id), p] : x.printings;
             const next = p
-              ? { ...x, owned: true, ownedPrinting: p.id || a.printingId, ownedUpdatedAt: ts, number: p.number || x.number, rarity: p.rarity || x.rarity, set: p.label || x.set, price: p.price ?? x.price, printings }
+              ? { ...x, owned: true, ownedPrinting: p.id || a.printingId, ownedUpdatedAt: ts, number: a.keepNumber ? x.number : (p.number || x.number), rarity: a.keepNumber ? x.rarity : (p.rarity || x.rarity), set: p.label || x.set, price: p.price ?? x.price, printings }
               : { ...x, owned: true, ownedPrinting: a.printingId, ownedUpdatedAt: ts };
             const marked = { ...next, ownedEdition: editionForPrinting(next, c) };
             return withBasis(x, marked, c, ts);

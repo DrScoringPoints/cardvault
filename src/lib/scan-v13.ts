@@ -197,6 +197,8 @@ export interface ScanDestination {
   rowKey: string | null;
   prev: Card | null;
   newCard?: Card;
+  /** vc59: fill an existing A-Z row without changing its set number. */
+  keepNumber?: boolean;
 }
 
 function makeScannedCard(collectionId: string, cand: ScanCandidate, setLabel: string, ts: string): Card {
@@ -227,6 +229,12 @@ export function pickScanDestination(collections: Collection[], cand: ScanCandida
   }
   const az = collections.find((c) => c.id === SPECIAL_BINDER_ID);
   if (az) {
+    // vc59: a card that already has a Special Binder (A-Z) row (needed or owned, any printing) fills that row
+    // instead of getting a second A-Z entry. The row keeps its own set number.
+    const base = (n: string) => n.replace(/\s*\((?:extended art|alternate art|alt art)\)\s*$/i, '').trim().toLowerCase();
+    const rows = az.cards.filter((c) => base(c.name) === base(cand.name));
+    const existing = rows.find((c) => !c.owned) ?? rows[0];
+    if (existing) return { collectionId: az.id, rowKey: rowKey(existing), prev: existing, keepNumber: true };
     return { collectionId: az.id, rowKey: null, prev: null, newCard: makeScannedCard(az.id, cand, cand.printing.label, ts) };
   }
   return null;
