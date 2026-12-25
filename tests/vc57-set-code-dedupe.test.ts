@@ -6,7 +6,9 @@ import { dedupeSetCodeRows, dedupeSetCollections } from '../src/lib/set-code-ded
 import { parsePrinting, type CardInfo } from '../src/lib/ygo';
 import type { AppData, Card, Collection } from '../src/lib/types';
 
-const seed = () => JSON.parse(readFileSync('/workspace/cardvault-wishlist/collection.json', 'utf8')) as AppData;
+// Fixed copy of the Dec 19 collection (Magnificent Maestros still 125 rows, with its separate extended-art rows).
+// The live /workspace/cardvault-wishlist/collection.json changes over time (now 119 MAMS rows), so it is not read here.
+const seed = () => JSON.parse(readFileSync('tests/fixtures/cardvault-collection-vc57-seed.json', 'utf8')) as AppData;
 const mamsOf = (d: AppData) => d.collections.find((c) => c.id === 'magnificent-maestros')!;
 
 const base007: Card = { id: 'magnificent-maestros:20', number: 'MAMS-EN007', name: 'Crimson Dragon Quetzalcoatl', rarity: 'Ultra Rare', price: 0.78, owned: false };

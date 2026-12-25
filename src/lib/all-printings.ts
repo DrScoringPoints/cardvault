@@ -36,6 +36,18 @@ const codeKey = (code: string) => {
 };
 
 /**
+ * vc59: the one printing an owned binder / custom row is owned as: its saved ownedPrinting (setCode|rarity) when it
+ * names one, else the row's own number + rarity. Null when the row is not owned.
+ */
+function binderOwnedPrinting(c: Collection['cards'][number]): { code: string; rarity: string } | null {
+  if (!c.owned) return null;
+  const saved = (c.ownedPrinting ?? '').trim();
+  const i = saved.indexOf('|');
+  if (i > 0) return { code: saved.slice(0, i).trim(), rarity: saved.slice(i + 1).trim() };
+  return c.number ? { code: c.number, rarity: c.rarity ?? '' } : null;
+}
+
+/**
  * Every printing of one card: YGOPRODeck card_sets (set_price) merged with printings already in his
  * collections. One row per set code + rarity. Price: the card_sets price when > 0, else his stored
  * price for that row, else null (shown as —).
@@ -70,8 +82,17 @@ export function mergeAllPrintings(
       };
       const prints = c.printings ?? [];
       if (col.kind === 'binder' || col.kind === 'custom') {
-        for (const pr of prints) add(pr.number, pr.rarity ?? '', pr.price, pr.label ?? '', !!c.owned);
-        if (!prints.length && c.number) add(c.number, c.rarity ?? '', c.price, c.set ?? '', !!c.owned);
+        // vc59: a binder row lists its own printing plus, once hydrated, the printing it is saved as. When an A-Z row
+        // keeps its own number but is owned as another printing (Spirit with Eyes of Blue: SDWD-EN033 row owned as
+        // MP25-EN049 Starlight Rare), only the saved owned printing counts as owned, not every listed printing.
+        const owned = binderOwnedPrinting(c);
+        const owns = (code: string, rarity: string) => !!owned && printingKey(code, rarity) === printingKey(owned.code, owned.rarity);
+        for (const pr of prints) add(pr.number, pr.rarity ?? '', pr.price, pr.label ?? '', owns(pr.number, pr.rarity ?? ''));
+        if (!prints.length && c.number) add(c.number, c.rarity ?? '', c.price, c.set ?? '', owns(c.number, c.rarity ?? ''));
+        // The owned printing still counts when it is neither listed on the row nor in the API list.
+        if (owned && !prints.some((pr) => owns(pr.number, pr.rarity ?? '')) && !(!prints.length && c.number && owns(c.number, c.rarity ?? ''))) {
+          add(owned.code, owned.rarity, null, c.set ?? '', true);
+        }
       } else {
         // vc55: a plain set row owned as another rarity / Extended Art marks that printing, not the row's listed rarity.
         const saved = (c.ownedPrinting ?? '').trim();

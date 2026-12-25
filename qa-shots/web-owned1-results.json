@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Cleanup pair: one A-Z row kept as SDWD-EN033 owned as MP25-EN049",
+    "ok": true,
+    "detail": "[[\"SDWD-EN033\",true,\"MP25-EN049|starlight rare\"]]"
+  },
+  {
+    "name": "Cleanup pair: All Printings Owned 1, only MP25-EN049 starred",
+    "ok": true,
+    "detail": "{\"sum\":[\"Printings 2\",\"Lowest $0.58\",\"Highest $4.41\",\"Owned 1\"],\"tiles\":[{\"code\":\"MP25-EN049\",\"rarity\":\"StR\",\"owned\":true},{\"code\":\"SDWD-EN033\",\"rarity\":\"UR\",\"owned\":false}]}"
+  },
+  {
+    "name": "Marked MP25: one A-Z row kept as SDWD-EN033 owned as MP25-EN049",
+    "ok": true,
+    "detail": "[[\"SDWD-EN033\",true,\"MP25-EN049|starlight rare\"]]"
+  },
+  {
+    "name": "Marked MP25: All Printings Owned 1, only MP25-EN049 starred",
+    "ok": true,
+    "detail": "{\"sum\":[\"Printings 2\",\"Lowest $0.58\",\"Highest $4.41\",\"Owned 1\"],\"tiles\":[{\"code\":\"MP25-EN049\",\"rarity\":\"StR\",\"owned\":true},{\"code\":\"SDWD-EN033\",\"rarity\":\"UR\",\"owned\":false}]}"
+  }
+]
