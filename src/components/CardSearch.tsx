@@ -10,6 +10,7 @@ import { Rarity } from './ui';
 import { SetHitList } from './SetSearchBox';
 import { looksLikeCardNumber, looksLikeSetCode, searchCollections, shouldSearchCardNames } from '../lib/set-search';
 import { searchPrintings } from '../lib/printing-search';
+import { officialCardName } from '../lib/blgg-art';
 
 export function CardSearch({ initialQ }: { initialQ: string }) {
   const { state, dispatch } = useStore();
@@ -77,7 +78,7 @@ export function CardSearch({ initialQ }: { initialQ: string }) {
             {printHits.map((h, i) => (
               <button key={`${h.name}|${h.setCode}|${h.rarity}|${i}`} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(h.name)}`)}>
                 <div className="row-main">
-                  <span className="row-name">{h.name}</span>
+                  <span className="row-name">{officialCardName(h.name)}</span>
                   <span className="row-sub">{h.setName} · <span className="mono">{h.setCode}</span></span>
                 </div>
                 <Rarity r={h.rarity} />
@@ -95,7 +96,7 @@ export function CardSearch({ initialQ }: { initialQ: string }) {
           {api?.cards.map((c) => (
             <button key={c.id} className="row row-as-btn" onClick={() => go(`/card/${encodeURIComponent(c.name)}`)}>
               <div className="row-main">
-                <span className="row-name">{c.name}</span>
+                <span className="row-name">{officialCardName(c.name)}</span>
                 <span className="row-sub">{c.type}</span>
               </div>
               {c.printings[0] && <Rarity r={c.printings[0].rarity} />}

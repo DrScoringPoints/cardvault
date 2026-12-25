@@ -252,7 +252,10 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
         const ids = info.imageIds?.length ? info.imageIds : [info.id];
         const art = Math.max(0, Math.min(heroArt, ids.length - 1));
         const repl = replicaReplacement(ids[art]);
-        const normalSrc = repl ? tcgScanUrl(repl) : (art > 0 || heroPrinting ? artUrl(ids[art]) : info.imageUrl);
+        const ygoSrc = art > 0 || heroPrinting ? artUrl(ids[art]) : info.imageUrl;
+        // vc62: a replica replacement that fails to load (TCGplayer CDN offline/blocked) falls back to the original YGOPRODeck image.
+        const replShown = !!repl && !failedExt.has(repl);
+        const normalSrc = replShown ? tcgScanUrl(repl!) : ygoSrc;
         // vc57: an Extended Art printing (or its Artworks thumbnail) shows the real extended-art scan inline.
         const extHero = heroPrinting
           ? extendedArtworkForPrinting(extArts, heroPrinting.setCode, heroPrinting.rarity)
@@ -264,7 +267,7 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
         const scanHero = blggPrint ?? blggPick?.productId ?? null;
         const heroSrc = scanHero && !failedExt.has(scanHero) ? tcgScanUrl(scanHero) : extShown ? extendedArtImageUrl(extHero!.productId) : normalSrc;
         const extPick = extHero ? -(extArts.indexOf(extHero) + 1) : null;
-        const onHeroError = () => { const bad = scanHero ?? (extShown ? extHero!.productId : null); if (bad) setFailedExt((prev) => new Set(prev).add(bad)); };
+        const onHeroError = () => { const bad = scanHero && !failedExt.has(scanHero) ? scanHero : extShown ? extHero!.productId : replShown ? repl : null; if (bad) setFailedExt((prev) => new Set(prev).add(bad)); };
         return (
           <>
             <section className="detail page-detail card-page-hero">

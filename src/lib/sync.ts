@@ -140,6 +140,7 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
     trunks: pruneEmptyTrunks(mergeTrunks(local.trunks, remote.trunks), collections),
     updatedAt: later(local.updatedAt, remote.updatedAt) || new Date().toISOString(),
     trashed,
+    ...(() => { const codes = [...new Set([...(local.azOnlySetCodes ?? []), ...(remote.azOnlySetCodes ?? [])].map((c) => c.trim().toUpperCase()).filter(Boolean))]; return codes.length ? { azOnlySetCodes: codes } : {}; })(),
     lastExportAt: later(local.lastExportAt, remote.lastExportAt),
     ...(local.gainsSince || remote.gainsSince ? { gainsSince: [local.gainsSince, remote.gainsSince].filter(Boolean).sort()[0] } : {}),
     ...optional('snapshots', mergeSnapshots(local.snapshots, remote.snapshots)),
@@ -234,7 +235,7 @@ export function syncFingerprint(data: AppData): string {
       slotUpdatedAt: x.slotUpdatedAt ?? null,
     })).sort((a, b) => `${a.number}|${a.name}`.localeCompare(`${b.number}|${b.name}`)),
   })).sort((a, b) => a.id.localeCompare(b.id));
-  return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [], gainsSince: d.gainsSince ?? null, snapshots: d.snapshots ?? [], priceMarks: d.priceMarks ?? [], wishlist: d.wishlist ?? [], boxChecks: d.boxChecks ?? [], browse: d.browse ?? null });
+  return JSON.stringify({ version: d.version, collections, trunks: d.trunks, trashed: d.trashed ?? [], azOnlySetCodes: [...new Set(['MAMO', ...(d.azOnlySetCodes ?? [])])].sort(), gainsSince: d.gainsSince ?? null, snapshots: d.snapshots ?? [], priceMarks: d.priceMarks ?? [], wishlist: d.wishlist ?? [], boxChecks: d.boxChecks ?? [], browse: d.browse ?? null });
 }
 
 export function sameSyncContent(a: AppData, b: AppData): boolean {

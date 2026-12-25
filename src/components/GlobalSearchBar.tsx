@@ -15,6 +15,7 @@ import {
   type SearchCardHit,
 } from '../lib/search-popup';
 import { resolveScan } from '../lib/set-code-scan';
+import { officialCardName } from '../lib/blgg-art';
 
 export const GLOBAL_SEARCH_PLACEHOLDER = 'Search cards, sets, or codes…';
 export const MATCHING_SETS_MAX = 4;
@@ -157,7 +158,7 @@ export function GlobalSearchBar({ showScan = false }: { showScan?: boolean } = {
               <ul className="vault-search-results">
                 <li>
                   <button type="button" className="vault-search-result" onClick={() => { const t = popupCode; closePopup(); go(searchSetCodePath(t.name, t.code)); }}>
-                    <span className="vault-search-result-name">{popupCode.name}</span>
+                    <span className="vault-search-result-name">{officialCardName(popupCode.name)}</span>
                     <span className="vault-search-result-meta mono">{popupCode.code}</span>
                   </button>
                 </li>
@@ -167,7 +168,7 @@ export function GlobalSearchBar({ showScan = false }: { showScan?: boolean } = {
                 {popupCards.map((c) => (
                   <li key={c.name}>
                     <button type="button" className="vault-search-result" onClick={() => { closePopup(); go(searchCardPath(c.name)); }}>
-                      <span className="vault-search-result-name">{c.name}</span>
+                      <span className="vault-search-result-name">{officialCardName(c.name)}</span>
                       <span className="vault-search-result-meta mono">{c.owned ? 'Owned · ' : ''}{c.price != null ? money(c.price) : ''}</span>
                     </button>
                   </li>

@@ -5783,3 +5783,16 @@ button.back.card-page-back { background: none; border: 0; padding: 0; font: inhe
 }
 /* 3. Collection header: a trailing parenthetical such as "(A-Z)" stays on one line. */
 .title .title-keep { white-space: nowrap; }
+
+/* ===== CardVault 1.1.4.1 (vc62): set-to-set nav names show in full, wrapping between words instead of "Special Binder (A…" ===== */
+.set-nav-btn .set-nav-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  line-height: 1.2;
+}
+.set-nav-btn { align-items: center; }
+.set-nav-name .title-keep { white-space: nowrap; }

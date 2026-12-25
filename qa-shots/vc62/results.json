@@ -1,0 +1,46 @@
+{
+  "mamo": {
+    "412x915": {
+      "textHasMamo": false,
+      "mamoSet": [],
+      "trashed": [
+        {
+          "id": "magnificent-monsters",
+          "at": "2026-12-25T23:24:12.425Z"
+        }
+      ],
+      "azOnlySetCodes": [
+        "MAMO"
+      ],
+      "azRows": 1210,
+      "mamoRows": 37,
+      "mamoOwned": 6,
+      "mamoNeeded": 31,
+      "ownedTotal": 1065,
+      "beforeOwned": 1065,
+      "collections": 159,
+      "beforeCollections": 160
+    },
+    "360x800": {
+      "textHasMamo": false,
+      "mamoSet": [],
+      "trashed": [
+        {
+          "id": "magnificent-monsters",
+          "at": "2026-12-25T23:25:11.406Z"
+        }
+      ],
+      "azOnlySetCodes": [
+        "MAMO"
+      ],
+      "azRows": 1210,
+      "mamoRows": 37,
+      "mamoOwned": 6,
+      "mamoNeeded": 31,
+      "ownedTotal": 1065,
+      "beforeOwned": 1065,
+      "collections": 159,
+      "beforeCollections": 160
+    }
+  }
+}

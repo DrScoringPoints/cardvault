@@ -1,7 +1,7 @@
 import type { CardInfo } from '../lib/ygo';
 import { artUrl } from '../lib/card-page-view';
 import type { ExtendedArtwork } from '../lib/extended-art';
-import { extraArtworksFor, replicaReplacement, tcgScanUrl, type ExtraArtwork } from '../lib/blgg-art';
+import { extraArtworksFor, replicaReplacement, type ExtraArtwork } from '../lib/blgg-art';
 import { ExtArtImg } from './ExtArtImg';
 
 /**
@@ -35,7 +35,7 @@ export function AltArtStrip({ info, showArt, pick, onPick, extended = [], onPick
           const idx = -(k + 1);
           return (
             <button key={'ext-' + a.productId} type="button" role="option" aria-selected={pick === idx} className={'alt-art-thumb alt-art-thumb-ext' + (pick === idx ? ' on' : '')} onClick={() => onPickExtended?.(k)} aria-label={`Artwork ${ids.length + k + 1} of ${total}: ${a.code} Extended Art`} title={`${a.code} Extended Art`} data-ext-artwork={a.code}>
-              <img src={a.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" data-ext-art={a.productId} />
+              <ExtArtImg productId={a.productId} small fallback={ids.length ? artUrl(ids[0], true) : null} alt="" loading="lazy" />
               <span className="alt-art-ext-badge" aria-hidden="true">EXT</span>
             </button>
           );
@@ -44,7 +44,7 @@ export function AltArtStrip({ info, showArt, pick, onPick, extended = [], onPick
           const idx = -(extended.length + k + 1);
           return (
             <button key={'blgg-' + a.productId} type="button" role="option" aria-selected={pick === idx} className={'alt-art-thumb alt-art-thumb-ext' + (pick === idx ? ' on' : '')} onClick={() => onPickExtra?.(k)} aria-label={`Artwork ${ids.length + extended.length + k + 1} of ${total}: ${a.code} Alt Art`} title={`${a.code} Alt Art`} data-blgg-artwork={a.code}>
-              <img src={tcgScanUrl(a.productId, true)} alt="" loading="lazy" referrerPolicy="no-referrer" data-blgg-art={a.productId} />
+              <ExtArtImg productId={a.productId} small fallback={ids.length ? artUrl(ids[0], true) : null} alt="" loading="lazy" data-blgg-art={a.productId} />
               <span className="alt-art-ext-badge" aria-hidden="true">ALT</span>
             </button>
           );

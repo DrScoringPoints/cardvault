@@ -1,0 +1,324 @@
+[
+ {
+  "number": "MAMO-EN001",
+  "name": "Dark Magician, the Pharaoh's Servant",
+  "rarity": "Ultra Rare",
+  "price": 2.45,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN001  ·  Magnificent Monsters  ·  Ultra Rare  ·  $2.49"
+ },
+ {
+  "number": "MAMO-EN002",
+  "name": "Kuriboh - Multiply!",
+  "rarity": "Ultra Rare",
+  "price": 3.62,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN002  ·  Magnificent Monsters  ·  Ultra Rare  ·  $4.95"
+ },
+ {
+  "number": "MAMO-EN003",
+  "name": "Dark Magical Curtain",
+  "rarity": "Ultra Rare",
+  "price": 4.81,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN003  ·  Magnificent Monsters  ·  Ultra Rare  ·  $4.93"
+ },
+ {
+  "number": "MAMO-EN004",
+  "name": "Favorite HERO Shining Flare Wingman",
+  "rarity": "Ultra Rare",
+  "price": 1.07,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN004  ·  Magnificent Monsters  ·  Ultra Rare  ·  $1.06"
+ },
+ {
+  "number": "MAMO-EN005",
+  "name": "Favorite HERO Flame Wingman",
+  "rarity": "Ultra Rare",
+  "price": 1.52,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN005  ·  Magnificent Monsters  ·  Ultra Rare  ·  $1.77"
+ },
+ {
+  "number": "MAMO-EN006",
+  "name": "Winged Kuriboh Sabatiel LV10",
+  "rarity": "Ultra Rare",
+  "price": 1.52,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN006  ·  Magnificent Monsters  ·  Ultra Rare  ·  $2.48"
+ },
+ {
+  "number": "MAMO-EN007",
+  "name": "Stardust Dragon - Victim Sanctuary",
+  "rarity": "Ultra Rare",
+  "price": 1.1,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN007  ·  Magnificent Monsters  ·  Ultra Rare  ·  $1.53"
+ },
+ {
+  "number": "MAMO-EN008",
+  "name": "Starjunk Synchron",
+  "rarity": "Ultra Rare",
+  "price": 0.64,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN008  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.84"
+ },
+ {
+  "number": "MAMO-EN009",
+  "name": "Synchro Emergency",
+  "rarity": "Ultra Rare",
+  "price": 1.36,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN009  ·  Magnificent Monsters  ·  Ultra Rare  ·  $1.78"
+ },
+ {
+  "number": "MAMO-EN010",
+  "name": "Number 39: Utopia, Emissary of Light",
+  "rarity": "Ultra Rare",
+  "price": 0.31,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN010  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.32"
+ },
+ {
+  "number": "MAMO-EN011",
+  "name": "Gagaga Magician - Gagaga Magic",
+  "rarity": "Ultra Rare",
+  "price": 0.31,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN011  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.46"
+ },
+ {
+  "number": "MAMO-EN012",
+  "name": "Gagaga Girl - Cell Phone Subtraction",
+  "rarity": "Ultra Rare",
+  "price": 0.4,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN012  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.48"
+ },
+ {
+  "number": "MAMO-EN013",
+  "name": "Odd-Eyes Pendulum Dragon, Four Heavenly Dragons",
+  "rarity": "Ultra Rare",
+  "price": 0.44,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN013  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.46"
+ },
+ {
+  "number": "MAMO-EN014",
+  "name": "Horoscope Sorcerer, the Stargazer Magician",
+  "rarity": "Ultra Rare",
+  "price": 0.36,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN014  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.40"
+ },
+ {
+  "number": "MAMO-EN015",
+  "name": "Astrograph Sorcerer, the Starfrost Magician",
+  "rarity": "Ultra Rare",
+  "price": 0.38,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN015  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.52"
+ },
+ {
+  "number": "MAMO-EN016",
+  "name": "Decode Talker Integration",
+  "rarity": "Ultra Rare",
+  "price": 0.22,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN016  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.23"
+ },
+ {
+  "number": "MAMO-EN017",
+  "name": "Cyberse Code Magician",
+  "rarity": "Ultra Rare",
+  "price": 0.32,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN017  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.25"
+ },
+ {
+  "number": "MAMO-EN018",
+  "name": "Cyberse Contract Witch",
+  "rarity": "Ultra Rare",
+  "price": 1.32,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN018  ·  Magnificent Monsters  ·  Ultra Rare  ·  $1.94"
+ },
+ {
+  "number": "MAMO-EN021",
+  "name": "Underworld Circle",
+  "rarity": "Secret Rare",
+  "price": 0.23,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN021  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.23"
+ },
+ {
+  "number": "MAMO-EN022",
+  "name": "Orichalcos Sword of Sealing",
+  "rarity": "Secret Rare",
+  "price": 0.27,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN022  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.23"
+ },
+ {
+  "number": "MAMO-EN023",
+  "name": "Rainbow Bridge Bifrost",
+  "rarity": "Secret Rare",
+  "price": 3.69,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN023  ·  Magnificent Monsters  ·  Ultra Rare  ·  $3.88"
+ },
+ {
+  "number": "MAMO-EN024",
+  "name": "Malefic Force",
+  "rarity": "Secret Rare",
+  "price": 0.17,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN024  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.15"
+ },
+ {
+  "number": "MAMO-EN025",
+  "name": "Malefic Paradigm Shift",
+  "rarity": "Secret Rare",
+  "price": 0.18,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN025  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.17"
+ },
+ {
+  "number": "MAMO-EN026",
+  "name": "Assault Blackwing - Kusanagi the Gathering Storm",
+  "rarity": "Secret Rare",
+  "price": 0.43,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN026  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.25"
+ },
+ {
+  "number": "MAMO-EN027",
+  "name": "Master Spirit Tech Force - Pendulum Ruler",
+  "rarity": "Secret Rare",
+  "price": 0.14,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN027  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.18"
+ },
+ {
+  "number": "MAMO-EN028",
+  "name": "W:P Fancy Ball",
+  "rarity": "Secret Rare",
+  "price": 1.64,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN028  ·  Magnificent Monsters  ·  Ultra Rare  ·  $0.91"
+ },
+ {
+  "number": "MAMO-EN047",
+  "name": "Elemental HERO Liquid Soldier",
+  "rarity": "Ultra Rare",
+  "price": 0.23,
+  "set": "Magnificent Monsters",
+  "note": "LED6-EN013  ·  Legendary Duelists: Magical Hero  ·  Ultra Rare  ·  $7.19"
+ },
+ {
+  "number": "MAMO-EN048",
+  "name": "Guardian Slime",
+  "rarity": "Ultra Rare",
+  "price": 0.4,
+  "set": "Magnificent Monsters",
+  "note": "LED7-EN003  ·  Legendary Duelists: Rage of Ra  ·  Ultra Rare  ·  $8.53"
+ },
+ {
+  "number": "MAMO-EN061",
+  "name": "Dracotail Lukias",
+  "rarity": "Ultra Rare",
+  "price": 0.23,
+  "set": "Magnificent Monsters",
+  "note": "JUSH-EN001  ·  Justice Hunters  ·  Starlight Rare  ·  $0.59",
+  "inTrackedSet": "JUSH"
+ },
+ {
+  "number": "MAMO-EN062",
+  "name": "K9-17 Izuna",
+  "rarity": "Ultra Rare",
+  "price": 1.19,
+  "set": "Magnificent Monsters",
+  "note": "JUSH-EN031  ·  Justice Hunters  ·  Collector's Rare  ·  $3.06",
+  "inTrackedSet": "JUSH"
+ },
+ {
+  "number": "MAMO-EN095",
+  "name": "Fish Sonar",
+  "rarity": "Ultra Rare",
+  "price": 0.26,
+  "set": "Magnificent Monsters",
+  "note": "LED9-EN020  ·  Legendary Duelists: Duels From the Deep  ·  Ultra Rare  ·  $6.35"
+ },
+ {
+  "number": "MAMO-EN105",
+  "name": "Fandora, the Flying Fighting Furtress",
+  "rarity": "Ultra Rare",
+  "price": 0.17,
+  "set": "Magnificent Monsters",
+  "note": "DASA-EN024  ·  Dark Saviors  ·  Super Rare  ·  $0.27"
+ },
+ {
+  "number": "MAMO-EN112",
+  "name": "Waboku",
+  "rarity": "Ultra Rare",
+  "price": 1.26,
+  "set": "Magnificent Monsters",
+  "note": "SDY-040  ·  Starter Deck: Yugi  ·  Common  ·  $0.60"
+ },
+ {
+  "number": "MAMO-EN113",
+  "name": "Sixth Sense",
+  "rarity": "Ultra Rare",
+  "price": 0.48,
+  "set": "Magnificent Monsters",
+  "note": "LCJW-EN273  ·  Legendary Collection 4: Joey's World Mega Pack  ·  Common  ·  $7.05"
+ },
+ {
+  "number": "MAMO-EN121",
+  "name": "Ruler of the End of the World",
+  "rarity": "Secret Rare",
+  "price": 0.97,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN121  ·  Magnificent Monsters  ·  Starlight Rare  ·  $1.18"
+ },
+ {
+  "number": "MAMO-EN122",
+  "name": "Nightmare-Eyes Restrict",
+  "rarity": "Secret Rare",
+  "price": 0.82,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN122  ·  Magnificent Monsters  ·  Starlight Rare  ·  $0.75"
+ },
+ {
+  "number": "MAMO-EN123",
+  "name": "Infernal Strike Fighter",
+  "rarity": "Secret Rare",
+  "price": 0.29,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN123  ·  Magnificent Monsters  ·  Starlight Rare  ·  $0.33"
+ },
+ {
+  "number": "MAMO-EN124",
+  "name": "Galaxy-Eyes Antimatter Dragon",
+  "rarity": "Secret Rare",
+  "price": 0.53,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN124  ·  Magnificent Monsters  ·  Starlight Rare  ·  $0.41"
+ },
+ {
+  "number": "MAMO-EN125",
+  "name": "Wind Unicorn Parallel, the Dracoslayer",
+  "rarity": "Secret Rare",
+  "price": 0.21,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN125  ·  Magnificent Monsters  ·  Starlight Rare  ·  $0.25"
+ },
+ {
+  "number": "MAMO-EN126",
+  "name": "Crystron Halqifibrax Prism",
+  "rarity": "Secret Rare",
+  "price": 0.37,
+  "set": "Magnificent Monsters",
+  "note": "MAMO-EN126  ·  Magnificent Monsters  ·  Starlight Rare  ·  $0.39"
+ }
+]

@@ -1,4 +1,5 @@
 import { dropAzRowsInSets, mergeAzDuplicateRows } from './binder-dedupe';
+import { isAzOnlyCatalogSet, migrateAzOnlySets } from './az-only-sets';
 import { baseNameOf, dedupeSetCodeRows, dedupeSetCollections } from './set-code-dedupe';
 import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
@@ -105,6 +106,8 @@ export function applyCatalog(data: AppData, sets: TcgSet[], opts: { badgeNew: bo
   for (const s of sets) {
     const series = classifySet(s);
     if (!series) continue;
+    // vc62: sets Devin moved to Special Binder (A-Z) (MAMO) are never added back as their own set.
+    if (isAzOnlyCatalogSet(data, s.code, s.name)) continue;
     const codeKey = s.code.toUpperCase();
     const isUnseen = !prev.has(codeKey) && !prev.has(`NAME:${normSetName(s.name)}`);
     const isNew = opts.badgeNew && isUnseen;
@@ -457,7 +460,8 @@ export function guardCollectionRows<T extends { collections: Collection[] }>(dat
     const cols = guarded.collections.map((c) => ({ ...c }));
     if (absorbAliasCollections(cols)) folded = { ...guarded, collections: cols };
   }
-  return dedupeSetCollections(dropAzRowsInSets(mergeAzDuplicateRows(folded)).data);
+  // vc62: an A-Z-only set (MAMO) that came back is moved to trash and its cards go to Special Binder (A-Z). Idempotent.
+  return migrateAzOnlySets(dedupeSetCollections(dropAzRowsInSets(mergeAzDuplicateRows(folded)).data)).data;
 }
 
 

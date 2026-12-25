@@ -384,7 +384,7 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
             onClick={goPrev}
           >
             <span aria-hidden="true">←</span>
-            <span className="set-nav-name">{nav.prev?.name ?? ''}</span>
+            <span className="set-nav-name">{keepParenthetical(nav.prev?.name ?? '')}</span>
           </button>
           <button
             type="button"
@@ -394,7 +394,7 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
             aria-label={nav.next ? `Next collection: ${nav.next.name}` : 'No next collection'}
             onClick={goNext}
           >
-            <span className="set-nav-name">{nav.next?.name ?? ''}</span>
+            <span className="set-nav-name">{keepParenthetical(nav.next?.name ?? '')}</span>
             <span aria-hidden="true">→</span>
           </button>
         </div>
