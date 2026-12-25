@@ -92,7 +92,7 @@ export const PRINTING_ART_MAP: Record<string, Record<string, number>> = {
   "soul of the pure": {"DB2": 1, "TP2": 1},
   "stardust dragon": {"DUPO": 1},
   "starving venom fusion dragon": {"LEDD": 1},
-  "summoned skull": {"DPYG": 2, "MIL1": 2, "YAP1": 3},
+  "summoned skull": {"DPYG": 2, "DT05": 1, "MIL1": 2, "YAP1": 3},
   "taunt": {"DR3": 1, "SOD": 1},
   "the winged dragon of ra": {"JMPS": 1, "JUMP": 1, "ORCS": 1, "RA03": 2, "TN19": 1},
   "thousand dragon": {"MIL1": 1},

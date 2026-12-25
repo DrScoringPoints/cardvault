@@ -1,5 +1,6 @@
 import { ExtArtImg } from './ExtArtImg';
 import { extendedArtProductForRow } from '../lib/extended-art';
+import { blggScanProduct, officialCardName, replicaReplacement } from '../lib/blgg-art';
 import { useEffect, useRef, useState } from 'react';
 import { sortPriceLabel, type Item } from '../lib/filter';
 import type { Collection } from '../lib/types';
@@ -93,7 +94,7 @@ function TrunkCardTile({
       <div className="trunk-card-artbox">
         {id || extendedArtProductForRow(item.card) ? (
           <ExtArtImg
-            productId={extendedArtProductForRow(item.card)}
+            productId={extendedArtProductForRow(item.card) ?? blggScanProduct(num, rar) ?? replicaReplacement(id ?? undefined)}
             small
             fallback={id ? ygoSmallImageUrl(id) : null}
             alt={item.card.name}
@@ -103,7 +104,7 @@ function TrunkCardTile({
           />
         ) : (
           <div className="trunk-card-fallback">
-            <span className="trunk-card-fallback-name">{item.card.name}</span>
+            <span className="trunk-card-fallback-name">{officialCardName(item.card.name)}</span>
           </div>
         )}
         {owned && <span className="trunk-owned-dot" aria-hidden>✓</span>}
@@ -114,7 +115,7 @@ function TrunkCardTile({
           : null}
       </div>
       <div className="trunk-card-meta">
-        <span className="trunk-card-name">{item.card.name}</span>
+        <span className="trunk-card-name">{officialCardName(item.card.name)}</span>
         <span className="trunk-card-num mono">{num}</span>
       </div>
     </button>

@@ -18,9 +18,10 @@ import { AllPrintingsPanel } from './AllPrintingsPanel';
 import { AltArtStrip } from './AltArtStrip';
 import { CardLightbox } from './CardLightbox';
 import { SelectedPrintingControls } from './SelectedPrintingControls';
-import { findPrintingHomes } from '../lib/printing-homes';
+import { findPrintingHomes, markDestinationName, markOwnedActions } from '../lib/printing-homes';
 import { artUrl, cardStatChips, rowKeyOf } from '../lib/card-page-view';
 import { extendedArtImageUrl, extendedArtworkForPrinting, extendedArtworksFor } from '../lib/extended-art';
+import { blggScanProduct, extraArtworksFor, officialCardName, replicaReplacement, tcgScanUrl } from '../lib/blgg-art';
 import { mergeAllPrintings } from '../lib/all-printings';
 import type { AllPrintingRow } from '../lib/all-printings';
 import { LocalShops } from './LocalShops';
@@ -110,7 +111,7 @@ function PrintingRow({ p, ownedHits, onMarked }: { p: Printing; ownedHits: Owned
 }
 
 /** A card opened from the scanner: the scanned set code's printings (every rarity) with the same marking controls as below, so nothing needs a scroll. */
-function ScanPanel({ code, printings, ownedHits, ready }: { code: string; printings: Printing[]; ownedHits: OwnedHit[]; ready: boolean }) {
+function ScanPanel({ code, printings, ownedHits, ready, name }: { code: string; printings: Printing[]; ownedHits: OwnedHit[]; ready: boolean; name: string }) {
   const { state, dispatch } = useStore();
   const ref = useRef<HTMLElement>(null);
   const scanned = printingsForScan(printings, code);
@@ -177,7 +178,16 @@ function ScanPanel({ code, printings, ownedHits, ready }: { code: string; printi
             </div>
           ))}
           {scanned.length > 0 && !canMark && !mine.length && (
-            <p className="warn small">{needsList ? `Loading ${homeCol?.name} so this card can be marked…` : ownedHits.length ? 'None of your collections can take this printing.' : 'None of your collections has this card yet, so there is nothing to mark. Add it to a binder or custom collection first.'}</p>
+            needsList ? <p className="warn small">{`Loading ${homeCol?.name} so this card can be marked…`}</p> : (
+              <div className="scan-add-new">
+                <p className="muted small">Not in your collection yet. Mark it and it goes in {markDestinationName(state.data.collections, name, { setCode: scanned[0]?.setCode ?? code, setName: scanned[0]?.setName ?? '', rarity: scanned[0]?.rarity ?? '', price: scanned[0]?.price ?? null })}.</p>
+                {scanned.map((p) => (
+                  <button key={p.setCode + p.rarity} type="button" className="btn small" onClick={() => {
+                    for (const a of markOwnedActions(state.data.collections, name, { setCode: p.setCode, setName: p.setName, rarity: p.rarity, price: p.price })) dispatch(a as never);
+                  }}>✓ I have this {p.setCode} {p.rarity}</button>
+                ))}
+              </div>
+            )
           )}
         </>
       )}
@@ -233,23 +243,28 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
   return (
     <div className="card-page">
       <button type="button" className="back card-page-back" onClick={() => { if (window.history.length > 1) window.history.back(); else go('/'); }}>← Back</button>
-      <h1 className="title">{name}</h1>
-      {scan && <ScanPanel code={scan} printings={printings} ownedHits={ownedHits} ready={load.s === 'ok'} />}
+      <h1 className="title">{officialCardName(info?.name ?? name)}</h1>
+      {scan && <ScanPanel code={scan} printings={printings} ownedHits={ownedHits} ready={load.s === 'ok'} name={name} />}
       {load.s === 'loading' && !scan && <p className="muted">Looking up card…</p>}
       {load.s === 'none' && <p className="muted">No card text found for this name.</p>}
       {load.s === 'err' && <p className="warn">Couldn't reach the card database: {load.msg}</p>}
       {info && (() => {
         const ids = info.imageIds?.length ? info.imageIds : [info.id];
         const art = Math.max(0, Math.min(heroArt, ids.length - 1));
-        const normalSrc = art > 0 || heroPrinting ? artUrl(ids[art]) : info.imageUrl;
+        const repl = replicaReplacement(ids[art]);
+        const normalSrc = repl ? tcgScanUrl(repl) : (art > 0 || heroPrinting ? artUrl(ids[art]) : info.imageUrl);
         // vc57: an Extended Art printing (or its Artworks thumbnail) shows the real extended-art scan inline.
         const extHero = heroPrinting
           ? extendedArtworkForPrinting(extArts, heroPrinting.setCode, heroPrinting.rarity)
-          : heroArt < 0 ? extArts[-heroArt - 1] ?? null : null;
+          : heroArt < 0 && -heroArt - 1 < extArts.length ? extArts[-heroArt - 1] ?? null : null;
         const extShown = !!extHero && !failedExt.has(extHero.productId);
-        const heroSrc = extShown ? extendedArtImageUrl(extHero!.productId) : normalSrc;
+        const blggExtras = extraArtworksFor(info.name);
+        const blggPick = !heroPrinting && heroArt < 0 ? blggExtras[-heroArt - 1 - extArts.length] ?? null : null;
+        const blggPrint = heroPrinting ? blggScanProduct(heroPrinting.setCode, heroPrinting.rarity) : null;
+        const scanHero = blggPrint ?? blggPick?.productId ?? null;
+        const heroSrc = scanHero && !failedExt.has(scanHero) ? tcgScanUrl(scanHero) : extShown ? extendedArtImageUrl(extHero!.productId) : normalSrc;
         const extPick = extHero ? -(extArts.indexOf(extHero) + 1) : null;
-        const onHeroError = () => { if (extShown) setFailedExt((prev) => new Set(prev).add(extHero!.productId)); };
+        const onHeroError = () => { const bad = scanHero ?? (extShown ? extHero!.productId : null); if (bad) setFailedExt((prev) => new Set(prev).add(bad)); };
         return (
           <>
             <section className="detail page-detail card-page-hero">
@@ -281,9 +296,11 @@ export function CardPage({ name, scan = '', code = '', rarity = '' }: { name: st
             <AltArtStrip
               info={info}
               showArt={showArt}
-              pick={extShown && extPick != null ? extPick : art}
+              pick={heroPrinting && blggScanProduct(heroPrinting.setCode, heroPrinting.rarity) && extraArtworksFor(info.name).length ? -(extArts.length + 1) : extShown && extPick != null ? extPick : heroArt < 0 ? heroArt : art}
               onPick={(i) => { setHeroArt(i); setHeroPrinting(null); }}
               extended={extArts}
+              extra={extraArtworksFor(info.name)}
+              onPickExtra={(k) => { setHeroArt(-(extArts.length + k + 1)); setHeroPrinting(null); }}
               onPickExtended={(k) => {
                 const a = extArts[k];
                 if (!a) return;

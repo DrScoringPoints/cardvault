@@ -8,6 +8,7 @@ import { rarityClass } from '../lib/stats';
 import { PRINTINGS_PER_PAGE, artUrl, artVariantLabel, pageCount, rowKeyOf, shortRarityLabel } from '../lib/card-page-view';
 import { printingArtIndex } from '../lib/printing-art-map';
 import { extendedArtProductFor } from '../lib/extended-art';
+import { blggScanProduct, extraArtworksFor, replicaReplacement } from '../lib/blgg-art';
 import { ExtArtImg } from './ExtArtImg';
 
 type Order = 'set' | 'price-desc' | 'price-asc' | 'rarity';
@@ -160,9 +161,9 @@ export function AllPrintingsPanel({ name, currentCode = '', info, selectedKey = 
                 onClick={() => onSelect?.(r, ai)}
               >
                 <span className="printing-tile-art">
-                  {(artIds[ai] != null || extendedArtProductFor(r.setCode, r.rarity)) && <ExtArtImg productId={extendedArtProductFor(r.setCode, r.rarity)} small fallback={artIds[ai] != null ? artUrl(artIds[ai], true) : null} alt="" loading="lazy" />}
+                  {(artIds[ai] != null || extendedArtProductFor(r.setCode, r.rarity) || blggScanProduct(r.setCode, r.rarity)) && <ExtArtImg productId={extendedArtProductFor(r.setCode, r.rarity) ?? blggScanProduct(r.setCode, r.rarity) ?? replicaReplacement(artIds[ai])} small fallback={artIds[ai] != null ? artUrl(artIds[ai], true) : null} alt="" loading="lazy" />}
                   {r.owned && <span className="printing-tile-owned" aria-label="Owned">★</span>}
-                  {variant ? <span className="printing-tile-variant">{/extended/i.test(variant) ? 'EXT' : 'ALT'}</span> : extendedArtProductFor(r.setCode, r.rarity) ? <span className="printing-tile-variant">EXT</span> : null}
+                  {variant ? <span className="printing-tile-variant">{/extended/i.test(variant) ? 'EXT' : 'ALT'}</span> : extendedArtProductFor(r.setCode, r.rarity) ? <span className="printing-tile-variant">EXT</span> : ai > 0 || extraArtworksFor(loaded?.name ?? name).some((a) => a.code.toUpperCase() === r.setCode.toUpperCase()) ? <span className="printing-tile-variant">ALT</span> : null}
                 </span>
                 <span className="mono printing-tile-code">{r.setCode}</span>
                 <span className={'printing-tile-rarity ' + rarityClass(r.rarity)}>{shortRarityLabel(r.rarity)}</span>

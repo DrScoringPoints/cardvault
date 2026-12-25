@@ -1,5 +1,6 @@
 import { dbGet, dbGetAll, dbSet } from './db';
 import { foldName, fnameQueryVariants, nameMatchesQuery, rankNameHits } from './name-search';
+import { apiCardName } from './blgg-art';
 import { canonicalRarity } from './rarity';
 import { artVariantRows, getPriceIndex, snapshotPrice, type PriceIndex } from './tcgcsv';
 
@@ -83,6 +84,7 @@ export function queryNamesFor(name: string): { exact: string[]; fuzzy: string[] 
     if (t && !exact.includes(t)) exact.push(t);
   };
   add(name);
+  add(apiCardName(name));
   let cur = name;
   for (;;) {
     const next = cur.replace(/\s*\([^()]*\)\s*$/, '').trim();

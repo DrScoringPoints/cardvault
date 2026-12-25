@@ -10,8 +10,20 @@
  */
 
 /** Lowercase and drop punctuation, spaces and hyphens: "Five-Headed Dragon" and "fiveheaded" compare equal. */
+const OFFICIAL_ALIAS: Record<string, string> = {
+  regulusarrow: 'arrowofregulus',
+  thornfangsofvioletpoison: 'thornsofvioletpoison',
+  blackjacktheshadowarmoredknight: 'shadowreaverknight21',
+  earlypalmgetsthewin: 'firststrikeradvantage',
+  stellarnovabonds: 'stellarnovabinding',
+  elshaddollmeshahrail: 'elshaddollmeshachrer',
+  reeshaddollwendikurhu: 'reeshaddollwendikuruhu',
+  exstellarknightconstellarptolemyω7: 'exstellarknightconstellarptolemyomega7',
+};
+
 export function foldName(s: string): string {
-  return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const folded = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ω]+/g, '');
+  return OFFICIAL_ALIAS[folded] ?? folded;
 }
 
 /** Folded haystack contains the folded token (hyphens, spaces and punctuation ignored). */

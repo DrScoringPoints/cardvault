@@ -1,0 +1,440 @@
+{
+ "artReplace": {
+  "10125011": 695679,
+  "10802915": 40110,
+  "10802916": 695561,
+  "13331639": 131156,
+  "1372887": 695664,
+  "18205590": 695666,
+  "20663556": 695610,
+  "20758643": 695619,
+  "21142671": 695624,
+  "21501961": 695603,
+  "22180094": 695633,
+  "2273734": 695616,
+  "22850702": 493894,
+  "23377425": 695675,
+  "23969415": 695681,
+  "25845518": 695674,
+  "26577155": 695632,
+  "27285068": 695686,
+  "27821104": 695663,
+  "27970830": 695661,
+  "28346136": 695657,
+  "28781003": 695655,
+  "28803166": 695637,
+  "29951323": 695622,
+  "29981921": 39263,
+  "31178212": 695621,
+  "31386180": 695650,
+  "31801517": 82701,
+  "32126000": 695582,
+  "32289031": 695575,
+  "32476603": 695628,
+  "33302589": 695572,
+  "33396948": 21954,
+  "34041788": 695599,
+  "34528176": 695569,
+  "34950192": 695580,
+  "35167375": 695597,
+  "35989913": 695594,
+  "365213": 695676,
+  "37265642": 695608,
+  "37343995": 695635,
+  "37750912": 695677,
+  "38033121": 21877,
+  "38033122": 32974,
+  "38033123": 24514,
+  "38033124": 221762,
+  "38033125": 120958,
+  "38033126": 81495,
+  "38495396": 68094,
+  "4035199": 695607,
+  "40939228": 695648,
+  "4227096": 695670,
+  "42589641": 695654,
+  "42921475": 695625,
+  "4335427": 695612,
+  "44394295": 695667,
+  "44656450": 695627,
+  "44663232": 695614,
+  "45500495": 695644,
+  "46239604": 695611,
+  "48891960": 695647,
+  "51023024": 695630,
+  "52022648": 695626,
+  "52335937": 695687,
+  "53770666": 695583,
+  "53839837": 24444,
+  "55623480": 695623,
+  "561300": 695586,
+  "56638325": 92389,
+  "5697558": 695672,
+  "57143342": 695620,
+  "5852388": 695636,
+  "58995660": 695604,
+  "59011257": 695601,
+  "59494222": 695678,
+  "5969957": 695629,
+  "60004971": 695669,
+  "60439482": 695600,
+  "60700283": 695573,
+  "60709218": 695665,
+  "61345801": 695581,
+  "613496": 695590,
+  "6195332": 695574,
+  "62265044": 695662,
+  "6417578": 695668,
+  "64276752": 695656,
+  "65953423": 695634,
+  "66206748": 695585,
+  "67523044": 695680,
+  "69293721": 695613,
+  "69678646": 695576,
+  "70781052": 22462,
+  "70781053": 81332,
+  "70781054": 32968,
+  "70781055": 79206,
+  "71645463": 695567,
+  "72374522": 695595,
+  "72892473": 695660,
+  "73218792": 695589,
+  "73496100": 695592,
+  "73964868": 695651,
+  "74294676": 57303,
+  "74733322": 695684,
+  "7477101": 695683,
+  "75878039": 695615,
+  "7656689": 695598,
+  "77044671": 695609,
+  "77723643": 695617,
+  "7917970": 695571,
+  "8039562": 695568,
+  "84764038": 695618,
+  "8778267": 695596,
+  "88033975": 695646,
+  "89172051": 695631,
+  "90726340": 695653,
+  "91215724": 695588,
+  "91405870": 695673,
+  "91530236": 225010,
+  "94119480": 695652,
+  "94326720": 695685,
+  "95072744": 695577,
+  "95506252": 695602,
+  "95911373": 695649,
+  "96029574": 695645,
+  "96228804": 695606,
+  "98567237": 695682,
+  "99585850": 235776
+ },
+ "extraArts": {
+  "borrelend dragon": [
+   {
+    "code": "BLGG-EN142",
+    "productId": 695704
+   }
+  ],
+  "chaos angel": [
+   {
+    "code": "BLGG-EN143",
+    "productId": 695706
+   }
+  ],
+  "chimeratech megafleet dragon": [
+   {
+    "code": "BLGG-EN138",
+    "productId": 695696
+   }
+  ],
+  "constellar ptolemy m7": [
+   {
+    "code": "BLGG-EN009",
+    "productId": 695565
+   }
+  ],
+  "dark magician girl": [
+   {
+    "code": "BLGG-EN003",
+    "productId": 695558
+   }
+  ],
+  "dominus impulse": [
+   {
+    "code": "BLGG-EN146",
+    "productId": 695712
+   }
+  ],
+  "dragon master magia": [
+   {
+    "code": "BLGG-EN137",
+    "productId": 695694
+   }
+  ],
+  "el shaddoll construct": [
+   {
+    "code": "BLGG-EN006",
+    "productId": 695562
+   }
+  ],
+  "evolzar laggia": [
+   {
+    "code": "BLGG-EN008",
+    "productId": 695564
+   }
+  ],
+  "exodia the forbidden one": [
+   {
+    "code": "BLGG-EN002",
+    "productId": 695557
+   }
+  ],
+  "legendary six samurai - shi en": [
+   {
+    "code": "BLGG-EN007",
+    "productId": 695563
+   }
+  ],
+  "number 62: galaxy-eyes prime photon dragon": [
+   {
+    "code": "BLGG-EN140",
+    "productId": 695700
+   }
+  ],
+  "red supernova dragon": [
+   {
+    "code": "BLGG-EN139",
+    "productId": 695698
+   }
+  ],
+  "spirit charmers": [
+   {
+    "code": "BLGG-EN145",
+    "productId": 695710
+   }
+  ],
+  "stellarknight delteros": [
+   {
+    "code": "BLGG-EN010",
+    "productId": 695566
+   }
+  ],
+  "summoned skull": [
+   {
+    "code": "BLGG-EN001",
+    "productId": 695556
+   }
+  ],
+  "supreme king z-arc": [
+   {
+    "code": "BLGG-EN141",
+    "productId": 695702
+   }
+  ],
+  "underworld goddess of the closed world": [
+   {
+    "code": "BLGG-EN144",
+    "productId": 695708
+   }
+  ],
+  "vampire lord": [
+   {
+    "code": "BLGG-EN004",
+    "productId": 695560
+   }
+  ]
+ },
+ "names": {
+  "black jack the shadow-armored knight": "Shadowreaver Knight 21",
+  "early palm gets the win": "First Striker Advantage",
+  "el shaddoll meshahrail": "El Shaddoll Meshachrer",
+  "exstellarknight constellar ptolemy ω7": "Exstellarknight Constellar Ptolemy Omega 7",
+  "reeshaddoll wendikurhu": "Reeshaddoll Wendikuruhu",
+  "regulus' arrow": "Arrow of Regulus",
+  "stellarnova bonds": "Stellarnova Binding",
+  "thorn fangs of violet poison": "Thorns of Violet Poison"
+ },
+ "scans": {
+  "BLGG-EN001|secret rare": 695556,
+  "BLGG-EN001|starlight rare": 696514,
+  "BLGG-EN002|secret rare": 695557,
+  "BLGG-EN002|starlight rare": 696507,
+  "BLGG-EN003|secret rare": 695558,
+  "BLGG-EN003|starlight rare": 695559,
+  "BLGG-EN004|secret rare": 695560,
+  "BLGG-EN004|starlight rare": 696517,
+  "BLGG-EN005|secret rare": 695561,
+  "BLGG-EN005|starlight rare": 696516,
+  "BLGG-EN006|secret rare": 695562,
+  "BLGG-EN006|starlight rare": 696504,
+  "BLGG-EN007|secret rare": 695563,
+  "BLGG-EN007|starlight rare": 696629,
+  "BLGG-EN008|secret rare": 695564,
+  "BLGG-EN008|starlight rare": 696506,
+  "BLGG-EN009|secret rare": 695565,
+  "BLGG-EN009|starlight rare": 696502,
+  "BLGG-EN010|secret rare": 695566,
+  "BLGG-EN010|starlight rare": 698310,
+  "BLGG-EN011|secret rare": 695567,
+  "BLGG-EN012|ultra rare": 695568,
+  "BLGG-EN013|secret rare": 695569,
+  "BLGG-EN014|secret rare": 695570,
+  "BLGG-EN014|starlight rare": 696503,
+  "BLGG-EN015|ultra rare": 695571,
+  "BLGG-EN016|secret rare": 695572,
+  "BLGG-EN017|secret rare": 695573,
+  "BLGG-EN018|secret rare": 695574,
+  "BLGG-EN018|starlight rare": 696509,
+  "BLGG-EN019|secret rare": 695575,
+  "BLGG-EN020|secret rare": 695576,
+  "BLGG-EN020|starlight rare": 696519,
+  "BLGG-EN021|secret rare": 695577,
+  "BLGG-EN022|secret rare": 695578,
+  "BLGG-EN022|starlight rare": 696505,
+  "BLGG-EN023|secret rare": 695579,
+  "BLGG-EN024|secret rare": 695580,
+  "BLGG-EN024|starlight rare": 696511,
+  "BLGG-EN025|secret rare": 695581,
+  "BLGG-EN026|secret rare": 695582,
+  "BLGG-EN027|ultra rare": 695583,
+  "BLGG-EN028|secret rare": 695584,
+  "BLGG-EN029|secret rare": 695585,
+  "BLGG-EN029|starlight rare": 696512,
+  "BLGG-EN030|ultra rare": 695586,
+  "BLGG-EN031|secret rare": 695587,
+  "BLGG-EN032|secret rare": 695588,
+  "BLGG-EN033|secret rare": 695589,
+  "BLGG-EN033|starlight rare": 696510,
+  "BLGG-EN034|secret rare": 695590,
+  "BLGG-EN035|secret rare": 695591,
+  "BLGG-EN036|ultra rare": 695592,
+  "BLGG-EN037|ultra rare": 695593,
+  "BLGG-EN038|ultra rare": 695594,
+  "BLGG-EN039|ultra rare": 695595,
+  "BLGG-EN040|ultra rare": 695596,
+  "BLGG-EN041|secret rare": 695597,
+  "BLGG-EN041|starlight rare": 696515,
+  "BLGG-EN042|ultra rare": 695598,
+  "BLGG-EN043|secret rare": 695599,
+  "BLGG-EN044|ultra rare": 695600,
+  "BLGG-EN045|ultra rare": 695601,
+  "BLGG-EN046|ultra rare": 695602,
+  "BLGG-EN047|ultra rare": 695603,
+  "BLGG-EN048|ultra rare": 695604,
+  "BLGG-EN049|ultra rare": 695605,
+  "BLGG-EN050|secret rare": 695606,
+  "BLGG-EN051|ultra rare": 695607,
+  "BLGG-EN052|ultra rare": 695608,
+  "BLGG-EN053|ultra rare": 695609,
+  "BLGG-EN054|ultra rare": 695610,
+  "BLGG-EN055|ultra rare": 695611,
+  "BLGG-EN056|ultra rare": 695612,
+  "BLGG-EN057|ultra rare": 695613,
+  "BLGG-EN058|ultra rare": 695614,
+  "BLGG-EN059|secret rare": 695615,
+  "BLGG-EN060|secret rare": 695616,
+  "BLGG-EN061|ultra rare": 695617,
+  "BLGG-EN062|ultra rare": 695618,
+  "BLGG-EN063|ultra rare": 695619,
+  "BLGG-EN064|ultra rare": 695620,
+  "BLGG-EN065|ultra rare": 695621,
+  "BLGG-EN066|ultra rare": 695622,
+  "BLGG-EN067|ultra rare": 695623,
+  "BLGG-EN068|ultra rare": 695624,
+  "BLGG-EN069|ultra rare": 695625,
+  "BLGG-EN070|ultra rare": 695626,
+  "BLGG-EN071|ultra rare": 695627,
+  "BLGG-EN072|ultra rare": 695628,
+  "BLGG-EN073|ultra rare": 695629,
+  "BLGG-EN074|secret rare": 695630,
+  "BLGG-EN075|secret rare": 695631,
+  "BLGG-EN076|secret rare": 695632,
+  "BLGG-EN077|ultra rare": 695633,
+  "BLGG-EN078|ultra rare": 695634,
+  "BLGG-EN079|ultra rare": 695635,
+  "BLGG-EN080|ultra rare": 695636,
+  "BLGG-EN081|ultra rare": 695637,
+  "BLGG-EN082|ultra rare": 695638,
+  "BLGG-EN083|ultra rare": 695639,
+  "BLGG-EN084|ultra rare": 695640,
+  "BLGG-EN085|ultra rare": 695641,
+  "BLGG-EN086|ultra rare": 695642,
+  "BLGG-EN087|ultra rare": 695643,
+  "BLGG-EN088|ultra rare": 695644,
+  "BLGG-EN089|ultra rare": 695645,
+  "BLGG-EN090|secret rare": 695646,
+  "BLGG-EN090|starlight rare": 696501,
+  "BLGG-EN091|secret rare": 695647,
+  "BLGG-EN092|secret rare": 695648,
+  "BLGG-EN093|ultra rare": 695649,
+  "BLGG-EN094|secret rare": 695650,
+  "BLGG-EN094|starlight rare": 696644,
+  "BLGG-EN095|ultra rare": 695651,
+  "BLGG-EN096|secret rare": 695652,
+  "BLGG-EN096|starlight rare": 696461,
+  "BLGG-EN097|secret rare": 695653,
+  "BLGG-EN098|secret rare": 695654,
+  "BLGG-EN099|secret rare": 695655,
+  "BLGG-EN100|ultra rare": 695656,
+  "BLGG-EN101|secret rare": 695657,
+  "BLGG-EN102|ultra rare": 695658,
+  "BLGG-EN103|ultra rare": 695659,
+  "BLGG-EN104|ultra rare": 695660,
+  "BLGG-EN105|ultra rare": 695661,
+  "BLGG-EN106|ultra rare": 695662,
+  "BLGG-EN107|ultra rare": 695663,
+  "BLGG-EN108|ultra rare": 695664,
+  "BLGG-EN109|secret rare": 695665,
+  "BLGG-EN110|ultra rare": 695666,
+  "BLGG-EN111|ultra rare": 695667,
+  "BLGG-EN112|secret rare": 695668,
+  "BLGG-EN113|ultra rare": 695669,
+  "BLGG-EN114|starlight rare": 695671,
+  "BLGG-EN114|ultra rare": 695670,
+  "BLGG-EN115|ultra rare": 695672,
+  "BLGG-EN116|starfoil rare": 696518,
+  "BLGG-EN116|ultra rare": 695673,
+  "BLGG-EN117|secret rare": 695674,
+  "BLGG-EN118|ultra rare": 695675,
+  "BLGG-EN119|ultra rare": 695676,
+  "BLGG-EN120|secret rare": 695677,
+  "BLGG-EN121|ultra rare": 695678,
+  "BLGG-EN122|ultra rare": 695679,
+  "BLGG-EN123|secret rare": 695680,
+  "BLGG-EN124|ultra rare": 695681,
+  "BLGG-EN125|ultra rare": 695682,
+  "BLGG-EN126|starlight rare": 696513,
+  "BLGG-EN126|ultra rare": 695683,
+  "BLGG-EN127|ultra rare": 695684,
+  "BLGG-EN128|ultra rare": 695685,
+  "BLGG-EN129|ultra rare": 695686,
+  "BLGG-EN130|starlight rare": 696508,
+  "BLGG-EN130|ultra rare": 695687,
+  "BLGG-EN131|ultra rare": 695688,
+  "BLGG-EN132|ultra rare": 695689,
+  "BLGG-EN133|ultra rare": 695690,
+  "BLGG-EN134|ultra rare": 695691,
+  "BLGG-EN135|ultra rare": 695692,
+  "BLGG-EN136|ultra rare": 695693,
+  "BLGG-EN137|starlight rare": 695695,
+  "BLGG-EN137|ultra rare": 695694,
+  "BLGG-EN138|starlight rare": 695697,
+  "BLGG-EN138|ultra rare": 695696,
+  "BLGG-EN139|starlight rare": 695699,
+  "BLGG-EN139|ultra rare": 695698,
+  "BLGG-EN140|starlight rare": 695701,
+  "BLGG-EN140|ultra rare": 695700,
+  "BLGG-EN141|starlight rare": 695703,
+  "BLGG-EN141|ultra rare": 695702,
+  "BLGG-EN142|starlight rare": 695704,
+  "BLGG-EN142|ultra rare": 695704,
+  "BLGG-EN143|starlight rare": 695707,
+  "BLGG-EN143|ultra rare": 695706,
+  "BLGG-EN144|starlight rare": 695709,
+  "BLGG-EN144|ultra rare": 695708,
+  "BLGG-EN145|starlight rare": 695711,
+  "BLGG-EN145|ultra rare": 695710,
+  "BLGG-EN146|starlight rare": 695713,
+  "BLGG-EN146|ultra rare": 695712
+ }
+}

@@ -1,5 +1,6 @@
 import { ExtArtImg } from './ExtArtImg';
 import { extendedArtProductForRow } from '../lib/extended-art';
+import { blggScanProduct, officialCardName, replicaReplacement } from '../lib/blgg-art';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCachedCardId, hydrateCachedCardIds } from '../lib/card-art';
 import { buildBinderPages, maxMovePage, parseMoveTo, type BinderPage, type SlotPos } from '../lib/binder-slots';
@@ -145,7 +146,7 @@ export function BinderView({
                 <button type="button" className="pocket-main" onClick={() => onOpen(shown)} aria-label={`Open ${shown.card.name} card page`}>
                   {getCachedCardId(shown.card.name) || extendedArtProductForRow(shown.card) ? (
                     <ExtArtImg
-                      productId={extendedArtProductForRow(shown.card)}
+                      productId={extendedArtProductForRow(shown.card) ?? blggScanProduct(numberFor(shown.card, shown.col), rarityFor(shown.card, shown.col)) ?? replicaReplacement(getCachedCardId(shown.card.name) ?? undefined)}
                       small
                       fallback={getCachedCardId(shown.card.name) ? `https://images.ygoprodeck.com/images/cards_small/${getCachedCardId(shown.card.name)}.jpg` : null}
                       alt=""
@@ -154,7 +155,7 @@ export function BinderView({
                       decoding="async"
                     />
                   ) : null}
-                  <span className="pocket-name">{shown.card.name}</span>
+                  <span className="pocket-name">{officialCardName(shown.card.name)}</span>
                   <span className="pocket-sub mono">{numberFor(shown.card, shown.col)}</span>
                   <span className="pocket-sub">{rarityFor(shown.card, shown.col)}</span>
                   {priceSort && <span className={"pocket-price mono pocket-sort-price" + (sortPriceLabel(shown) === '—' ? ' is-unpriced' : '')} data-sort-price>{sortPriceLabel(shown)}</span>}
