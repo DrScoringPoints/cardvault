@@ -142,6 +142,7 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
     trashed,
     ...(() => { const codes = [...new Set([...(local.azOnlySetCodes ?? []), ...(remote.azOnlySetCodes ?? [])].map((c) => c.trim().toUpperCase()).filter(Boolean))]; return codes.length ? { azOnlySetCodes: codes } : {}; })(),
     lastExportAt: later(local.lastExportAt, remote.lastExportAt),
+    ...(() => { const m = [local.azOnlyMigratedAt, remote.azOnlyMigratedAt].filter((x): x is string => !!x).sort()[0]; return m ? { azOnlyMigratedAt: m } : {}; })(),
     ...(local.gainsSince || remote.gainsSince ? { gainsSince: [local.gainsSince, remote.gainsSince].filter(Boolean).sort()[0] } : {}),
     ...optional('snapshots', mergeSnapshots(local.snapshots, remote.snapshots)),
     ...optional('priceMarks', mergeMarks(local.priceMarks, remote.priceMarks)),

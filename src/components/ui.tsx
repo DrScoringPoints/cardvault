@@ -12,6 +12,7 @@ import type { CardPrinting } from '../lib/types';
 import type { OwnedEdition } from '../lib/types';
 import { computeStats, isUpcomingDate, rarityClass, tileProgress } from '../lib/stats';
 import { isPersonalBinder } from '../lib/binders';
+import { officialCardName } from '../lib/blgg-art';
 import type { FilterState, Item } from '../lib/filter';
 
 export function Logo({ size = 28 }: { size?: number }) {
@@ -158,7 +159,7 @@ function CardRow({ it, picking, showCollection, hideSet, onToggle, onOpen, onRem
       </button>
       <div className="row-main-wrap">
         <button className="row-main" onClick={() => onOpen(it)}>
-          <span className="row-name">{card.name}</span>
+          <span className="row-name">{officialCardName(card.name)}</span>
           {!nameOnly && (
             <span className="row-sub">
               <span className="mono">{numberFor(card, col)}</span>

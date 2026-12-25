@@ -50,7 +50,7 @@ function subScreenTitle(kind: string): string {
     case 'wishlist': return 'Wishlists';
     case 'needs': return 'Need List';
     case 'boxcheck': return 'Box Check';
-    case 'search': return 'Card Scanner';
+    case 'search': return 'Scanner';
     case 'card': return 'Card Details';
     case 'c': return 'Vault Set';
     case 'data': return 'Settings & Sync';

@@ -31,6 +31,8 @@ describe('vc62 MAMO lives in Special Binder (A-Z)', () => {
     // other collections unchanged
     for (const c of before.collections) {
       if (c.id === 'magnificent-monsters' || c.id === 'special-binder-a-z') continue;
+      // vc63: Justice Hunters gains Dracotail Lukias and K9-17 Izuna as needed rows (see vc63 tests).
+      if (c.id === 'justice-hunters') continue;
       expect(once.collections.find((x) => x.id === c.id)).toEqual(c);
     }
     const twice = migrateAzOnlySets(once, '2026-12-25T23:05:00.000Z');

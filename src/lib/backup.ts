@@ -165,6 +165,7 @@ export function parseBackup(raw: unknown): AppData {
   const wishlist = parseWishlist(raw.wishlist); if (wishlist.length) data.wishlist = wishlist;
   const boxChecks = parseBoxChecks(raw.boxChecks); if (boxChecks.length) data.boxChecks = boxChecks;
   const browse = parseBrowse(raw.browse); if (browse) data.browse = browse;
+  if (typeof raw.azOnlyMigratedAt === 'string' && raw.azOnlyMigratedAt) data.azOnlyMigratedAt = raw.azOnlyMigratedAt;
   if (Array.isArray(raw.azOnlySetCodes)) data.azOnlySetCodes = raw.azOnlySetCodes.filter((c: unknown): c is string => typeof c === 'string' && !!c.trim());
   return data;
 }

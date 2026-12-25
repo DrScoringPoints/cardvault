@@ -19,6 +19,8 @@ import { getCardInfos } from './ygo';
 import { rowKey } from './row-identity';
 import { addCopyOfRarity, addOwnedRarity, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
 import { targetRowIndex } from './row-identity';
+import { isPersonalBinder } from './binders';
+import { PersonalRemoveConfirm, askPersonalRemove } from '../components/PersonalRemoveConfirm';
 
 type Action =
   | { type: 'load'; data: AppData }
@@ -507,8 +509,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { window.clearTimeout(t); };
   }, [azUnownedCount]);
 
-  const value = useMemo(() => ({ state, dispatch, dataRef }), [state]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  // vc63 (Devin, Dec 25): unmarking an owned card in the Personal Binder asks first; Remove deletes the slot.
+  const guardedDispatch = useMemo<Dispatch<Action>>(() => (a) => {
+    if (a.type === 'toggle') {
+      const col = dataRef.current.collections.find((c) => c.id === a.collectionId);
+      if (col && isPersonalBinder(col)) {
+        const i = targetRowIndex(col.cards, a.cardId, a.rowKey);
+        const card = i >= 0 ? col.cards[i] : undefined;
+        if (card?.owned) { askPersonalRemove({ collectionId: col.id, card }); return; }
+      }
+    }
+    dispatch(a);
+  }, []);
+  const value = useMemo(() => ({ state, dispatch: guardedDispatch, dataRef }), [state, guardedDispatch]);
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <PersonalRemoveConfirm onRemove={(p) => dispatch({ type: 'removeCard', collectionId: p.collectionId, cardId: p.card.id, rowKey: rowKey(p.card) })} />
+    </Ctx.Provider>
+  );
 }
 
 export function useStore() {

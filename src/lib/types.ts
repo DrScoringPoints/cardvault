@@ -116,6 +116,8 @@ export interface AppData {
   trashed?: { id: string; at: string }[]; // deleted collections, for sync
   /** vc62: set codes that live in Special Binder (A-Z) instead of their own set (starts with MAMO). */
   azOnlySetCodes?: string[];
+  /** vc63: when the A-Z-only sets were first moved into Special Binder (A-Z). Never moves later. */
+  azOnlyMigratedAt?: string;
   /** 1.0.3: day gains tracking started; cards owned before then got today's market value as their basis. */
   gainsSince?: string;
   /** 1.0.3: daily collection-worth history (one row per local day). */

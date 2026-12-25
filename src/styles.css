@@ -5796,3 +5796,15 @@ button.back.card-page-back { background: none; border: 0; padding: 0; font: inhe
 }
 .set-nav-btn { align-items: center; }
 .set-nav-name .title-keep { white-space: nowrap; }
+
+/* vc63: Personal Binder remove confirmation (Devin, Dec 25). Big picture, two big buttons. */
+.pb-remove-back { z-index: 120; }
+.pb-remove { width: min(340px, 100%); text-align: center; padding: 20px 16px; border-color: rgba(212, 175, 55, .6); }
+.pb-remove-art { display: flex; justify-content: center; margin-bottom: 10px; }
+.pb-remove-img { width: 150px; height: auto; aspect-ratio: 59 / 86; object-fit: contain; border-radius: 8px; background: #0b0e1a; }
+.pb-remove-name { font-size: 1.15rem; font-weight: 800; color: #f6e7bd; line-height: 1.25; overflow-wrap: anywhere; }
+.pb-remove-q { font-size: 1.05rem; font-weight: 700; color: #fff; margin: 6px 0 14px; }
+.pb-remove-actions { display: grid; gap: 10px; }
+.pb-remove-actions .btn { min-height: 52px; font-size: 1.05rem; font-weight: 800; border-radius: 12px; white-space: normal; }
+.pb-remove-yes { background: #b3261e; border: 1px solid #ff8a80; color: #fff; }
+.pb-remove-keep { background: #2b3148; border: 1px solid #9aa3c7; color: #fff; }
