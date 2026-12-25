@@ -5760,3 +5760,26 @@ button.back.card-page-back { background: none; border: 0; padding: 0; font: inhe
   line-height: 1.25;
 }
 .ledger-stack .row.row-as-btn .row-sub { flex-wrap: wrap; }
+
+/* ===== CardVault 1.1.3 (vc60): Beat vc59 fix-first, text is never cut off ===== */
+/* 1. All Printings tiles: full set code shows, wrapping at the hyphen instead of "MP25-EN0…". */
+.printing-tile .printing-tile-code {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  text-align: center;
+}
+/* 2. Trunk / A-Z grid pockets: card name wraps onto as many lines as it needs instead of a one-line ellipsis. */
+.trunk-card .trunk-card-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+/* 3. Collection header: a trailing parenthetical such as "(A-Z)" stays on one line. */
+.title .title-keep { white-space: nowrap; }

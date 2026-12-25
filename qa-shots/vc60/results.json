@@ -1,0 +1,112 @@
+[
+  {
+    "name": "360x800 All Printings: every set code fully shown",
+    "ok": true,
+    "detail": "[{\"text\":\"MP25-EN049\",\"lines\":2,\"ellipsis\":false,\"hClip\":false,\"vClip\":false,\"spillsBox\":false,\"w\":50},{\"text\":\"SDWD-EN033\",\"lines\":2,\"ellipsis\":false,\"hClip\":false,\"vClip\":false,\"spillsBox\":false,\"w\":50}]"
+  },
+  {
+    "name": "360x800 All Printings (Blue-Eyes White Dragon): every set code fully shown",
+    "ok": true,
+    "detail": "{\"n\":25,\"codes\":[\"25YC-ENP01(2L)\",\"2020-EN001(2L)\",\"BLMM-EN001(2L)\",\"BLMM-EN001(2L)\",\"BPT-003\",\"BPT-009\",\"CT13-EN008(2L)\",\"CT14-EN002(2L)\",\"DB1-EN098\",\"DDS-001\",\"DL09-EN001(2L)\",\"DLG1-EN002(2L)\",\"DPBC-EN016(2L)\",\"DPKB-EN001(2L)\",\"DT01-EN001(2L)\",\"DTP1-EN001(2L)\",\"DTP1-EN001(2L)\",\"DUSA-EN043(2L)\",\"FL1-EN001\",\"GFP2-EN175(2L)\",\"GLD5-EN001(2L)\",\"HAC1-EN001(2L)\",\"HAC1-EN001(2L)\",\"JMP-001\",\"JMPS-EN002(2L)\"],\"bad\":[]}"
+  },
+  {
+    "name": "360x800 A-Z header: \"(A-Z)\" kept together",
+    "ok": true,
+    "detail": "{\"text\":\"Special Binder (A-Z)\",\"titleLines\":2,\"keep\":\"(A-Z)\",\"keepLines\":1,\"right\":329,\"vw\":360,\"hClip\":false}"
+  },
+  {
+    "name": "360x800 A-Z pocket: \"Spirit with Eyes of Blue\" fully shown",
+    "ok": true,
+    "detail": "{\"text\":\"Spirit with Eyes of Blue\",\"lines\":2,\"ellipsis\":false,\"hClip\":false,\"vClip\":false,\"spillsBox\":false,\"w\":64}"
+  },
+  {
+    "name": "360x800 A-Z All view: pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":1173,\"clamped\":[],\"bad\":[]}"
+  },
+  {
+    "name": "360x800 duelists-advance header fits",
+    "ok": true,
+    "detail": "{\"text\":null,\"missing\":true,\"right\":0,\"vw\":360}"
+  },
+  {
+    "name": "360x800 duelists-advance: trunk pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":101,\"clamped\":[],\"bad\":[]}"
+  },
+  {
+    "name": "360x800 legend-of-blue-eyes-white-dragon header fits",
+    "ok": true,
+    "detail": "{\"text\":null,\"missing\":true,\"right\":0,\"vw\":360}"
+  },
+  {
+    "name": "360x800 legend-of-blue-eyes-white-dragon: trunk pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":10,\"clamped\":[],\"bad\":[]}"
+  },
+  {
+    "name": "360x800 personal-binder header fits",
+    "ok": true,
+    "detail": "{\"text\":\"Personal Binder\",\"titleLines\":1,\"keep\":null,\"keepLines\":null,\"right\":329,\"vw\":360,\"hClip\":false}"
+  },
+  {
+    "name": "360x800 personal-binder: trunk pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":64,\"clamped\":[],\"bad\":[]}"
+  },
+  {
+    "name": "412x915 All Printings: every set code fully shown",
+    "ok": true,
+    "detail": "[{\"text\":\"MP25-EN049\",\"lines\":1,\"ellipsis\":false,\"hClip\":false,\"vClip\":false,\"spillsBox\":false,\"w\":51},{\"text\":\"SDWD-EN033\",\"lines\":1,\"ellipsis\":false,\"hClip\":false,\"vClip\":false,\"spillsBox\":false,\"w\":51}]"
+  },
+  {
+    "name": "412x915 All Printings (Blue-Eyes White Dragon): every set code fully shown",
+    "ok": true,
+    "detail": "{\"n\":25,\"codes\":[\"25YC-ENP01\",\"2020-EN001\",\"BLMM-EN001\",\"BLMM-EN001\",\"BPT-003\",\"BPT-009\",\"CT13-EN008\",\"CT14-EN002\",\"DB1-EN098\",\"DDS-001\",\"DL09-EN001\",\"DLG1-EN002\",\"DPBC-EN016\",\"DPKB-EN001\",\"DT01-EN001\",\"DTP1-EN001\",\"DTP1-EN001\",\"DUSA-EN043\",\"FL1-EN001\",\"GFP2-EN175\",\"GLD5-EN001\",\"HAC1-EN001\",\"HAC1-EN001\",\"JMP-001\",\"JMPS-EN002\"],\"bad\":[]}"
+  },
+  {
+    "name": "412x915 A-Z header: \"(A-Z)\" kept together",
+    "ok": true,
+    "detail": "{\"text\":\"Special Binder (A-Z)\",\"titleLines\":2,\"keep\":\"(A-Z)\",\"keepLines\":1,\"right\":381,\"vw\":412,\"hClip\":false}"
+  },
+  {
+    "name": "412x915 A-Z pocket: \"Spirit with Eyes of Blue\" fully shown",
+    "ok": true,
+    "detail": "{\"text\":\"Spirit with Eyes of Blue\",\"lines\":2,\"ellipsis\":false,\"hClip\":false,\"vClip\":false,\"spillsBox\":false,\"w\":77}"
+  },
+  {
+    "name": "412x915 A-Z All view: pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":1173,\"clamped\":[],\"bad\":[]}"
+  },
+  {
+    "name": "412x915 duelists-advance header fits",
+    "ok": true,
+    "detail": "{\"text\":null,\"missing\":true,\"right\":0,\"vw\":412}"
+  },
+  {
+    "name": "412x915 duelists-advance: trunk pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":101,\"clamped\":[],\"bad\":[]}"
+  },
+  {
+    "name": "412x915 legend-of-blue-eyes-white-dragon header fits",
+    "ok": true,
+    "detail": "{\"text\":null,\"missing\":true,\"right\":0,\"vw\":412}"
+  },
+  {
+    "name": "412x915 legend-of-blue-eyes-white-dragon: trunk pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":10,\"clamped\":[],\"bad\":[]}"
+  },
+  {
+    "name": "412x915 personal-binder header fits",
+    "ok": true,
+    "detail": "{\"text\":\"Personal Binder\",\"titleLines\":1,\"keep\":null,\"keepLines\":null,\"right\":381,\"vw\":412,\"hClip\":false}"
+  },
+  {
+    "name": "412x915 personal-binder: trunk pocket names fully shown (no ellipsis, no clipping)",
+    "ok": true,
+    "detail": "{\"n\":64,\"clamped\":[],\"bad\":[]}"
+  }
+]

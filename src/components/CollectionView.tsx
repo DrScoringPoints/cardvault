@@ -27,6 +27,13 @@ import { neighborCollections, readDashboardFilter } from '../lib/dashboard-order
 import { defaultOwnedEdition, formatPrintingPrices, isLimitedEditionPrinting, isLimitedEditionProduct } from '../lib/limited-edition';
 import { useStayInAddBox } from '../lib/stay-in-add-box';
 
+// vc60: keep a trailing parenthetical like "(A-Z)" together so the header never breaks as "(A-" / "Z)".
+function keepParenthetical(name: string) {
+  const m = /^(.*\S)(\s+)(\([^()]*\))\s*$/.exec(name);
+  if (!m) return name;
+  return <>{m[1]}{m[2]}<span className="title-keep">{m[3]}</span></>;
+}
+
 const azCountLabel = (n: number, status: string) => n.toLocaleString() + (status === 'owned' ? ' owned' : status === 'needed' ? ' needed' : '') + ' cards';
 
 export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLetter = '', focusKey = '' }: { id: string; onOpen: (it: Item) => void; initialQ?: string; initialLetter?: string; focusKey?: string }) {
@@ -397,7 +404,7 @@ export function CollectionView({ id, onOpen: _onOpen, initialQ = '', initialLett
       <section className={`summary ${isPersonalBinder(col) ? 'summary-golden-safe' : isAzBinder ? 'summary-az-shelf' : 'summary-vault'}`} data-set-nav-swipe>
         {!isPersonalBinder(col) && <Ring pct={stats.pct} />}
         <div className="grow">
-          <h1 className="title">{col.name}</h1>
+          <h1 className="title">{keepParenthetical(col.name)}</h1>
           <div className="muted small">
             {col.kind === 'binder' ? 'Binder' : col.kind === 'custom' ? 'Custom collection' : 'Set'}
             {col.series === 'main' ? ' · Main Booster' : col.series === 'side' ? ' · Side Booster' : ''}

@@ -1,0 +1,57 @@
+[
+  {
+    "name": "Bug1: marking MP25-EN049 keeps exactly one A-Z row",
+    "ok": true,
+    "detail": "[[\"special-binder-a-z:1\",\"SDWD-EN033\",true,\"MP25-EN049|starlight rare\"]]"
+  },
+  {
+    "name": "Bug1: that row is the original needed row, now owned as MP25-EN049",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Bug1: \"In your collection\" shows one Special Binder (A-Z) entry, owned",
+    "ok": true,
+    "detail": "In your collection ✓ Special Binder (A-Z) 2025 Mega-Pack Tin · MP25-EN049 · Starlight Rare NM LP MP HP Damaged ×1 ×2 ×3 ×4 ×5 ×6 ×7 ×8 ×9 ×10 Paid $ basis $4.41 (market when added) Added Dec 25, 2026 Edit date "
+  },
+  {
+    "name": "Bug1 cleanup: duplicate pair merged into one owned row on load",
+    "ok": true,
+    "detail": "[{\"id\":\"special-binder-a-z:1\",\"name\":\"Spirit with Eyes of Blue\",\"number\":\"SDWD-EN033\",\"rarity\":\"Ultra Rare\",\"price\":0.58,\"owned\":true,\"set\":\"2025 Mega-Pack Tin\",\"ownedUpdatedAt\":\"2026-12-25T19:39:37.364Z\",\"ownedPrinting\":\"MP25-EN049|starlight rare\",\"ownedEdition\":\"1st\",\"basis\":4.41,\"addedAt\":\"2026-12-23T20:28:15.884Z\"}]"
+  },
+  {
+    "name": "Bug1 cleanup: list shows a single owned Special Binder (A-Z) entry",
+    "ok": true,
+    "detail": "In your collection ✓ Special Binder (A-Z) 2025 Mega-Pack Tin · MP25-EN049 · Starlight Rare NM LP MP HP Damaged ×1 ×2 ×3 ×4 ×5 ×6 ×7 ×8 ×9 ×10 Paid $ basis $4.41 (market when added) Added Dec 23, 2026 Edit date "
+  },
+  {
+    "name": "Bug1 cleanup: still one row after reload (idempotent)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Bug3: no ledger name overlaps its date/price column",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "name": "Bug3: long name \"Nervedo the Shadebeast Power Patron\" wraps onto more than one line",
+    "ok": true,
+    "detail": "{\"text\":\"Nervedo the Shadebeast Power Patron\",\"lines\":2}"
+  },
+  {
+    "name": "Bug2: Ledger page scrolls",
+    "ok": true,
+    "detail": "{\"before\":0,\"y\":3203,\"max\":3203,\"docH\":4016,\"vh\":915}"
+  },
+  {
+    "name": "Bug2: last Ledger row fully visible after scrolling to the bottom",
+    "ok": true,
+    "detail": "{\"top\":787.34375,\"bottom\":860.875,\"vh\":915}"
+  },
+  {
+    "name": "Trophy Case tab keeps its one-viewport cabinet layout",
+    "ok": true,
+    "detail": "{\"overflow\":\"hidden\",\"h\":675.546875,\"scrollTab\":false}"
+  }
+]
