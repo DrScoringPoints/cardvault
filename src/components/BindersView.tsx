@@ -13,6 +13,7 @@ import { vaultAssetUrl } from '../lib/vault-icons';
 import { VAULT_CHIBI_URLS } from '../lib/vault-art-assets';
 import { useStore } from '../lib/useStore';
 import { Progress } from './ui';
+import { NewCollectionModal } from './NewCollectionModal';
 
 const SPINE_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
 
@@ -24,12 +25,16 @@ export function BindersView() {
   const [draft, setDraft] = useState('');
   const [showAllNone, setShowAllNone] = useState(false);
   const [activeTab, setActiveTab] = useState<'personal' | 'az' | 'trunks'>('personal');
+  // vc65 (Devin, Dec 25: "Doesnt look like I can create binders anymore"): make a new binder from the Binders page.
+  const [newOpen, setNewOpen] = useState(false);
   const [binderPage, setBinderPage] = useState(0);
   const [, setArtTick] = useState(0);
 
   const personalCol = standalone.find((c) => isPersonalBinder(c)) ?? standalone[0] ?? null;
   const azCol = standalone.find((c) => c.id === SPECIAL_BINDER_ID || /special binder|a.?z/i.test(c.name)) ?? null;
-  const otherStandalone = standalone.filter((c) => c !== personalCol && c !== azCol);
+  // vc65: binders made with New Binder are custom collections; list them here so they can be found again.
+  const customBinders = state.data.collections.filter((c) => c.kind === 'custom');
+  const otherStandalone = [...standalone.filter((c) => c !== personalCol && c !== azCol), ...customBinders];
 
   // Cards for the live 9-pocket stitched-leather binder desk view
   const deskCollection = activeTab === 'az' && azCol ? azCol : personalCol;
@@ -243,6 +248,7 @@ export function BindersView() {
       {/* Trunks & Other Binders Tab */}
       {activeTab === 'trunks' && (
         <section className="vault-trunks-stack">
+          <button type="button" className="btn vault-brass-btn vault-new-binder-big" onClick={() => { playVaultClick(); setNewOpen(true); }}>＋ New Binder</button>
           {otherStandalone.length > 0 && (
             <div className="vault-steel-panel">
               <div className="vault-kicker">CUSTOM BINDERS</div>
@@ -311,6 +317,7 @@ export function BindersView() {
           })}
         </section>
       )}
+      {newOpen && <NewCollectionModal onClose={() => setNewOpen(false)} />}
     </div>
   );
 }

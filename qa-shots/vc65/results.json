@@ -1,0 +1,580 @@
+{
+  "360x800": {
+    "hint_before": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [
+            "GLVI-EN034|super rare"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [
+          "Owned as 2 rarities, tap the one you have"
+        ],
+        "chips": [
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [
+          "Keep only this one @ tile",
+          " @ other",
+          " @ other"
+        ],
+        "scanRows": [],
+        "overflowX": false
+      }
+    },
+    "hint_afterTap": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Super Rare",
+          "ownedPrinting": "GLVI-EN034|super rare",
+          "basis": 0.56,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [],
+          "extraTombs": [
+            "GLVI-EN034|super rare",
+            "GLVI-EN034|rare"
+          ]
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare Super Rare*"
+        ],
+        "keepOnly": [],
+        "scanRows": [],
+        "overflowX": false
+      }
+    },
+    "hint_afterReload": [
+      {
+        "owned": true,
+        "rarity": "Super Rare",
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN034|super rare",
+          "GLVI-EN034|rare"
+        ]
+      }
+    ],
+    "errs1": [],
+    "scan_before": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [
+            "GLVI-EN034|super rare"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [
+          "Owned as 2 rarities, tap the one you have",
+          "Owned as 2 rarities, tap the one you have"
+        ],
+        "chips": [
+          "Rare* Super Rare*",
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [
+          "Keep only this one @ scan",
+          "Keep only this one @ scan",
+          "Keep only this one @ tile",
+          " @ other",
+          " @ other"
+        ],
+        "scanRows": [
+          "Glorious Victors GLVI-EN034 Rare $0.21 · 1st $0.21 owned 1st Ed Keep only this one",
+          "Glorious Victors GLVI-EN034 Super Rare $0.56 · 1st $0.56 owned 1st Ed Keep only this one"
+        ],
+        "overflowX": false
+      }
+    },
+    "scan_srButtons": 1,
+    "scan_toast": {
+      "text": "Trirealm Rift Blaze\nKept only Super Rare",
+      "left": 26,
+      "right": 334,
+      "width": 308,
+      "top": 108,
+      "bottom": 174,
+      "vw": 360,
+      "textLines": 2,
+      "overlapsFields": []
+    },
+    "scan_after": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Super Rare",
+          "ownedPrinting": "GLVI-EN034|super rare",
+          "basis": 0.56,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [],
+          "extraTombs": [
+            "GLVI-EN034|super rare",
+            "GLVI-EN034|rare"
+          ]
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare Super Rare*",
+          "Rare Super Rare*"
+        ],
+        "keepOnly": [],
+        "scanRows": [
+          "Glorious Victors GLVI-EN034 Rare $0.21 · 1st $0.21 I have this",
+          "Glorious Victors GLVI-EN034 Super Rare $0.56 · 1st $0.56 owned 1st Ed"
+        ],
+        "overflowX": false
+      }
+    },
+    "scan_afterReload": [
+      {
+        "owned": true,
+        "rarity": "Super Rare",
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN034|super rare",
+          "GLVI-EN034|rare"
+        ]
+      }
+    ],
+    "errs2": [],
+    "tile_selected": true,
+    "tile_before": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [
+            "GLVI-EN034|super rare"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [
+          "Owned as 2 rarities, tap the one you have"
+        ],
+        "chips": [
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [
+          "Keep only this one @ tile",
+          " @ other",
+          " @ other"
+        ],
+        "scanRows": [],
+        "overflowX": false
+      },
+      "panel": "GLVI-EN034\nGlorious Victors\nRare\n$0.21\n★ Owned\n✓ Owned\nNot Owned\nKeep only this one\n−\n×1\n＋\n1st Ed\nUnlimited\nNM\nLP\nMP\nHP\nDamaged\nSaved in Glorious Victors\nOpen Glorious Victors →"
+    },
+    "tile_after": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [],
+          "extraTombs": [
+            "GLVI-EN034|super rare",
+            "GLVI-EN034|rare"
+          ]
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare* Super Rare"
+        ],
+        "keepOnly": [],
+        "scanRows": [],
+        "overflowX": false
+      },
+      "panel": "GLVI-EN034\nGlorious Victors\nRare\n$0.21\n★ Owned\n✓ Owned\nNot Owned\n−\n×1\n＋\n1st Ed\nUnlimited\nNM\nLP\nMP\nHP\nDamaged\nSaved in Glorious Victors\nOpen Glorious Victors →"
+    },
+    "tile_afterReload": [
+      {
+        "owned": true,
+        "rarity": "Rare",
+        "ownedPrinting": "GLVI-EN034|rare",
+        "basis": 0.21,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN034|super rare",
+          "GLVI-EN034|rare"
+        ]
+      }
+    ],
+    "errs3": [],
+    "switch_toast": {
+      "text": "Zenet Revelator Amenhotep\nSwitched to Super Rare",
+      "left": 26,
+      "right": 334,
+      "width": 308,
+      "top": 108,
+      "bottom": 174,
+      "vw": 360,
+      "textLines": 2,
+      "overlapsFields": []
+    },
+    "switch_data": [
+      {
+        "owned": true,
+        "rarity": "Super Rare",
+        "ownedPrinting": "GLVI-EN002|super rare",
+        "basis": 2.24,
+        "addedAt": "2026-12-26T00:03:39.356Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN002|rare",
+          "GLVI-EN002|super rare"
+        ]
+      }
+    ],
+    "errs4": [],
+    "keepBoth": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN002|rare",
+          "basis": 0.23,
+          "addedAt": "2026-12-26T00:03:39.356Z",
+          "extraLive": [
+            "GLVI-EN002|super rare (keepBoth)"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [],
+        "scanRows": [],
+        "overflowX": false
+      }
+    },
+    "errs5": []
+  },
+  "412x915": {
+    "hint_before": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [
+            "GLVI-EN034|super rare"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [
+          "Owned as 2 rarities, tap the one you have"
+        ],
+        "chips": [
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [
+          "Keep only this one @ tile",
+          " @ other",
+          " @ other"
+        ],
+        "scanRows": [],
+        "overflowX": false
+      }
+    },
+    "hint_afterTap": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Super Rare",
+          "ownedPrinting": "GLVI-EN034|super rare",
+          "basis": 0.56,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [],
+          "extraTombs": [
+            "GLVI-EN034|super rare",
+            "GLVI-EN034|rare"
+          ]
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare Super Rare*"
+        ],
+        "keepOnly": [],
+        "scanRows": [],
+        "overflowX": false
+      }
+    },
+    "hint_afterReload": [
+      {
+        "owned": true,
+        "rarity": "Super Rare",
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN034|super rare",
+          "GLVI-EN034|rare"
+        ]
+      }
+    ],
+    "errs1": [],
+    "scan_before": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [
+            "GLVI-EN034|super rare"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [
+          "Owned as 2 rarities, tap the one you have",
+          "Owned as 2 rarities, tap the one you have"
+        ],
+        "chips": [
+          "Rare* Super Rare*",
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [
+          "Keep only this one @ scan",
+          "Keep only this one @ scan",
+          "Keep only this one @ tile",
+          " @ other",
+          " @ other"
+        ],
+        "scanRows": [
+          "Glorious Victors GLVI-EN034 Rare $0.21 · 1st $0.21 owned 1st Ed Keep only this one",
+          "Glorious Victors GLVI-EN034 Super Rare $0.56 · 1st $0.56 owned 1st Ed Keep only this one"
+        ],
+        "overflowX": false
+      }
+    },
+    "scan_srButtons": 1,
+    "scan_toast": {
+      "text": "Trirealm Rift Blaze\nKept only Super Rare",
+      "left": 26,
+      "right": 386,
+      "width": 360,
+      "top": 108,
+      "bottom": 174,
+      "vw": 412,
+      "textLines": 2,
+      "overlapsFields": []
+    },
+    "scan_after": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Super Rare",
+          "ownedPrinting": "GLVI-EN034|super rare",
+          "basis": 0.56,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [],
+          "extraTombs": [
+            "GLVI-EN034|super rare",
+            "GLVI-EN034|rare"
+          ]
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare Super Rare*",
+          "Rare Super Rare*"
+        ],
+        "keepOnly": [],
+        "scanRows": [
+          "Glorious Victors GLVI-EN034 Rare $0.21 · 1st $0.21 I have this",
+          "Glorious Victors GLVI-EN034 Super Rare $0.56 · 1st $0.56 owned 1st Ed"
+        ],
+        "overflowX": false
+      }
+    },
+    "scan_afterReload": [
+      {
+        "owned": true,
+        "rarity": "Super Rare",
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN034|super rare",
+          "GLVI-EN034|rare"
+        ]
+      }
+    ],
+    "errs2": [],
+    "tile_selected": true,
+    "tile_before": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [
+            "GLVI-EN034|super rare"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [
+          "Owned as 2 rarities, tap the one you have"
+        ],
+        "chips": [
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [
+          "Keep only this one @ tile",
+          " @ other",
+          " @ other"
+        ],
+        "scanRows": [],
+        "overflowX": false
+      },
+      "panel": "GLVI-EN034\nGlorious Victors\nRare\n$0.21\n★ Owned\n✓ Owned\nNot Owned\nKeep only this one\n−\n×1\n＋\n1st Ed\nUnlimited\nNM\nLP\nMP\nHP\nDamaged\nSaved in Glorious Victors\nOpen Glorious Victors →"
+    },
+    "tile_after": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN034|rare",
+          "basis": 0.21,
+          "addedAt": "2026-12-26T00:16:44.501Z",
+          "extraLive": [],
+          "extraTombs": [
+            "GLVI-EN034|super rare",
+            "GLVI-EN034|rare"
+          ]
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare* Super Rare"
+        ],
+        "keepOnly": [],
+        "scanRows": [],
+        "overflowX": false
+      },
+      "panel": "GLVI-EN034\nGlorious Victors\nRare\n$0.21\n★ Owned\n✓ Owned\nNot Owned\n−\n×1\n＋\n1st Ed\nUnlimited\nNM\nLP\nMP\nHP\nDamaged\nSaved in Glorious Victors\nOpen Glorious Victors →"
+    },
+    "tile_afterReload": [
+      {
+        "owned": true,
+        "rarity": "Rare",
+        "ownedPrinting": "GLVI-EN034|rare",
+        "basis": 0.21,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN034|super rare",
+          "GLVI-EN034|rare"
+        ]
+      }
+    ],
+    "errs3": [],
+    "switch_toast": {
+      "text": "Zenet Revelator Amenhotep\nSwitched to Super Rare",
+      "left": 26,
+      "right": 386,
+      "width": 360,
+      "top": 108,
+      "bottom": 174,
+      "vw": 412,
+      "textLines": 2,
+      "overlapsFields": []
+    },
+    "switch_data": [
+      {
+        "owned": true,
+        "rarity": "Super Rare",
+        "ownedPrinting": "GLVI-EN002|super rare",
+        "basis": 2.24,
+        "addedAt": "2026-12-26T00:03:39.356Z",
+        "extraLive": [],
+        "extraTombs": [
+          "GLVI-EN002|rare",
+          "GLVI-EN002|super rare"
+        ]
+      }
+    ],
+    "errs4": [],
+    "keepBoth": {
+      "data": [
+        {
+          "owned": true,
+          "rarity": "Rare",
+          "ownedPrinting": "GLVI-EN002|rare",
+          "basis": 0.23,
+          "addedAt": "2026-12-26T00:03:39.356Z",
+          "extraLive": [
+            "GLVI-EN002|super rare (keepBoth)"
+          ],
+          "extraTombs": []
+        }
+      ],
+      "ui": {
+        "hints": [],
+        "chips": [
+          "Rare* Super Rare*"
+        ],
+        "keepOnly": [],
+        "scanRows": [],
+        "overflowX": false
+      }
+    },
+    "errs5": []
+  }
+}

@@ -79,7 +79,8 @@ export function dropAzRowsInSets<T extends Pick<AppData, 'collections'>>(data: T
         const has = setRarityVariants(target).find((v) => samePrintingId(v.id, target.ownedPrinting ?? ygoPrintingId(target.number, target.rarity)));
         if (!has || !samePrintingId(has.id, variant.id)) {
           // Owned in the set as another rarity: it becomes one more owned rarity of that set row (1.0.5.8), fields kept.
-          const entry: ExtraOwned = { ownedPrinting: variant.id, updatedAt: at };
+          // vc65: an A-Z cleanup keeps both rarities on purpose, so the row is not treated as stuck.
+          const entry: ExtraOwned = { ownedPrinting: variant.id, updatedAt: at, keepBoth: true };
           for (const k of ['ownedEdition', 'condition', 'qty', 'basis', 'paid', 'addedAt'] as const) if (row[k] != null) (entry as unknown as Record<string, unknown>)[k] = row[k];
           const list = (target.extraOwned ?? []).filter((e) => !samePrintingId(e.ownedPrinting, variant.id));
           next = { ...target, extraOwned: [...list, entry] };

@@ -9,6 +9,7 @@ import { dbGet, dbSet } from './db';
 import { familyForCollection, isAbsorbedAlias, isAnniversarySetName, numberMatchesSpec, numberSuffix, parseSetNumber } from './reprint-editions';
 import { getCardsets, type CardInfo, type TcgSet } from './ygo';
 import { ygoPrintingId } from './printings';
+import { repairRowRarities } from './extra-owned';
 import { canonicalRarity, samePrintingId } from './rarity';
 
 const rarityKey = (r: string) => r.toLowerCase().replace(/[^a-z]/g, '');
@@ -461,7 +462,8 @@ export function guardCollectionRows<T extends { collections: Collection[] }>(dat
     if (absorbAliasCollections(cols)) folded = { ...guarded, collections: cols };
   }
   // vc62: an A-Z-only set (MAMO) that came back is moved to trash and its cards go to Special Binder (A-Z). Idempotent.
-  return migrateAzOnlySets(dedupeSetCollections(dropAzRowsInSets(mergeAzDuplicateRows(folded)).data)).data;
+  // vc65: the stored rarity follows the owned printing (rows switched in vc64 kept the old rarity text).
+  return repairRowRarities(migrateAzOnlySets(dedupeSetCollections(dropAzRowsInSets(mergeAzDuplicateRows(folded)).data)).data);
 }
 
 

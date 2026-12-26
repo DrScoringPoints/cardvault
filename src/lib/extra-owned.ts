@@ -163,7 +163,11 @@ export function mergeExtraOwned(a: ExtraOwned[] | undefined, b: ExtraOwned[] | u
   for (const e of [...(a ?? []), ...(b ?? [])]) {
     const k = canonicalPrintingId(e.ownedPrinting);
     const prev = m.get(k);
-    if (!prev || (e.updatedAt ?? '') > (prev.updatedAt ?? '')) m.set(k, e);
+    if (!prev || (e.updatedAt ?? '') > (prev.updatedAt ?? '')) {
+      // vc65: a "kept on purpose" mark survives a merge with a copy that does not know it (same rarity, both live).
+      const keep = !e.deleted && !e.keepBoth && prev?.keepBoth && !prev.deleted ? { ...e, keepBoth: true } : e;
+      m.set(k, keep);
+    } else if (!prev.deleted && !prev.keepBoth && e.keepBoth && !e.deleted) m.set(k, { ...prev, keepBoth: true });
   }
   return [...m.values()];
 }
@@ -194,6 +198,8 @@ export function chooseOwnedRarity(card: Card, col: Collection, printing: CardPri
     ownedPrinting: printing.id,
     ownedUpdatedAt: ts,
     printings,
+    // vc65: the stored rarity follows the owned printing.
+    rarity: printing.rarity || card.rarity,
     addedAt: card.addedAt ?? pickedExtra?.addedAt ?? ts,
   };
   if (card.owned) {
@@ -224,4 +230,68 @@ export function chooseOwnedRarity(card: Card, col: Collection, printing: CardPri
   const kept = (card.extraOwned ?? []).filter((e) => e.deleted && !tombs.has(canonicalPrintingId(e.ownedPrinting)));
   next.extraOwned = [...kept, ...tombs.values()];
   return next;
+}
+
+/** How many different rarities of this row are owned right now (the primary rarity plus live extras). */
+export function ownedRarityCount(card: Card): number {
+  const ids = new Set<string>();
+  if (card.owned) ids.add(canonicalPrintingId(primaryPrintingId(card)));
+  for (const e of liveExtras(card)) ids.add(canonicalPrintingId(e.ownedPrinting));
+  return ids.size;
+}
+
+/** True when a live extra rarity was kept on purpose (Keep both, or an A-Z cleanup). */
+export const keptBothOnPurpose = (card: Card): boolean => liveExtras(card).some((e) => e.keepBoth === true);
+
+/**
+ * vc65: a row left owning 2+ rarities by the old vc63 bug (the first rarity stayed owned and the new one was added as an extra),
+ * with no Keep both chosen. These rows get the "tap the one you have" hint and "Keep only this one".
+ */
+export function isStuckMultiRarity(col: Collection, card: Card): boolean {
+  return supportsExtraOwned(col) && ownedRarityCount(card) >= 2 && !keptBothOnPurpose(card);
+}
+
+/** Mark every live extra rarity as kept on purpose. */
+export function markKeepBoth(card: Card): Card {
+  if (!liveExtras(card).length) return card;
+  return { ...card, extraOwned: (card.extraOwned ?? []).map((e) => (e.deleted || e.keepBoth ? e : { ...e, keepBoth: true })) };
+}
+
+const titleCase = (s: string) => s.replace(/\b\w/g, (m) => m.toUpperCase());
+
+/**
+ * vc65 nit: the stored rarity field follows the owned printing on a plain set row (a switch used to leave "Rare" behind while
+ * the owned printing was Super Rare). Only owned rows with a saved setCode|rarity mark of their own set code change.
+ */
+export function syncRowRarity(card: Card, col: Collection): Card {
+  if (!supportsExtraOwned(col) || !card.owned || !card.ownedPrinting) return card;
+  const i = card.ownedPrinting.indexOf('|');
+  if (i < 0) return card;
+  if (card.ownedPrinting.slice(0, i).trim().toUpperCase() !== (card.number || '').trim().toUpperCase()) return card;
+  const rar = card.ownedPrinting.slice(i + 1).trim();
+  if (!rar) return card;
+  const listed = (card.printings ?? []).find((p) => samePrintingId(p.id, card.ownedPrinting))?.rarity;
+  const want = listed || titleCase(rar);
+  if ((card.rarity || '').trim().toLowerCase() === want.toLowerCase()) return card;
+  // Same rarity under another spelling (an alias): leave the stored spelling alone.
+  if ((card.rarity || '').trim() && canonicalPrintingId(ygoPrintingId(card.number, card.rarity || '')) === canonicalPrintingId(card.ownedPrinting)) return card;
+  return { ...card, rarity: want };
+}
+
+/** Load / sync repair for the stored rarity. Idempotent: a second pass changes nothing. */
+export function repairRowRarities<T extends { collections: Collection[] }>(data: T): T {
+  let changed = false;
+  const collections = data.collections.map((c) => {
+    if (!supportsExtraOwned(c)) return c;
+    let any = false;
+    const cards = c.cards.map((card) => {
+      const next = syncRowRarity(card, c);
+      if (next !== card) any = true;
+      return next;
+    });
+    if (!any) return c;
+    changed = true;
+    return { ...c, cards };
+  });
+  return changed ? { ...data, collections } : data;
 }

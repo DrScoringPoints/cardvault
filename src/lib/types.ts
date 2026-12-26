@@ -59,6 +59,8 @@ export interface ExtraOwned {
   addedAt?: string;
   updatedAt?: string;
   deleted?: boolean;
+  /** vc65: this extra rarity is owned on purpose next to the others ("Keep both", or an A-Z cleanup that moved another rarity here). */
+  keepBoth?: boolean;
 }
 
 /** Fields that belong to the owned copy and travel together through sync and list reloads. */

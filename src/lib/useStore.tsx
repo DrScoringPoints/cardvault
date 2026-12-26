@@ -17,7 +17,7 @@ import { guardCollectionRows } from './catalog';
 import { catalogCodeMap, dropAzRowsInSets, foldAz, unownedAzNames } from './binder-dedupe';
 import { getCardInfos } from './ygo';
 import { rowKey } from './row-identity';
-import { addCopyOfRarity, addOwnedRarity, chooseOwnedRarity, liveExtras, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
+import { addCopyOfRarity, addOwnedRarity, chooseOwnedRarity, liveExtras, markKeepBoth, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
 import { targetRowIndex } from './row-identity';
 import { isPersonalBinder } from './binders';
 import { PersonalRemoveConfirm, askPersonalRemove } from '../components/PersonalRemoveConfirm';
@@ -155,7 +155,7 @@ export function reducer(state: State, a: Action): State {
             const p = a.printing;
             // Plain set rows: picking a rarity makes it the row's one owned rarity; the old rarity stops being owned (vc64).
             // vc64: "Keep both" is the only way to own another rarity of the same set code next to the current one.
-            if (a.keepBoth && p && supportsExtraOwned(c)) return addOwnedRarity(x, c, p, ts);
+            if (a.keepBoth && p && supportsExtraOwned(c)) return markKeepBoth(addOwnedRarity(x, c, p, ts));
             if (a.addRarity && p && supportsExtraOwned(c)) return chooseOwnedRarity(x, c, p, ts);
             if (p && supportsExtraOwned(c) && liveExtras(x).length > 0) return chooseOwnedRarity(x, c, p, ts);
             const printings = p ? [...(x.printings ?? []).filter((q) => q.id !== p.id), p] : x.printings;

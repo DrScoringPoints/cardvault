@@ -23,6 +23,7 @@ function parseExtraOwned(raw: unknown): ExtraOwned[] {
     const addedAt = asStr(r.addedAt); if (addedAt) e.addedAt = addedAt;
     const updatedAt = asStr(r.updatedAt); if (updatedAt) e.updatedAt = updatedAt;
     if (r.deleted === true) e.deleted = true;
+    if (r.keepBoth === true) e.keepBoth = true;
     out.push(e);
   }
   return out;

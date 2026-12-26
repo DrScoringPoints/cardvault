@@ -1,6 +1,6 @@
 import { rowKey } from '../lib/row-identity';
 import { useStore } from '../lib/useStore';
-import { liveExtras, rowOwnsRarity } from '../lib/extra-owned';
+import { isStuckMultiRarity, liveExtras, ownedRarityCount, rowOwnsRarity } from '../lib/extra-owned';
 import { ExtraOwnedList } from './ExtraOwnedList';
 import { CONDITIONS, type CardCondition } from '../lib/types';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
@@ -284,6 +284,9 @@ export function SetRarityChips({ it, onPick, extra = [] }: { it: Item; onPick: (
           );
         })}
       </span>
+      {isStuckMultiRarity(col, card) && (
+        <span className="rarity-stuck-hint" role="note">Owned as {ownedRarityCount(card)} rarities, tap the one you have</span>
+      )}
       {others.length > 0 && (
         <span className="printing-chips keep-both-chips" role="group" aria-label={`Keep both rarities of ${card.name}`}>
           {others.map((p) => (

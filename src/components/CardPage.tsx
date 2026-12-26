@@ -1,4 +1,5 @@
 import { rowKey } from '../lib/row-identity';
+import { isStuckMultiRarity } from '../lib/extra-owned';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/useStore';
 import { attachSetCards, cardsFromSetInfo } from '../lib/catalog';
@@ -71,7 +72,7 @@ function PrintingRow({ p, ownedHits, onMarked }: { p: Printing; ownedHits: Owned
   const mine = ownedHits.filter((h) => rowOwnsPrinting(h.col, h.card, p));
   const markable = ownedHits.filter((h) => !rowOwnsPrinting(h.col, h.card, p) && canMarkPrintingOn(h.col, h.card, p));
   return (
-    <div className={`row ${mine.length ? 'owned' : ''}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto auto auto' }}>
+    <div className={`row ${mine.length ? 'owned' : ''}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto auto auto' }} data-stuck={mine.some((h) => isStuckMultiRarity(h.col, h.card)) ? 'true' : undefined}>
                     <div className="row-main" style={{ cursor: 'default' }}>
                       <span className="row-name">{printingSetLabel(p.setName, p.setCode)}</span>
                       <span className="row-sub"><span className="mono">{p.setCode}</span></span>
@@ -94,6 +95,19 @@ function PrintingRow({ p, ownedHits, onMarked }: { p: Printing; ownedHits: Owned
                                 onClick={() => dispatch({ type: 'setOwnedEdition', collectionId: h.col.id, cardId: h.card.id, rowKey: rowKey(h.card), edition: ownedEditionOf(h.card) === '1st' ? 'unl' : '1st' })}
                               >1st Ed</button>
                             )
+                          ))}
+                          {/* vc65: a row stuck owning 2+ rarities can keep just this one. */}
+                          {mine.filter((h) => isStuckMultiRarity(h.col, h.card)).map((h) => (
+                            <button
+                              key={h.col.id + '-only'}
+                              type="button"
+                              className="btn ghost small keep-only-btn"
+                              aria-label={'Keep only ' + p.rarity + ' of ' + h.card.name}
+                              onClick={() => {
+                                dispatch({ type: 'setOwnedPrinting', collectionId: h.col.id, cardId: h.card.id, rowKey: rowKey(h.card), printingId: ygoPrintingId(p.setCode, p.rarity), printing: { id: ygoPrintingId(p.setCode, p.rarity), label: p.setName, number: p.setCode, rarity: p.rarity, price: p.price }, addRarity: true });
+                                scanToast.set({ text: h.card.name + '\nKept only ' + p.rarity, undo: () => dispatch({ type: 'restoreCard', collectionId: h.col.id, cardId: h.card.id, rowKey: rowKey(h.card), card: h.card }) });
+                              }}
+                            >Keep only this one</button>
                           ))}
                         </>
                       ) : markable.map((h) => (
@@ -127,8 +141,10 @@ function ScanPanel({ code, printings, ownedHits, ready, name }: { code: string; 
       dispatch({ type: 'extraRarity', collectionId: col.id, cardId: card.id, rowKey: key, printingId: ygoPrintingId(p.setCode, p.rarity), op: 'copy' });
     }
     const was = rowOwnsPrinting(col, card, p);
+    // vc65: picking another rarity of a row that was already owned switches it; say so.
+    const switched = !was && usesSetRarityChoice(col) && (card.owned || (card.extraOwned ?? []).some((e) => !e.deleted));
     scanToast.set({
-      text: `${was ? 'Added a copy of' : 'Added'} ${card.name} ${p.setCode} ${p.rarity}`,
+      text: switched ? `${card.name}\nSwitched to ${p.rarity}` : `${was ? 'Added a copy of' : 'Added'} ${card.name} ${p.setCode} ${p.rarity}`,
       undo: () => dispatch({ type: 'restoreCard', collectionId: col.id, cardId: before.id, rowKey: key, card: before }),
     });
     if (!stay && nativeScan()) backToScanner();

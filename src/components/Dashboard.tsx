@@ -56,7 +56,7 @@ function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number
     <button
       ref={tileRef}
       type="button"
-      className={`velvet-bay ps2-tile ${chibi ? 'has-chibi' : ''} ${stats.owned > 0 ? 'is-started' : ''} ${pct >= 100 && total > 0 ? 'is-complete' : ''}`}
+      className={`velvet-bay ps2-tile ${col.kind === 'custom' ? 'is-custom' : ''} ${chibi ? 'has-chibi' : ''} ${stats.owned > 0 ? 'is-started' : ''} ${pct >= 100 && total > 0 ? 'is-complete' : ''}`}
       title={code + " · " + col.name + " (" + stats.owned + "/" + total + ")"}
       aria-label={col.name + " (" + code + "), " + stats.owned + " of " + total + " owned"}
       onClick={() => { playCardFlip(); go(`/c/${col.id}`); }}
@@ -297,7 +297,7 @@ export function Dashboard({
             <button type="button" className="vault-brass-mini" disabled={catalogBusy} onClick={onCheckSets}>
               {catalogBusy ? 'Checking…' : 'Sync Sets'}
             </button>
-            <button type="button" className="vault-brass-mini" onClick={onNew}>+ New</button>
+            <button type="button" className="vault-brass-mini vault-new-binder-btn" onClick={onNew}>＋ New Binder</button>
           </div>
         </div>
 

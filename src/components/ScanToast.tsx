@@ -14,7 +14,7 @@ export function ScanToast() {
   if (!t) return null;
   return (
     <div className="scan-toast" role="status">
-      <span>{t.text}</span>
+      <span className="scan-toast-text">{t.text}</span>
       {t.undo && <button type="button" className="btn ghost small" onClick={() => { t.undo!(); scanToast.set(null); }}>Undo</button>}
       <button type="button" className="scan-toast-x" aria-label="Dismiss" onClick={() => scanToast.set(null)}>×</button>
     </div>

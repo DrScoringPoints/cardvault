@@ -4,6 +4,7 @@ import { money } from '../lib/stats';
 import { rowKey } from '../lib/row-identity';
 import { CONDITIONS, type CardCondition } from '../lib/types';
 import { usesSetRarityChoice, ygoPrintingId } from '../lib/printings';
+import { isStuckMultiRarity } from '../lib/extra-owned';
 import { isLimitedEditionPrinting } from '../lib/limited-edition';
 import { printingPriceText, type AllPrintingRow } from '../lib/all-printings';
 import { familyOwnedId, findPrintingHomes, markDestinationName, markOwnedActions, markUnownedActions, setLinkForPrinting, trackedSetListing } from '../lib/printing-homes';
@@ -103,6 +104,14 @@ export function SelectedPrintingControls({ name, row }: { name: string; row: All
             const rec = { id: ygoPrintingId(row.setCode, row.rarity), label: row.setName, number: row.setCode, rarity: row.rarity, price: row.price };
             d({ type: 'setOwnedPrinting', collectionId: h.col.id, cardId: h.card.id, rowKey: rowKey(h.card), printingId: rec.id, printing: rec, keepBoth: true });
           }}>＋ Keep both</button>
+        </div>
+      )}
+      {owned && ownedHome && isStuckMultiRarity(ownedHome.col, ownedHome.card) && (
+        <div className="selected-printing-keep">
+          <button type="button" className="btn ghost small keep-only-btn" aria-label={'Keep only ' + row.rarity + ' of ' + name} onClick={() => {
+            const rec = { id: ygoPrintingId(row.setCode, row.rarity), label: row.setName, number: row.setCode, rarity: row.rarity, price: row.price };
+            d({ type: 'setOwnedPrinting', collectionId: ownedHome.col.id, cardId: ownedHome.card.id, rowKey: rowKey(ownedHome.card), printingId: rec.id, printing: rec, addRarity: true });
+          }}>Keep only this one</button>
         </div>
       )}
       {ownedHome && (

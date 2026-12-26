@@ -20,11 +20,11 @@ export function NewCollectionModal({ onClose }: { onClose: () => void }) {
   };
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="New collection" onClick={(e) => e.stopPropagation()} style={{ width: 'min(460px, 100%)' }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="New binder" onClick={(e) => e.stopPropagation()} style={{ width: 'min(460px, 100%)' }}>
         <button className="modal-x" onClick={onClose} aria-label="Close">×</button>
-        <h2>New collection</h2>
-        <p className="muted small">A custom list you add cards to by search. It stays on this device and in your JSON / GitHub backups.</p>
-        <input className="input grow" id="new-col-name" autoFocus placeholder="Collection name" value={name} onChange={(e) => setName(e.target.value)}
+        <h2>New binder</h2>
+        <p className="muted small">Your own binder. Add any cards to it by search. Find it again under Binders, then Trunks.</p>
+        <input className="input grow" id="new-col-name" autoFocus placeholder="Binder name" value={name} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && create()} />
         <div className="hero-actions" style={{ justifyContent: 'flex-end' }}>
           <button className="btn ghost" onClick={onClose}>Cancel</button>
