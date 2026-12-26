@@ -23,6 +23,31 @@ function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number
   const sigCard = useMemo(() => (chibi ? null : pickSignatureCard(col)), [chibi, col]);
   const [sigId, setSigId] = useState<number | null>(() => (sigCard ? getCachedCardId(sigCard.name) : null));
   const tileRef = useRef<HTMLButtonElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+  const isCustom = col.kind === 'custom';
+
+  // vc66: shrink a custom binder's name (down to 7px) until it fits in about 3 lines of the full-width tile.
+  useLayoutEffect(() => {
+    if (!isCustom) return;
+    const el = nameRef.current;
+    const tile = tileRef.current;
+    if (!el || !tile) return;
+    const fit = () => {
+      let size = 13;
+      el.style.fontSize = size + 'px';
+      const lh = () => parseFloat(getComputedStyle(el).lineHeight) || size * 1.25;
+      const tooBig = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > lh() * 3 + 1 || el.scrollHeight > tile.clientHeight - 6;
+      while (size > 7 && tooBig()) {
+        size -= 0.5;
+        el.style.fontSize = size + 'px';
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(tile);
+    return () => ro.disconnect();
+  }, [isCustom, col.name]);
 
   useEffect(() => {
     if (chibi || !sigCard) return;
@@ -99,7 +124,7 @@ function VelvetSetBay({ col, artVersion }: { col: Collection; artVersion: number
       </div>
 
       <div className="velvet-bay-meta">
-        <span className="velvet-set-name">{col.name}</span>
+        <span ref={nameRef} className="velvet-set-name">{col.name}</span>
         <div className="velvet-set-foot">
           <span className="mono">{stats.owned}/{total}</span>
         </div>
@@ -204,9 +229,35 @@ export function Dashboard({
   }, [activeDrawer, state.data.collections, activeSort]);
 
   const perPage = grid.cols * grid.rows;
-  const pageCount = Math.max(1, Math.ceil(displayedSets.length / perPage));
+  // vc66: a custom binder tile spans a whole row so its name can show in full. Pages are packed by grid
+  // cells (a custom binder takes a full row, plus any gap left on the row before it), so a page never
+  // spills past the last row. With no custom binders this is the same as slicing perPage items.
+  const pages = useMemo(() => {
+    const cols = grid.cols;
+    const out: Collection[][] = [];
+    let cur: Collection[] = [];
+    let used = 0;
+    let rowUsed = 0;
+    for (const c of displayedSets) {
+      const custom = c.kind === 'custom';
+      let cost = custom ? (rowUsed > 0 ? cols - rowUsed : 0) + cols : 1;
+      if (used + cost > perPage && cur.length > 0) {
+        out.push(cur);
+        cur = [];
+        used = 0;
+        rowUsed = 0;
+        cost = custom ? cols : 1;
+      }
+      cur.push(c);
+      used += cost;
+      rowUsed = custom ? 0 : (rowUsed + 1) % cols;
+    }
+    if (cur.length > 0 || out.length === 0) out.push(cur);
+    return out;
+  }, [displayedSets, grid.cols, perPage]);
+  const pageCount = pages.length;
   const safePage = Math.min(page, pageCount - 1);
-  const pageSets = displayedSets.slice(safePage * perPage, safePage * perPage + perPage);
+  const pageSets = pages[safePage];
   useEffect(() => { setPage(0); }, [effectiveEra, perPage, activeSort]);
 
   // vc38: close the era quick menu on a tap/click outside it or on Escape.

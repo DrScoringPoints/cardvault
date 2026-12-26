@@ -1,0 +1,914 @@
+{
+  "360x800": {
+    "other_short": {
+      "pager": "← PAGE 1 / 1 →",
+      "tiles": [
+        {
+          "custom": true,
+          "label": "Trade Binder (SET), 0 of 0 owned",
+          "x": 38,
+          "y": 247.4,
+          "w": 283.9,
+          "h": 86,
+          "name": "Trade Binder",
+          "nameW": 230.8,
+          "fontPx": "13px",
+          "lines": 1,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "other_long": {
+      "pager": "← PAGE 1 / 1 →",
+      "tiles": [
+        {
+          "custom": true,
+          "label": "Devin Long Name Trade Binder For Extra Super Rare Upgrades (SET), 0 of 0 owned",
+          "x": 38,
+          "y": 247.4,
+          "w": 283.9,
+          "h": 86,
+          "name": "Devin Long Name Trade Binder For Extra Super Rare Upgrades",
+          "nameW": 230.8,
+          "fontPx": "13px",
+          "lines": 2,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Trade Binder (SET), 0 of 0 owned",
+          "x": 38,
+          "y": 337.4,
+          "w": 283.9,
+          "h": 86,
+          "name": "Trade Binder",
+          "nameW": 230.8,
+          "fontPx": "13px",
+          "lines": 1,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "other_all": {
+      "pager": "← PAGE 1 / 1 →",
+      "tiles": [
+        {
+          "custom": true,
+          "label": "Devin Long Name Trade Binder For Extra Super Rare Upgrades (SET), 0 of 0 owned",
+          "x": 38,
+          "y": 247.4,
+          "w": 283.9,
+          "h": 86,
+          "name": "Devin Long Name Trade Binder For Extra Super Rare Upgrades",
+          "nameW": 230.8,
+          "fontPx": "13px",
+          "lines": 2,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Devin Very Long Name Trade Binder For Extra Super Rare Upgrades And All My Extra Secret Rare Pulls From Glorious Victors Box (SET), 0 of 0 owned",
+          "x": 38,
+          "y": 337.4,
+          "w": 283.9,
+          "h": 86,
+          "name": "Devin Very Long Name Trade Binder For Extra Super Rare Upgrades And All My Extra Secret Rare Pulls From Glorious Victors Box",
+          "nameW": 230.8,
+          "fontPx": "10.5px",
+          "lines": 3,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Supercalifragilisticexpialidocious Binder (SET), 0 of 0 owned",
+          "x": 38,
+          "y": 427.5,
+          "w": 283.9,
+          "h": 86,
+          "name": "Supercalifragilisticexpialidocious Binder",
+          "nameW": 230.8,
+          "fontPx": "13px",
+          "lines": 2,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Trade Binder (SET), 0 of 0 owned",
+          "x": 38,
+          "y": 517.5,
+          "w": 283.9,
+          "h": 86,
+          "name": "Trade Binder",
+          "nameW": 230.8,
+          "fontPx": "13px",
+          "lines": 1,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "addBox": 1,
+    "addBtn": 1,
+    "started_p1": {
+      "pager": "← PAGE 1 / 2 →",
+      "tiles": [
+        {
+          "custom": false,
+          "label": "Glorious Victors (GLVI), 49 of 49 owned",
+          "x": 38,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Magnificent Maestros (MAMS), 103 of 119 owned",
+          "x": 95.4,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Beyond the Brave (BETB), 88 of 100 owned",
+          "x": 152.8,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Chaos Origins (CORI), 37 of 100 owned",
+          "x": 210.2,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Battles of Legend: Glorious Gallery (BLGG), 93 of 93 owned",
+          "x": 267.6,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Blazing Dominion (BLZD), 43 of 101 owned",
+          "x": 38,
+          "y": 337.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Maze of Muertos (MZMU), 41 of 42 owned",
+          "x": 95.4,
+          "y": 337.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Burst Protocol (BPRO), 30 of 31 owned",
+          "x": 152.8,
+          "y": 337.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Doom of Dimensions (DOOD), 9 of 9 owned",
+          "x": 210.2,
+          "y": 337.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Justice Hunters (JUSH), 31 of 33 owned",
+          "x": 267.6,
+          "y": 337.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Duelist's Advance (DUAD), 68 of 101 owned",
+          "x": 38,
+          "y": 427.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Alliance Insight (ALIN), 35 of 35 owned",
+          "x": 95.4,
+          "y": 427.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Supreme Darkness (SUDA), 29 of 30 owned",
+          "x": 152.8,
+          "y": 427.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "The Infinite Forbidden (INFO), 22 of 101 owned",
+          "x": 210.2,
+          "y": 427.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Maze of Millennia (MZMI), 13 of 13 owned",
+          "x": 267.6,
+          "y": 427.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Valiant Smashers (VASM), 16 of 16 owned",
+          "x": 38,
+          "y": 517.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Photon Hypernova (PHHY), 18 of 18 owned",
+          "x": 95.4,
+          "y": 517.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Magnificent Mavens (MAMA), 2 of 2 owned",
+          "x": 152.8,
+          "y": 517.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Tactical Masters (TAMA), 53 of 60 owned",
+          "x": 210.2,
+          "y": 517.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Ghosts From the Past: The 2nd Haunting (GFP2), 9 of 9 owned",
+          "x": 267.6,
+          "y": 517.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Battle of Chaos (BACH), 1 of 1 owned",
+          "x": 38,
+          "y": 607.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Lightning Overdrive (LIOV), 1 of 1 owned",
+          "x": 95.4,
+          "y": 607.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Ancient Guardians (ANGU), 7 of 7 owned",
+          "x": 152.8,
+          "y": 607.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Spirit Warriors (SPWA), 1 of 1 owned",
+          "x": 210.2,
+          "y": 607.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Code of the Duelist (COTD), 88 of 100 owned",
+          "x": 267.6,
+          "y": 607.5,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        }
+      ]
+    },
+    "started_p2": {
+      "pager": "← PAGE 2 / 2 →",
+      "tiles": [
+        {
+          "custom": false,
+          "label": "Extreme Victory (EXVC), 1 of 1 owned",
+          "x": 38,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Crossroads of Chaos (CSOC), 1 of 1 owned",
+          "x": 95.4,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Invasion of Chaos (IOC), 3 of 112 owned",
+          "x": 152.8,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Pharaoh's Servant (PSV), 91 of 91 owned",
+          "x": 210.2,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Spell Ruler (SRL), 11 of 11 owned",
+          "x": 267.6,
+          "y": 247.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Legend of Blue Eyes White Dragon (LOB), 10 of 10 owned",
+          "x": 38,
+          "y": 337.4,
+          "w": 54.4,
+          "h": 86,
+          "belowGrid": false
+        },
+        {
+          "custom": true,
+          "label": "Devin Long Name Trade Binder For Extra Super Rare Upgrades (SET), 1 of 1 owned",
+          "x": 38,
+          "y": 427.5,
+          "w": 283.9,
+          "h": 86,
+          "name": "Devin Long Name Trade Binder For Extra Super Rare Upgrades",
+          "nameW": 230.8,
+          "fontPx": "13px",
+          "lines": 2,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "errs": [
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+    ]
+  },
+  "412x915": {
+    "other_short": {
+      "pager": "← PAGE 1 / 1 →",
+      "tiles": [
+        {
+          "custom": true,
+          "label": "Trade Binder (SET), 0 of 0 owned",
+          "x": 40.9,
+          "y": 250.6,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Trade Binder",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 1,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "other_long": {
+      "pager": "← PAGE 1 / 1 →",
+      "tiles": [
+        {
+          "custom": true,
+          "label": "Devin Long Name Trade Binder For Extra Super Rare Upgrades (SET), 0 of 0 owned",
+          "x": 40.9,
+          "y": 250.6,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Devin Long Name Trade Binder For Extra Super Rare Upgrades",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 2,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Trade Binder (SET), 0 of 0 owned",
+          "x": 40.9,
+          "y": 359.5,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Trade Binder",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 1,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "other_all": {
+      "pager": "← PAGE 1 / 1 →",
+      "tiles": [
+        {
+          "custom": true,
+          "label": "Devin Long Name Trade Binder For Extra Super Rare Upgrades (SET), 0 of 0 owned",
+          "x": 40.9,
+          "y": 250.6,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Devin Long Name Trade Binder For Extra Super Rare Upgrades",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 2,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Devin Very Long Name Trade Binder For Extra Super Rare Upgrades And All My Extra Secret Rare Pulls From Glorious Victors Box (SET), 0 of 0 owned",
+          "x": 40.9,
+          "y": 359.5,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Devin Very Long Name Trade Binder For Extra Super Rare Upgrades And All My Extra Secret Rare Pulls From Glorious Victors Box",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 3,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Supercalifragilisticexpialidocious Binder (SET), 0 of 0 owned",
+          "x": 40.9,
+          "y": 468.3,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Supercalifragilisticexpialidocious Binder",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 1,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        },
+        {
+          "custom": true,
+          "label": "Trade Binder (SET), 0 of 0 owned",
+          "x": 40.9,
+          "y": 577.1,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Trade Binder",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 1,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "addBox": 1,
+    "addBtn": 1,
+    "started_p1": {
+      "pager": "← PAGE 1 / 2 →",
+      "tiles": [
+        {
+          "custom": false,
+          "label": "Glorious Victors (GLVI), 49 of 49 owned",
+          "x": 40.9,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Magnificent Maestros (MAMS), 103 of 119 owned",
+          "x": 107.5,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Beyond the Brave (BETB), 88 of 100 owned",
+          "x": 174.2,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Chaos Origins (CORI), 37 of 100 owned",
+          "x": 240.8,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Battles of Legend: Glorious Gallery (BLGG), 93 of 93 owned",
+          "x": 307.5,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Blazing Dominion (BLZD), 43 of 101 owned",
+          "x": 40.9,
+          "y": 359.5,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Maze of Muertos (MZMU), 41 of 42 owned",
+          "x": 107.5,
+          "y": 359.5,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Burst Protocol (BPRO), 30 of 31 owned",
+          "x": 174.2,
+          "y": 359.5,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Doom of Dimensions (DOOD), 9 of 9 owned",
+          "x": 240.8,
+          "y": 359.5,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Justice Hunters (JUSH), 31 of 33 owned",
+          "x": 307.5,
+          "y": 359.5,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Duelist's Advance (DUAD), 68 of 101 owned",
+          "x": 40.9,
+          "y": 468.3,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Alliance Insight (ALIN), 35 of 35 owned",
+          "x": 107.5,
+          "y": 468.3,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Supreme Darkness (SUDA), 29 of 30 owned",
+          "x": 174.2,
+          "y": 468.3,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "The Infinite Forbidden (INFO), 22 of 101 owned",
+          "x": 240.8,
+          "y": 468.3,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Maze of Millennia (MZMI), 13 of 13 owned",
+          "x": 307.5,
+          "y": 468.3,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Valiant Smashers (VASM), 16 of 16 owned",
+          "x": 40.9,
+          "y": 577.1,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Photon Hypernova (PHHY), 18 of 18 owned",
+          "x": 107.5,
+          "y": 577.1,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Magnificent Mavens (MAMA), 2 of 2 owned",
+          "x": 174.2,
+          "y": 577.1,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Tactical Masters (TAMA), 53 of 60 owned",
+          "x": 240.8,
+          "y": 577.1,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Ghosts From the Past: The 2nd Haunting (GFP2), 9 of 9 owned",
+          "x": 307.5,
+          "y": 577.1,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Battle of Chaos (BACH), 1 of 1 owned",
+          "x": 40.9,
+          "y": 685.9,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Lightning Overdrive (LIOV), 1 of 1 owned",
+          "x": 107.5,
+          "y": 685.9,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Ancient Guardians (ANGU), 7 of 7 owned",
+          "x": 174.2,
+          "y": 685.9,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Spirit Warriors (SPWA), 1 of 1 owned",
+          "x": 240.8,
+          "y": 685.9,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Code of the Duelist (COTD), 88 of 100 owned",
+          "x": 307.5,
+          "y": 685.9,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        }
+      ]
+    },
+    "started_p2": {
+      "pager": "← PAGE 2 / 2 →",
+      "tiles": [
+        {
+          "custom": false,
+          "label": "Extreme Victory (EXVC), 1 of 1 owned",
+          "x": 40.9,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Crossroads of Chaos (CSOC), 1 of 1 owned",
+          "x": 107.5,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Invasion of Chaos (IOC), 3 of 112 owned",
+          "x": 174.2,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Pharaoh's Servant (PSV), 91 of 91 owned",
+          "x": 240.8,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Spell Ruler (SRL), 11 of 11 owned",
+          "x": 307.5,
+          "y": 250.6,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": false,
+          "label": "Legend of Blue Eyes White Dragon (LOB), 10 of 10 owned",
+          "x": 40.9,
+          "y": 359.5,
+          "w": 63.6,
+          "h": 104.8,
+          "belowGrid": false
+        },
+        {
+          "custom": true,
+          "label": "Devin Long Name Trade Binder For Extra Super Rare Upgrades (SET), 1 of 1 owned",
+          "x": 40.9,
+          "y": 468.3,
+          "w": 330.2,
+          "h": 104.8,
+          "name": "Devin Long Name Trade Binder For Extra Super Rare Upgrades",
+          "nameW": 277.1,
+          "fontPx": "13px",
+          "lines": 2,
+          "nameFull": true,
+          "overflowX": false,
+          "clippedByTile": false,
+          "belowGrid": false,
+          "splitWord": false
+        }
+      ]
+    },
+    "errs": [
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+      "SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+    ]
+  }
+}
