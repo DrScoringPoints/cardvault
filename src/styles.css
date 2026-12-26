@@ -5808,3 +5808,8 @@ button.back.card-page-back { background: none; border: 0; padding: 0; font: inhe
 .pb-remove-actions .btn { min-height: 52px; font-size: 1.05rem; font-weight: 800; border-radius: 12px; white-space: normal; }
 .pb-remove-yes { background: #b3261e; border: 1px solid #ff8a80; color: #fff; }
 .pb-remove-keep { background: #2b3148; border: 1px solid #9aa3c7; color: #fff; }
+
+/* vc64: "Keep both" is a separate, smaller choice under the rarity chips; tapping a rarity chip switches the owned rarity. */
+.keep-both-chips { margin-top: 4px; }
+.chip-print.keep-both { border-style: dashed; opacity: 0.9; white-space: normal; }
+.selected-printing-keep { margin-top: 8px; }

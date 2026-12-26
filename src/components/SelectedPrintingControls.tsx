@@ -3,7 +3,7 @@ import { go } from '../lib/useHash';
 import { money } from '../lib/stats';
 import { rowKey } from '../lib/row-identity';
 import { CONDITIONS, type CardCondition } from '../lib/types';
-import { ygoPrintingId } from '../lib/printings';
+import { usesSetRarityChoice, ygoPrintingId } from '../lib/printings';
 import { isLimitedEditionPrinting } from '../lib/limited-edition';
 import { printingPriceText, type AllPrintingRow } from '../lib/all-printings';
 import { familyOwnedId, findPrintingHomes, markDestinationName, markOwnedActions, markUnownedActions, setLinkForPrinting, trackedSetListing } from '../lib/printing-homes';
@@ -53,7 +53,9 @@ export function SelectedPrintingControls({ name, row }: { name: string; row: All
   const ownedElsewhere = !!listedIn && listedIn.cards.some((x) => x.owned && foldName(baseCardName(x.name)) === foldName(baseCardName(name)));
   const famHomeEarly = homes.find((h) => familyForCollection(h.col)) ?? null;
   // A classic-set row's other family printing (Original vs 25th) is the same slot, not an "optional" extra.
-  const optional = !owned && !!listedIn && !famHomeEarly;
+  // vc64 (Devin, Dec 25): another rarity of the same card in the same set is not an "optional" extra; picking it switches the row to it.
+  const sameSetRarity = homes.some((h) => usesSetRarityChoice(h.col) && h.card.number.toUpperCase() === row.setCode.toUpperCase());
+  const optional = !owned && !!listedIn && !famHomeEarly && !sameSetRarity;
   // vc58: classic retro sets (LOB, MRD, SRL, PSV, DCR, IOC) pick Original vs 25th Anniversary (vs Magic Ruler) on their row.
   const famHome = homes.find((h) => familyForCollection(h.col)) ?? null;
   const fam = famHome ? familyForCollection(famHome.col) : undefined;
@@ -93,6 +95,16 @@ export function SelectedPrintingControls({ name, row }: { name: string; row: All
         <button type="button" className={'vault-switch-btn' + (owned ? ' active-owned' : '')} aria-pressed={owned} onClick={markOwned}>✓ Owned</button>
         <button type="button" className={'vault-switch-btn' + (!owned ? ' active-missing' : '')} aria-pressed={!owned} onClick={markUnowned}>Not Owned</button>
       </div>
+      {!owned && sameSetRarity && homes.some((h) => h.card.owned || (h.card.extraOwned ?? []).some((e) => !e.deleted)) && (
+        <div className="selected-printing-keep">
+          <button type="button" className="btn ghost small" onClick={() => {
+            const h = homes.find((x) => usesSetRarityChoice(x.col) && x.card.number.toUpperCase() === row.setCode.toUpperCase());
+            if (!h) return;
+            const rec = { id: ygoPrintingId(row.setCode, row.rarity), label: row.setName, number: row.setCode, rarity: row.rarity, price: row.price };
+            d({ type: 'setOwnedPrinting', collectionId: h.col.id, cardId: h.card.id, rowKey: rowKey(h.card), printingId: rec.id, printing: rec, keepBoth: true });
+          }}>＋ Keep both</button>
+        </div>
+      )}
       {ownedHome && (
         <div className="selected-printing-details">
           <span className="selected-printing-qty" role="group" aria-label="Copies">

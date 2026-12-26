@@ -259,26 +259,44 @@ export function OwnedMeta({ it }: { it: Item }) {
   );
 }
 
-/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Lit when that rarity is owned. Tap to own it; another owned rarity of the row stays owned (1.0.5.8). */
+/** Plain set row: one chip per rarity of this set code (MZMU-EN020 Collector's Rare / Super Rare). Lit when that rarity is owned. Tap to own it; the row switches to that rarity and the old rarity stops being owned (vc64). */
 export function SetRarityChips({ it, onPick, extra = [] }: { it: Item; onPick: (it: Item, printing: CardPrinting) => void; extra?: CardPrinting[] }) {
+  const { dispatch } = useStore();
   const { card, col } = it;
   const variants = setRarityVariants(card, extra);
   if (variants.length < 2) return null;
+  const rowOwned = card.owned || liveExtras(card).length > 0;
+  const others = rowOwned ? variants.filter((p) => !rowOwnsRarity(card, p.id)) : [];
   return (
-    <span className="printing-chips set-rarity-chips" role="group" aria-label={`Rarity of ${card.name} in ${col.name}`}>
-      {variants.map((p) => {
-        const on = rowOwnsRarity(card, p.id);
-        return (
-          <button
-            key={p.id}
-            type="button"
-            className={`chip-print ${on ? 'on' : ''}`}
-            aria-pressed={on}
-            title={`${p.number} · ${p.rarity}${p.price != null ? ` · $${p.price}` : ''}${on ? '' : ' · tap to mark owned as this rarity'}`}
-            onClick={() => onPick(it, p)}
-          >{p.rarity}</button>
-        );
-      })}
-    </span>
+    <>
+      <span className="printing-chips set-rarity-chips" role="group" aria-label={`Rarity of ${card.name} in ${col.name}`}>
+        {variants.map((p) => {
+          const on = rowOwnsRarity(card, p.id);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`chip-print ${on ? 'on' : ''}`}
+              aria-pressed={on}
+              title={`${p.number} · ${p.rarity}${p.price != null ? ` · $${p.price}` : ''}${on ? '' : ' · tap to switch to this rarity'}`}
+              onClick={() => onPick(it, p)}
+            >{p.rarity}</button>
+          );
+        })}
+      </span>
+      {others.length > 0 && (
+        <span className="printing-chips keep-both-chips" role="group" aria-label={`Keep both rarities of ${card.name}`}>
+          {others.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="chip-print keep-both"
+              aria-label={`Keep both: also own ${p.rarity} of ${card.name}`}
+              onClick={() => dispatch({ type: 'setOwnedPrinting', collectionId: col.id, cardId: card.id, rowKey: rowKey(card), printingId: p.id, printing: p, keepBoth: true })}
+            >＋ Keep both: {p.rarity}</button>
+          ))}
+        </span>
+      )}
+    </>
   );
 }

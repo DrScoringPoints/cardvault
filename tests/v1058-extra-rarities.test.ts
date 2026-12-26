@@ -71,11 +71,13 @@ describe('several rarities of one set code owned separately (1.0.5.8)', () => {
     expect(e.qty).toBe(1);
   });
 
-  it('the reducer adds a rarity only with addRarity on a plain set row, and restoreCard (Undo) puts the row back', () => {
+  it('vc64: the reducer switches the owned rarity with addRarity on a plain set row, and restoreCard (Undo) puts the row back', () => {
     const col = setCol([devin()]);
     const added = reducer(st([col]), { type: 'setOwnedPrinting', collectionId: 'vs', cardId: 'vs:0', rowKey: 'vasm-en008|mementomictlan', printingId: RARE.id, printing: RARE, addRarity: true });
     const card = (added.data as AppData).collections[0].cards[0];
-    expect(liveExtras(card)).toHaveLength(1);
+    expect(liveExtras(card)).toHaveLength(0);
+    expect(card.ownedPrinting).toBe(RARE.id);
+    expect(card.owned).toBe(true);
     const undone = reducer(added, { type: 'restoreCard', collectionId: 'vs', cardId: 'vs:0', rowKey: 'vasm-en008|mementomictlan', card: devin() });
     expect((undone.data as AppData).collections[0].cards[0]).toEqual(devin());
   });

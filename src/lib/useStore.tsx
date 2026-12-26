@@ -17,7 +17,7 @@ import { guardCollectionRows } from './catalog';
 import { catalogCodeMap, dropAzRowsInSets, foldAz, unownedAzNames } from './binder-dedupe';
 import { getCardInfos } from './ygo';
 import { rowKey } from './row-identity';
-import { addCopyOfRarity, addOwnedRarity, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
+import { addCopyOfRarity, addOwnedRarity, chooseOwnedRarity, liveExtras, patchExtraRarity, removeExtraRarity, restoreCard, supportsExtraOwned, type ExtraPatch } from './extra-owned';
 import { targetRowIndex } from './row-identity';
 import { isPersonalBinder } from './binders';
 import { PersonalRemoveConfirm, askPersonalRemove } from '../components/PersonalRemoveConfirm';
@@ -36,7 +36,7 @@ type Action =
   | { type: 'addCard'; collectionId: string; card: Card }
   | { type: 'removeCard'; collectionId: string; cardId: string; rowKey?: string }
   | { type: 'notice'; text: string | null }
-  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting; addRarity?: boolean; keepNumber?: boolean }
+  | { type: 'setOwnedPrinting'; collectionId: string; cardId: string; rowKey?: string; printingId: string; printing?: CardPrinting; addRarity?: boolean; keepBoth?: boolean; keepNumber?: boolean }
   | { type: 'extraRarity'; collectionId: string; cardId: string; rowKey?: string; printingId: string; op: 'copy' | 'remove' | 'patch'; patch?: ExtraPatch }
   | { type: 'restoreCard'; collectionId: string; cardId: string; rowKey?: string; card: Card }
   | { type: 'setOwnedEdition'; collectionId: string; cardId: string; rowKey?: string; edition: '1st' | 'unl' | 'le' }
@@ -153,8 +153,11 @@ export function reducer(state: State, a: Action): State {
           cards: c.cards.map((x) => {
             if (x !== target) return x;
             const p = a.printing;
-            // Plain set rows: tapping another rarity adds it as one more owned rarity instead of replacing the owned one (1.0.5.8).
-            if (a.addRarity && p && supportsExtraOwned(c)) return addOwnedRarity(x, c, p, ts);
+            // Plain set rows: picking a rarity makes it the row's one owned rarity; the old rarity stops being owned (vc64).
+            // vc64: "Keep both" is the only way to own another rarity of the same set code next to the current one.
+            if (a.keepBoth && p && supportsExtraOwned(c)) return addOwnedRarity(x, c, p, ts);
+            if (a.addRarity && p && supportsExtraOwned(c)) return chooseOwnedRarity(x, c, p, ts);
+            if (p && supportsExtraOwned(c) && liveExtras(x).length > 0) return chooseOwnedRarity(x, c, p, ts);
             const printings = p ? [...(x.printings ?? []).filter((q) => q.id !== p.id), p] : x.printings;
             const next = p
               ? { ...x, owned: true, ownedPrinting: p.id || a.printingId, ownedUpdatedAt: ts, number: a.keepNumber ? x.number : (p.number || x.number), rarity: a.keepNumber ? x.rarity : (p.rarity || x.rarity), set: p.label || x.set, price: p.price ?? x.price, printings }

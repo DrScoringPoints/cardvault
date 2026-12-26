@@ -1,6 +1,7 @@
 import type { Card, CardPrinting, Collection, ExtraOwned, OwnedEdition } from './types';
 import { canonicalPrintingId, samePrintingId } from './rarity';
 import { ownedPrintingOf, priceFor, setOwnedVariant, setRarityVariants, usesSetRarityChoice, ygoPrintingId } from './printings';
+import { freshBasis } from './stats';
 import { editionForPrinting } from './limited-edition';
 
 /**
@@ -167,3 +168,60 @@ export function mergeExtraOwned(a: ExtraOwned[] | undefined, b: ExtraOwned[] | u
   return [...m.values()];
 }
 
+
+/**
+ * vc64 (Devin, Dec 25: "when I want to upgrade the version to a super rare cuz i pull it later, it still marks ... that I have the rare version"):
+ * picking a rarity on a plain set row makes that rarity the one owned rarity of the row. The old rarity stops being owned
+ * (it is not kept as an extra), and any other owned rarity of the row becomes a tombstone so a sync cannot revive it.
+ * Added date, condition, copies and paid stay; an unpaid basis moves to the new rarity's market price.
+ */
+export function chooseOwnedRarity(card: Card, col: Collection, printing: CardPrinting, ts: string): Card {
+  const extras = liveExtras(card);
+  const primaryIsPicked = !!card.owned && samePrintingId(primaryPrintingId(card), printing.id);
+  const others = extras.filter((e) => !samePrintingId(e.ownedPrinting, printing.id));
+  // Already owned as exactly this rarity, and nothing else: nothing to change.
+  if (primaryIsPicked && others.length === 0) return card;
+  // Never owned (or unchecked with nothing else owned): the old first-mark / re-check behaviour.
+  if (!card.owned && extras.length === 0) return addOwnedRarity(card, col, printing, ts);
+
+  const pickedExtra = extras.find((e) => samePrintingId(e.ownedPrinting, printing.id));
+  const printings = (card.printings ?? []).some((q) => samePrintingId(q.id, printing.id))
+    ? card.printings
+    : [...(card.printings ?? []), printing];
+  const next: Card = {
+    ...card,
+    owned: true,
+    ownedPrinting: printing.id,
+    ownedUpdatedAt: ts,
+    printings,
+    addedAt: card.addedAt ?? pickedExtra?.addedAt ?? ts,
+  };
+  if (card.owned) {
+    // Same copy, new rarity: keep its condition, copies, paid and edition.
+  } else if (pickedExtra) {
+    // The picked rarity was owned as an extra while the old primary was unchecked: carry that copy's details.
+    if (pickedExtra.condition != null) next.condition = pickedExtra.condition; else delete next.condition;
+    if (pickedExtra.qty != null) next.qty = pickedExtra.qty; else delete next.qty;
+    if (pickedExtra.paid != null) next.paid = pickedExtra.paid; else delete next.paid;
+    if (pickedExtra.ownedEdition != null) next.ownedEdition = pickedExtra.ownedEdition;
+    if (pickedExtra.addedAt) next.addedAt = pickedExtra.addedAt;
+  }
+  if (next.paid != null) next.basis = r2(next.paid * (next.qty ?? 1));
+  else {
+    const b = freshBasis(next, col);
+    if (b != null) next.basis = b;
+    else if (printing.price != null) next.basis = r2(printing.price * (next.qty ?? 1));
+    else if (!card.owned && pickedExtra?.basis != null) next.basis = pickedExtra.basis;
+  }
+  // Tombstone every other rarity of this set code, even ones this device never stored as extras: an older copy
+  // (the vc63 bug kept the old rarity and added the new one as an extra) must not bring them back in a sync merge.
+  const tombs = new Map<string, ExtraOwned>();
+  const bury = (id: string) => { const k = canonicalPrintingId(id); if (!tombs.has(k)) tombs.set(k, { ownedPrinting: id, updatedAt: ts, deleted: true }); };
+  for (const e of card.extraOwned ?? []) if (!e.deleted) bury(e.ownedPrinting);
+  if (card.owned || card.ownedUpdatedAt) { const prev = primaryPrintingId(card); if (!samePrintingId(prev, printing.id)) bury(prev); }
+  for (const v of setRarityVariants(card)) if (!samePrintingId(v.id, printing.id)) bury(v.id);
+  bury(printing.id); // the picked rarity is owned as the primary now, never also as an extra
+  const kept = (card.extraOwned ?? []).filter((e) => e.deleted && !tombs.has(canonicalPrintingId(e.ownedPrinting)));
+  next.extraOwned = [...kept, ...tombs.values()];
+  return next;
+}

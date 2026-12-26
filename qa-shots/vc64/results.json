@@ -1,0 +1,99 @@
+{
+  "profile": "/var/tmp/cv64-profile-VXLs3Q",
+  "360x800": {
+    "before": [
+      {
+        "owned": true,
+        "ownedPrinting": "GLVI-EN034|rare",
+        "basis": 0.21,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [
+          "GLVI-EN034|super rare"
+        ]
+      }
+    ],
+    "chipsBefore": [
+      "Rare* Super Rare*"
+    ],
+    "after": [
+      {
+        "owned": true,
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": []
+      }
+    ],
+    "chipsAfter": [
+      "Rare Super Rare*"
+    ],
+    "afterReload": [
+      {
+        "owned": true,
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": []
+      }
+    ],
+    "chipsAfterReload": [
+      "Rare Super Rare*"
+    ],
+    "chipTextClipped": false,
+    "trunkPill": "SR",
+    "errs": [],
+    "settingsHeader": {
+      "text": "SETTINGS",
+      "clipped": false
+    },
+    "errsSettings": []
+  },
+  "412x915": {
+    "before": [
+      {
+        "owned": true,
+        "ownedPrinting": "GLVI-EN034|rare",
+        "basis": 0.21,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": [
+          "GLVI-EN034|super rare"
+        ]
+      }
+    ],
+    "chipsBefore": [
+      "Rare* Super Rare*"
+    ],
+    "after": [
+      {
+        "owned": true,
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": []
+      }
+    ],
+    "chipsAfter": [
+      "Rare Super Rare*"
+    ],
+    "afterReload": [
+      {
+        "owned": true,
+        "ownedPrinting": "GLVI-EN034|super rare",
+        "basis": 0.56,
+        "addedAt": "2026-12-26T00:16:44.501Z",
+        "extraLive": []
+      }
+    ],
+    "chipsAfterReload": [
+      "Rare Super Rare*"
+    ],
+    "chipTextClipped": false,
+    "trunkPill": "SR",
+    "errs": [],
+    "settingsHeader": {
+      "text": "SETTINGS",
+      "clipped": false
+    },
+    "errsSettings": []
+  }
+}

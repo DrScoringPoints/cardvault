@@ -37,8 +37,8 @@ android {
         applicationId = "com.cardvault.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 63
-        versionName = "1.1.4.2"
+        versionCode = 64
+        versionName = "1.1.4.3"
         // The phone is arm64; the ML Kit text model carries a native library per ABI, so ship only arm64 (-PcvAbis=arm64-v8a,x86_64 for an emulator build).
         ndk { abiFilters += (project.findProperty("cvAbis") as String? ?: "arm64-v8a").split(",") }
     }

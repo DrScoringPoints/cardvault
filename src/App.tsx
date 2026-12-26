@@ -53,7 +53,7 @@ function subScreenTitle(kind: string): string {
     case 'search': return 'Scanner';
     case 'card': return 'Card Details';
     case 'c': return 'Vault Set';
-    case 'data': return 'Settings & Sync';
+    case 'data': return 'Settings';
     default: return 'CardVault';
   }
 }
