@@ -1,5 +1,5 @@
 /**
- * vc67: 279 English retail cards that had no checkbox anywhere in CardVault (never printed in a tracked set, not in
+ * vc67: 275 English retail cards that had no checkbox anywhere in CardVault (never printed in a tracked set, not in
  * Special Binder (A-Z) or any other collection) are added to Special Binder (A-Z) as needed rows.
  * Left out: Japanese/OCG-only cards, tournament/prize/participation-only cards, tokens and Skill Cards, cards whose
  * debut is Duel Terminal, and rows removed from A-Z before (the Dec 16 2026 booster Special Edition cleanup).

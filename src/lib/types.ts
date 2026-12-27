@@ -120,7 +120,7 @@ export interface AppData {
   azOnlySetCodes?: string[];
   /** vc63: when the A-Z-only sets were first moved into Special Binder (A-Z). Never moves later. */
   azOnlyMigratedAt?: string;
-  /** vc67: when the 279 missing retail cards were first seeded into Special Binder (A-Z). Never moves later. */
+  /** vc67: when the 275 missing retail cards were first seeded into Special Binder (A-Z). Never moves later. */
   azRetailSeededAt?: string;
   /** 1.0.3: day gains tracking started; cards owned before then got today's market value as their basis. */
   gainsSince?: string;

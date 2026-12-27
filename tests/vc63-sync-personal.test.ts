@@ -14,12 +14,12 @@ const mamo = (d: AppData) => az(d).cards.filter((c) => c.number.startsWith('MAMO
 const dupes = (d: AppData) => { const a = az(d); return a.cards.length - new Set(a.cards.map((c) => (c.number + '|' + c.name).toLowerCase())).size; };
 
 describe('vc63 MAMO rows survive sync with an unmigrated copy', () => {
-  it('both merge directions, repeat merges and reload keep A-Z at 1,210 + 279 seeded / 48 owned and 1,065 owned rows', () => {
+  it('both merge directions, repeat merges and reload keep A-Z at 1,210 + 275 seeded / 48 owned and 1,065 owned rows', () => {
     const orig = load();
     const mig = guardCollectionRows(orig);
-    expect(az(mig).cards).toHaveLength(1210 + 279);
+    expect(az(mig).cards).toHaveLength(1210 + 275);
     const check = (d: AppData) => {
-      expect(az(d).cards.length).toBe(1210 + 279);
+      expect(az(d).cards.length).toBe(1210 + 275);
       expect(az(d).cards.filter((c) => c.owned).length).toBe(48);
       expect(mamo(d).length).toBe(37);
       expect(ownedRows(d)).toBe(1065);
@@ -46,8 +46,8 @@ describe('vc63 MAMO rows survive sync with an unmigrated copy', () => {
     const later = new Date(Date.parse(mig.azOnlyMigratedAt!) + 3600_000).toISOString();
     const key = (victim.number + '|' + victim.name).toLowerCase();
     const deleted: AppData = { ...mig, collections: mig.collections.map((c) => (c.id === az(mig).id ? { ...c, cards: c.cards.filter((x) => x !== victim), removed: [...(c.removed ?? []), { key, at: later }] } : c)) };
-    expect(az(guardCollectionRows(deleted)).cards.length).toBe(1209 + 279);
-    expect(az(guardCollectionRows(mergeAppData(guardCollectionRows(deleted), orig))).cards.length).toBe(1209 + 279);
+    expect(az(guardCollectionRows(deleted)).cards.length).toBe(1209 + 275);
+    expect(az(guardCollectionRows(mergeAppData(guardCollectionRows(deleted), orig))).cards.length).toBe(1209 + 275);
   });
 
   it('Dracotail Lukias and K9-17 Izuna are needed rows in Justice Hunters, not lost', () => {
