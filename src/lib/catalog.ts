@@ -1,5 +1,6 @@
 import { dropAzRowsInSets, mergeAzDuplicateRows } from './binder-dedupe';
 import { isAzOnlyCatalogSet, migrateAzOnlySets } from './az-only-sets';
+import { seedAzRetailRows } from './az-retail-seed';
 import { baseNameOf, dedupeSetCodeRows, dedupeSetCollections } from './set-code-dedupe';
 import { pickOwned } from './types';
 import curated from '../data/booster-sets.json';
@@ -463,7 +464,8 @@ export function guardCollectionRows<T extends { collections: Collection[] }>(dat
   }
   // vc62: an A-Z-only set (MAMO) that came back is moved to trash and its cards go to Special Binder (A-Z). Idempotent.
   // vc65: the stored rarity follows the owned printing (rows switched in vc64 kept the old rarity text).
-  return repairRowRarities(migrateAzOnlySets(dedupeSetCollections(dropAzRowsInSets(mergeAzDuplicateRows(folded)).data)).data);
+  // vc67: 279 missing English retail cards (no checkbox anywhere) are seeded into Special Binder (A-Z) once. Idempotent.
+  return repairRowRarities(seedAzRetailRows(migrateAzOnlySets(dedupeSetCollections(dropAzRowsInSets(mergeAzDuplicateRows(folded)).data)).data));
 }
 
 

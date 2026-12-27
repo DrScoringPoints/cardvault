@@ -1,0 +1,2234 @@
+[
+ {
+  "number": "SDK-003",
+  "name": "Ryu-Kishin",
+  "rarity": "Common",
+  "price": 1.73,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-003  ·  Starter Deck: Kaiba  ·  Common  ·  $1.73"
+ },
+ {
+  "number": "SDK-004",
+  "name": "The Wicked Worm Beast",
+  "rarity": "Common",
+  "price": 1.5,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-004  ·  Starter Deck: Kaiba  ·  Common  ·  $1.50"
+ },
+ {
+  "number": "SDK-005",
+  "name": "Battle Ox",
+  "rarity": "Common",
+  "price": 2.49,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-005  ·  Starter Deck: Kaiba  ·  Common  ·  $2.49"
+ },
+ {
+  "number": "SDK-006",
+  "name": "Koumori Dragon",
+  "rarity": "Common",
+  "price": 1.54,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-006  ·  Starter Deck: Kaiba  ·  Common  ·  $1.54"
+ },
+ {
+  "number": "SDK-007",
+  "name": "Judge Man",
+  "rarity": "Common",
+  "price": 1.98,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-007  ·  Starter Deck: Kaiba  ·  Common  ·  $1.98"
+ },
+ {
+  "number": "SDK-008",
+  "name": "Rogue Doll",
+  "rarity": "Common",
+  "price": 1.35,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-008  ·  Starter Deck: Kaiba  ·  Common  ·  $1.35"
+ },
+ {
+  "number": "SDK-011",
+  "name": "Gyakutenno Megami",
+  "rarity": "Common",
+  "price": 2.19,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-011  ·  Starter Deck: Kaiba  ·  Common  ·  $2.19"
+ },
+ {
+  "number": "SDK-014",
+  "name": "Dark Titan of Terror",
+  "rarity": "Common",
+  "price": 1.94,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-014  ·  Starter Deck: Kaiba  ·  Common  ·  $1.94"
+ },
+ {
+  "number": "SDK-015",
+  "name": "Dark Assailant",
+  "rarity": "Common",
+  "price": 1.49,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-015  ·  Starter Deck: Kaiba  ·  Common  ·  $1.49"
+ },
+ {
+  "number": "SDK-016",
+  "name": "Master & Expert",
+  "rarity": "Common",
+  "price": 1.34,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-016  ·  Starter Deck: Kaiba  ·  Common  ·  $1.34"
+ },
+ {
+  "number": "SDK-017",
+  "name": "Unknown Warrior of Fiend",
+  "rarity": "Common",
+  "price": 1.52,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-017  ·  Starter Deck: Kaiba  ·  Common  ·  $1.52"
+ },
+ {
+  "number": "SDK-018",
+  "name": "Mystic Clown",
+  "rarity": "Common",
+  "price": 1.35,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-018  ·  Starter Deck: Kaiba  ·  Common  ·  $1.35"
+ },
+ {
+  "number": "SDK-019",
+  "name": "Ogre of the Black Shadow",
+  "rarity": "Common",
+  "price": 1.44,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-019  ·  Starter Deck: Kaiba  ·  Common  ·  $1.44"
+ },
+ {
+  "number": "SDK-021",
+  "name": "Invigoration",
+  "rarity": "Common",
+  "price": 2.24,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-021  ·  Starter Deck: Kaiba  ·  Common  ·  $2.24"
+ },
+ {
+  "number": "SDK-025",
+  "name": "Swordstalker",
+  "rarity": "Common",
+  "price": 2.64,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-025  ·  Starter Deck: Kaiba  ·  Common  ·  $2.64"
+ },
+ {
+  "number": "SDK-026",
+  "name": "La Jinn the Mystical Genie of the Lamp",
+  "rarity": "Common",
+  "price": 1.48,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-026  ·  Starter Deck: Kaiba  ·  Common  ·  $1.48"
+ },
+ {
+  "number": "SDK-030",
+  "name": "D. Human",
+  "rarity": "Common",
+  "price": 2.35,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-030  ·  Starter Deck: Kaiba  ·  Common  ·  $2.35"
+ },
+ {
+  "number": "SDK-035",
+  "name": "De-Spell",
+  "rarity": "Common",
+  "price": 1.72,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-035  ·  Starter Deck: Kaiba  ·  Common  ·  $1.72"
+ },
+ {
+  "number": "SDK-037",
+  "name": "The Inexperienced Spy",
+  "rarity": "Common",
+  "price": 2.43,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-037  ·  Starter Deck: Kaiba  ·  Common  ·  $2.43"
+ },
+ {
+  "number": "SDK-038",
+  "name": "Reinforcements",
+  "rarity": "Common",
+  "price": 1.86,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-038  ·  Starter Deck: Kaiba  ·  Common  ·  $1.86"
+ },
+ {
+  "number": "SDK-039",
+  "name": "Ancient Telescope",
+  "rarity": "Common",
+  "price": 1.63,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-039  ·  Starter Deck: Kaiba  ·  Common  ·  $1.63"
+ },
+ {
+  "number": "SDK-040",
+  "name": "Just Desserts",
+  "rarity": "Common",
+  "price": 2.29,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-040  ·  Starter Deck: Kaiba  ·  Common  ·  $2.29"
+ },
+ {
+  "number": "SDK-041",
+  "name": "Lord of D.",
+  "rarity": "Super Rare",
+  "price": 3.26,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-041  ·  Starter Deck: Kaiba  ·  Super Rare  ·  $3.26"
+ },
+ {
+  "number": "SDK-042",
+  "name": "The Flute of Summoning Dragon",
+  "rarity": "Super Rare",
+  "price": 2.94,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-042  ·  Starter Deck: Kaiba  ·  Super Rare  ·  $2.94"
+ },
+ {
+  "number": "SDK-043",
+  "name": "Mysterious Puppeteer",
+  "rarity": "Common",
+  "price": 1.38,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-043  ·  Starter Deck: Kaiba  ·  Common  ·  $1.38"
+ },
+ {
+  "number": "SDK-044",
+  "name": "Trap Master",
+  "rarity": "Common",
+  "price": 1.8,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-044  ·  Starter Deck: Kaiba  ·  Common  ·  $1.80"
+ },
+ {
+  "number": "SDK-047",
+  "name": "Reverse Trap",
+  "rarity": "Common",
+  "price": 1.43,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-047  ·  Starter Deck: Kaiba  ·  Common  ·  $1.43"
+ },
+ {
+  "number": "SDK-049",
+  "name": "Castle Walls",
+  "rarity": "Common",
+  "price": 1.76,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-049  ·  Starter Deck: Kaiba  ·  Common  ·  $1.76"
+ },
+ {
+  "number": "SDK-050",
+  "name": "Ultimate Offering",
+  "rarity": "Common",
+  "price": 1.52,
+  "set": "Starter Deck: Kaiba",
+  "note": "SDK-050  ·  Starter Deck: Kaiba  ·  Common  ·  $1.52"
+ },
+ {
+  "number": "SDY-011",
+  "name": "Great White",
+  "rarity": "Common",
+  "price": 1.56,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-011  ·  Starter Deck: Yugi  ·  Common  ·  $1.56"
+ },
+ {
+  "number": "SDY-016",
+  "name": "Ansatsu",
+  "rarity": "Common",
+  "price": 2.11,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-016  ·  Starter Deck: Yugi  ·  Common  ·  $2.11"
+ },
+ {
+  "number": "SDY-018",
+  "name": "Claw Reacher",
+  "rarity": "Common",
+  "price": 1.83,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-018  ·  Starter Deck: Yugi  ·  Common  ·  $1.83"
+ },
+ {
+  "number": "SDY-020",
+  "name": "Sword of Dark Destruction",
+  "rarity": "Common",
+  "price": 1.97,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-020  ·  Starter Deck: Yugi  ·  Common  ·  $1.97"
+ },
+ {
+  "number": "SDY-023",
+  "name": "Dian Keto the Cure Master",
+  "rarity": "Common",
+  "price": 1.52,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-023  ·  Starter Deck: Yugi  ·  Common  ·  $1.52"
+ },
+ {
+  "number": "SDY-025",
+  "name": "Magical Ghost",
+  "rarity": "Common",
+  "price": 2.04,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-025  ·  Starter Deck: Yugi  ·  Common  ·  $2.04"
+ },
+ {
+  "number": "SDY-033",
+  "name": "The Stern Mystic",
+  "rarity": "Common",
+  "price": 1.83,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-033  ·  Starter Deck: Yugi  ·  Common  ·  $1.83"
+ },
+ {
+  "number": "SDY-036",
+  "name": "Baron of the Fiend Sword",
+  "rarity": "Common",
+  "price": 2.2,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-036  ·  Starter Deck: Yugi  ·  Common  ·  $2.20"
+ },
+ {
+  "number": "SDY-038",
+  "name": "Sorcerer of the Doomed",
+  "rarity": "Common",
+  "price": 1.67,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-038  ·  Starter Deck: Yugi  ·  Common  ·  $1.67"
+ },
+ {
+  "number": "SDY-039",
+  "name": "Last Will",
+  "rarity": "Common",
+  "price": 2.9,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-039  ·  Starter Deck: Yugi  ·  Common  ·  $2.90"
+ },
+ {
+  "number": "SDY-041",
+  "name": "Soul Exchange",
+  "rarity": "Super Rare",
+  "price": 2.33,
+  "set": "Starter Deck: Yugi",
+  "note": "SDY-041  ·  Starter Deck: Yugi  ·  Super Rare  ·  $2.33"
+ },
+ {
+  "number": "MP1-004",
+  "name": "Slime Toad",
+  "rarity": "Common",
+  "price": 6.57,
+  "set": "McDonald's Promotional Cards",
+  "note": "MP1-004  ·  McDonald's Promotional Cards  ·  Common  ·  $6.57"
+ },
+ {
+  "number": "MP1-007",
+  "name": "Stuffed Animal",
+  "rarity": "Common",
+  "price": 3.54,
+  "set": "McDonald's Promotional Cards",
+  "note": "MP1-007  ·  McDonald's Promotional Cards  ·  Common  ·  $3.54"
+ },
+ {
+  "number": "TFK-EN001",
+  "name": "Fairy King Truesdale",
+  "rarity": "Super Rare",
+  "price": 35.18,
+  "set": "Yu-Gi-Oh! The Falsebound Kingdom promotional cards",
+  "note": "TFK-EN001  ·  Yu-Gi-Oh! The Falsebound Kingdom promotional cards  ·  Super Rare  ·  $35.18"
+ },
+ {
+  "number": "TFK-EN002",
+  "name": "Cipher Soldier",
+  "rarity": "Super Rare",
+  "price": 35.81,
+  "set": "Yu-Gi-Oh! The Falsebound Kingdom promotional cards",
+  "note": "TFK-EN002  ·  Yu-Gi-Oh! The Falsebound Kingdom promotional cards  ·  Super Rare  ·  $35.81"
+ },
+ {
+  "number": "TSC-002",
+  "name": "Riryoku",
+  "rarity": "Prismatic Secret Rare",
+  "price": 4.04,
+  "set": "Yu-Gi-Oh! The Sacred Cards promotional cards",
+  "note": "TSC-002  ·  Yu-Gi-Oh! The Sacred Cards promotional cards  ·  Prismatic Secret Rare  ·  $4.04"
+ },
+ {
+  "number": "DB2-EN085",
+  "name": "Wattkid",
+  "rarity": "Common",
+  "price": 0.31,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN085  ·  Dark Beginning 2  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "DB2-EN086",
+  "name": "Soul of the Pure",
+  "rarity": "Common",
+  "price": 1.42,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN086  ·  Dark Beginning 2  ·  Common  ·  $1.42"
+ },
+ {
+  "number": "DB2-EN088",
+  "name": "The Statue of Easter Island",
+  "rarity": "Common",
+  "price": 0.68,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN088  ·  Dark Beginning 2  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "DB2-EN089",
+  "name": "Shining Friendship",
+  "rarity": "Common",
+  "price": 3.79,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN089  ·  Dark Beginning 2  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "DB2-EN093",
+  "name": "Mechanicalchaser",
+  "rarity": "Common",
+  "price": 0.23,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN093  ·  Dark Beginning 2  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "DB2-EN097",
+  "name": "Goddess with the Third Eye",
+  "rarity": "Common",
+  "price": 0.21,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN097  ·  Dark Beginning 2  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "DB2-EN101",
+  "name": "Dragon Seeker",
+  "rarity": "Common",
+  "price": 0.58,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN101  ·  Dark Beginning 2  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "DB2-EN108",
+  "name": "Restructer Revolution",
+  "rarity": "Common",
+  "price": 0.41,
+  "set": "Dark Beginning 2",
+  "note": "DB2-EN108  ·  Dark Beginning 2  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "SD10-EN004",
+  "name": "Boot-Up Soldier - Dread Dynamo",
+  "rarity": "Common",
+  "price": 1.59,
+  "set": "Structure Deck: Machine Re-Volt",
+  "note": "SD10-EN004  ·  Structure Deck: Machine Re-Volt  ·  Common  ·  $1.59"
+ },
+ {
+  "number": "PP01-EN001",
+  "name": "Magician of Black Chaos",
+  "rarity": "Secret Rare",
+  "price": 10.77,
+  "set": "Premium Pack (TCG)",
+  "note": "PP01-EN001  ·  Premium Pack (TCG)  ·  Secret Rare  ·  $10.77"
+ },
+ {
+  "number": "SDRL-EN003",
+  "name": "Herald of Creation",
+  "rarity": "Common",
+  "price": 1.19,
+  "set": "Rise of the Dragon Lords Structure Deck",
+  "note": "SDRL-EN003  ·  Rise of the Dragon Lords Structure Deck  ·  Common  ·  $1.19"
+ },
+ {
+  "number": "DR04-EN241",
+  "name": "Satellite Cannon",
+  "rarity": "Secret Rare",
+  "price": 658.96,
+  "set": "Dark Revelation Volume 4",
+  "note": "DR04-EN241  ·  Dark Revelation Volume 4  ·  Secret Rare  ·  $658.96"
+ },
+ {
+  "number": "BP01-EN199",
+  "name": "Vortex Trooper",
+  "rarity": "Common",
+  "price": 2.84,
+  "set": "Battle Pack: Epic Dawn",
+  "note": "GLAS-ENSE2  ·  Gladiator's Assault: Special Edition  ·  Super Rare  ·  $2.84"
+ },
+ {
+  "number": "RP01-EN100",
+  "name": "Ancient Lamp",
+  "rarity": "Secret Rare",
+  "price": 465.71,
+  "set": "Retro Pack",
+  "note": "RP01-EN100  ·  Retro Pack  ·  Secret Rare  ·  $465.71"
+ },
+ {
+  "number": "PP02-EN001",
+  "name": "Super War-Lion",
+  "rarity": "Secret Rare",
+  "price": 1.25,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN001  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $1.25"
+ },
+ {
+  "number": "PP02-EN002",
+  "name": "War-Lion Ritual",
+  "rarity": "Secret Rare",
+  "price": 1.09,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN002  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $1.09"
+ },
+ {
+  "number": "PP02-EN004",
+  "name": "Elemental HERO Woodsman",
+  "rarity": "Secret Rare",
+  "price": 3.93,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN004  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $3.93"
+ },
+ {
+  "number": "PP02-EN005",
+  "name": "Elemental HERO Knospe",
+  "rarity": "Secret Rare",
+  "price": 3.28,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN005  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $3.28"
+ },
+ {
+  "number": "PP02-EN006",
+  "name": "Elemental HERO Poison Rose",
+  "rarity": "Secret Rare",
+  "price": 1.4,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN006  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $1.40"
+ },
+ {
+  "number": "PP02-EN007",
+  "name": "Elemental HERO Heat",
+  "rarity": "Secret Rare",
+  "price": 4.23,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN007  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $4.23"
+ },
+ {
+  "number": "PP02-EN008",
+  "name": "Elemental HERO Lady Heat",
+  "rarity": "Secret Rare",
+  "price": 13.62,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN008  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $13.62"
+ },
+ {
+  "number": "PP02-EN009",
+  "name": "Elemental HERO Terra Firma",
+  "rarity": "Secret Rare",
+  "price": 4.61,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN009  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $4.61"
+ },
+ {
+  "number": "PP02-EN010",
+  "name": "Elemental HERO Inferno",
+  "rarity": "Secret Rare",
+  "price": 2.89,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN010  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $2.89"
+ },
+ {
+  "number": "PP02-EN011",
+  "name": "Rose Bud",
+  "rarity": "Secret Rare",
+  "price": 3.8,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN011  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $3.80"
+ },
+ {
+  "number": "PP02-EN012",
+  "name": "HERO's Bond",
+  "rarity": "Secret Rare",
+  "price": 2.5,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN012  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $2.50"
+ },
+ {
+  "number": "PP02-EN013",
+  "name": "Terra Firma Gravity",
+  "rarity": "Secret Rare",
+  "price": 2.31,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN013  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $2.31"
+ },
+ {
+  "number": "PP02-EN014",
+  "name": "Elemental HERO Voltic",
+  "rarity": "Secret Rare",
+  "price": 4.06,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN014  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $4.06"
+ },
+ {
+  "number": "PP02-EN015",
+  "name": "Carrierroid",
+  "rarity": "Secret Rare",
+  "price": 2.42,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN015  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $2.42"
+ },
+ {
+  "number": "PP02-EN018",
+  "name": "Athena",
+  "rarity": "Secret Rare",
+  "price": 4.99,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN018  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $4.99"
+ },
+ {
+  "number": "PP02-EN019",
+  "name": "Hecatrice",
+  "rarity": "Secret Rare",
+  "price": 1.64,
+  "set": "Premium Pack 2 (TCG)",
+  "note": "PP02-EN019  ·  Premium Pack 2 (TCG)  ·  Secret Rare  ·  $1.64"
+ },
+ {
+  "number": "GX06-EN002",
+  "name": "Red-Eyes Wyvern",
+  "rarity": "Super Rare",
+  "price": 53.57,
+  "set": "Yu-Gi-Oh! GX Tag Force 3 promotional cards",
+  "note": "GX06-EN002  ·  Yu-Gi-Oh! GX Tag Force 3 promotional cards  ·  Super Rare  ·  $53.57"
+ },
+ {
+  "number": "GLD2-EN034",
+  "name": "Exile of the Wicked",
+  "rarity": "Common",
+  "price": 0.16,
+  "set": "Gold Series 2009",
+  "note": "GLD2-EN034  ·  Gold Series 2009  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "JUMP-EN036",
+  "name": "Darkness Neosphere",
+  "rarity": "Ultra Rare",
+  "price": 8.89,
+  "set": "Shonen Jump Vol. 7, Issue 11 promotional card",
+  "note": "JUMP-EN036  ·  Shonen Jump Vol. 7, Issue 11 promotional card  ·  Ultra Rare  ·  $8.89"
+ },
+ {
+  "number": "HA01-EN001",
+  "name": "Blizzed, Defender of the Ice Barrier",
+  "rarity": "Secret Rare",
+  "price": 0.11,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN001  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN002",
+  "name": "Blizzard Warrior",
+  "rarity": "Super Rare",
+  "price": 0.08,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN002  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN003",
+  "name": "Cryomancer of the Ice Barrier",
+  "rarity": "Secret Rare",
+  "price": 0.15,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN003  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN004",
+  "name": "Mist Valley Thunderbird",
+  "rarity": "Secret Rare",
+  "price": 0.1,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN004  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN005",
+  "name": "Mist Valley Shaman",
+  "rarity": "Secret Rare",
+  "price": 0.12,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN005  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN006",
+  "name": "Mist Valley Soldier",
+  "rarity": "Secret Rare",
+  "price": 0.27,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN006  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN007",
+  "name": "Flamvell Dragnov",
+  "rarity": "Super Rare",
+  "price": 0.12,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN007  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN008",
+  "name": "Flamvell Magician",
+  "rarity": "Super Rare",
+  "price": 0.17,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN008  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN009",
+  "name": "Flamvell Guard",
+  "rarity": "Super Rare",
+  "price": 0.13,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN009  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN010",
+  "name": "X-Saber Axel",
+  "rarity": "Super Rare",
+  "price": 0.2,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN010  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN012",
+  "name": "X-Saber Uruz",
+  "rarity": "Super Rare",
+  "price": 0.16,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN012  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN013",
+  "name": "Commander Gottoms, Swordmaster",
+  "rarity": "Secret Rare",
+  "price": 0.23,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN013  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN014",
+  "name": "Ally of Justice Clausolas",
+  "rarity": "Super Rare",
+  "price": 0.07,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN014  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN015",
+  "name": "Ally of Justice Garadholg",
+  "rarity": "Super Rare",
+  "price": 0.11,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN015  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN016",
+  "name": "Ally of Justice Rudra",
+  "rarity": "Super Rare",
+  "price": 0.05,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN016  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN018",
+  "name": "Worm Barses",
+  "rarity": "Super Rare",
+  "price": 0.15,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN018  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN019",
+  "name": "Worm Cartaros",
+  "rarity": "Super Rare",
+  "price": 0.15,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN019  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN020",
+  "name": "Worm Dimikles",
+  "rarity": "Super Rare",
+  "price": 0.16,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN020  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN021",
+  "name": "Worm Erokin",
+  "rarity": "Secret Rare",
+  "price": 0.28,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN021  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN023",
+  "name": "Mist Wurm",
+  "rarity": "Secret Rare",
+  "price": 0.4,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN023  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN024",
+  "name": "Flamvell Uruquizas",
+  "rarity": "Secret Rare",
+  "price": 3.67,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN024  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN027",
+  "name": "Wrath of Neos",
+  "rarity": "Secret Rare",
+  "price": 0.24,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN027  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN029",
+  "name": "Berserker Crush",
+  "rarity": "Super Rare",
+  "price": 0.22,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN029  ·  Hidden Arsenal  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "HA01-EN030",
+  "name": "Evolution Burst",
+  "rarity": "Secret Rare",
+  "price": 0.05,
+  "set": "Hidden Arsenal",
+  "note": "HA01-EN030  ·  Hidden Arsenal  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "JUMP-EN042",
+  "name": "Transforming Sphere",
+  "rarity": "Ultra Rare",
+  "price": 8.53,
+  "set": "Shonen Jump May 2010 subscription bonus",
+  "note": "JUMP-EN042  ·  Shonen Jump May 2010 subscription bonus  ·  Ultra Rare  ·  $8.53"
+ },
+ {
+  "number": "5DS3-EN019",
+  "name": "Half Shut",
+  "rarity": "Common",
+  "price": 1.17,
+  "set": "Starter Deck: Duelist Toolbox",
+  "note": "5DS3-EN019  ·  Starter Deck: Duelist Toolbox  ·  Common  ·  $1.17"
+ },
+ {
+  "number": "JUMP-EN040",
+  "name": "Golem Dragon",
+  "rarity": "Ultra Rare",
+  "price": 5.91,
+  "set": "Shonen Jump Vol. 8, Issue 7 promotional card",
+  "note": "JUMP-EN040  ·  Shonen Jump Vol. 8, Issue 7 promotional card  ·  Ultra Rare  ·  $5.91"
+ },
+ {
+  "number": "WCPP-EN001",
+  "name": "Droll Bird",
+  "rarity": "Rare",
+  "price": 32.89,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN001  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "WCPP-EN002",
+  "name": "Key Mace",
+  "rarity": "Rare",
+  "price": 0.72,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN002  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "WCPP-EN003",
+  "name": "Obese Marmot of Nefariousness",
+  "rarity": "Rare",
+  "price": 294.5,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN003  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "WCPP-EN004",
+  "name": "Wilmee",
+  "rarity": "Rare",
+  "price": 30.88,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN004  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "WCPP-EN005",
+  "name": "Key Mace #2",
+  "rarity": "Rare",
+  "price": 199.97,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN005  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "WCPP-EN006",
+  "name": "Great Bill",
+  "rarity": "Rare",
+  "price": 24.16,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN006  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "WCPP-EN008",
+  "name": "Monster Eye",
+  "rarity": "Rare",
+  "price": 37.27,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN008  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "WCPP-EN020",
+  "name": "Mooyan Curry",
+  "rarity": "Rare",
+  "price": 21.98,
+  "set": "World Championship 2010 Card Pack",
+  "note": "WCPP-EN020  ·  World Championship 2010 Card Pack  ·  Rare  ·  unpriced"
+ },
+ {
+  "number": "GLD4-EN005",
+  "name": "Beastking of the Swamps",
+  "rarity": "Common",
+  "price": 1.8,
+  "set": "Gold Series 4: Pyramids Edition",
+  "note": "GLD4-EN005  ·  Gold Series 4: Pyramids Edition  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "GLD4-EN006",
+  "name": "Versago the Destroyer",
+  "rarity": "Common",
+  "price": 1.02,
+  "set": "Gold Series 4: Pyramids Edition",
+  "note": "GLD4-EN006  ·  Gold Series 4: Pyramids Edition  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "WP11-EN008",
+  "name": "Giant Red Seasnake",
+  "rarity": "Ultra Rare",
+  "price": 0.29,
+  "set": "World Championship 2011 Card Pack",
+  "note": "WP11-EN008  ·  World Championship 2011 Card Pack  ·  European & Oceanian debut  ·  unpriced"
+ },
+ {
+  "number": "WP11-EN010",
+  "name": "Parrot Dragon",
+  "rarity": "Ultra Rare",
+  "price": 0.25,
+  "set": "World Championship 2011 Card Pack",
+  "note": "WP11-EN010  ·  World Championship 2011 Card Pack  ·  European & Oceanian debut  ·  unpriced"
+ },
+ {
+  "number": "WP11-EN017",
+  "name": "Breath of Light",
+  "rarity": "Super Rare",
+  "price": 79.04,
+  "set": "World Championship 2011 Card Pack",
+  "note": "WP11-EN017  ·  World Championship 2011 Card Pack  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WP11-EN018",
+  "name": "Call of the Grave",
+  "rarity": "Secret Rare",
+  "price": 0.21,
+  "set": "World Championship 2011 Card Pack",
+  "note": "WP11-EN018  ·  World Championship 2011 Card Pack  ·  European & Oceanian debut  ·  unpriced"
+ },
+ {
+  "number": "PRC1-EN002",
+  "name": "Beastly Mirror Ritual",
+  "rarity": "Super Rare",
+  "price": 1.79,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN002  ·  Premium Collection Tin  ·  Super Rare  ·  $1.79"
+ },
+ {
+  "number": "PRC1-EN003",
+  "name": "Fiend's Mirror",
+  "rarity": "Super Rare",
+  "price": 1.9,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN003  ·  Premium Collection Tin  ·  Super Rare  ·  $1.90"
+ },
+ {
+  "number": "PRC1-EN004",
+  "name": "Meteor Black Dragon",
+  "rarity": "Super Rare",
+  "price": 1.82,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN004  ·  Premium Collection Tin  ·  Super Rare  ·  $1.82"
+ },
+ {
+  "number": "PRC1-EN005",
+  "name": "Firewing Pegasus",
+  "rarity": "Super Rare",
+  "price": 2.43,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN005  ·  Premium Collection Tin  ·  Super Rare  ·  $2.43"
+ },
+ {
+  "number": "PRC1-EN006",
+  "name": "Quick-Span Knight",
+  "rarity": "Super Rare",
+  "price": 1.1,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN006  ·  Premium Collection Tin  ·  Super Rare  ·  $1.10"
+ },
+ {
+  "number": "PRC1-EN007",
+  "name": "Armored Bee",
+  "rarity": "Super Rare",
+  "price": 1.96,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN007  ·  Premium Collection Tin  ·  Super Rare  ·  $1.96"
+ },
+ {
+  "number": "PRC1-EN008",
+  "name": "Great Poseidon Beetle",
+  "rarity": "Super Rare",
+  "price": 1.46,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN008  ·  Premium Collection Tin  ·  Super Rare  ·  $1.46"
+ },
+ {
+  "number": "PRC1-EN010",
+  "name": "Fallen Angel of Roses",
+  "rarity": "Super Rare",
+  "price": 1.58,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN010  ·  Premium Collection Tin  ·  Super Rare  ·  $1.58"
+ },
+ {
+  "number": "PRC1-EN011",
+  "name": "Machina Cannon",
+  "rarity": "Super Rare",
+  "price": 1.35,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN011  ·  Premium Collection Tin  ·  Super Rare  ·  $1.35"
+ },
+ {
+  "number": "PRC1-EN012",
+  "name": "Blaze Fenix, the Burning Bombardment Bird",
+  "rarity": "Super Rare",
+  "price": 1.89,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN012  ·  Premium Collection Tin  ·  Super Rare  ·  $1.89"
+ },
+ {
+  "number": "PRC1-EN013",
+  "name": "Scarred Warrior",
+  "rarity": "Super Rare",
+  "price": 1.48,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN013  ·  Premium Collection Tin  ·  Super Rare  ·  $1.48"
+ },
+ {
+  "number": "PRC1-EN014",
+  "name": "Kagemucha Knight",
+  "rarity": "Secret Rare",
+  "price": 5.0,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN014  ·  Premium Collection Tin  ·  Secret Rare  ·  $5.00"
+ },
+ {
+  "number": "PRC1-EN015",
+  "name": "Photon Wyvern",
+  "rarity": "Secret Rare",
+  "price": 2.58,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN015  ·  Premium Collection Tin  ·  Secret Rare  ·  $2.58"
+ },
+ {
+  "number": "PRC1-EN016",
+  "name": "Rosaria, the Stately Fallen Angel",
+  "rarity": "Secret Rare",
+  "price": 1.95,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN016  ·  Premium Collection Tin  ·  Secret Rare  ·  $1.95"
+ },
+ {
+  "number": "PRC1-EN017",
+  "name": "Ma'at",
+  "rarity": "Secret Rare",
+  "price": 2.69,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN017  ·  Premium Collection Tin  ·  Secret Rare  ·  $2.69"
+ },
+ {
+  "number": "PRC1-EN020",
+  "name": "Gravity Warrior",
+  "rarity": "Secret Rare",
+  "price": 2.75,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN020  ·  Premium Collection Tin  ·  Secret Rare  ·  $2.75"
+ },
+ {
+  "number": "PRC1-EN021",
+  "name": "Void Ogre Dragon",
+  "rarity": "Secret Rare",
+  "price": 5.29,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN021  ·  Premium Collection Tin  ·  Secret Rare  ·  $5.29"
+ },
+ {
+  "number": "PRC1-EN022",
+  "name": "Photon Sanctuary",
+  "rarity": "Secret Rare",
+  "price": 15.19,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN022  ·  Premium Collection Tin  ·  Secret Rare  ·  $15.19"
+ },
+ {
+  "number": "PRC1-EN023",
+  "name": "Photon Current",
+  "rarity": "Super Rare",
+  "price": 1.64,
+  "set": "Premium Collection Tin",
+  "note": "PRC1-EN023  ·  Premium Collection Tin  ·  Super Rare  ·  $1.64"
+ },
+ {
+  "number": "YF03-EN001",
+  "name": "Infernity General",
+  "rarity": "Ultra Rare",
+  "price": 5.73,
+  "set": "Yu-Gi-Oh! 5D's Volume 3 promotional card",
+  "note": "YF03-EN001  ·  Yu-Gi-Oh! 5D's Volume 3 promotional card  ·  Ultra Rare  ·  $5.73"
+ },
+ {
+  "number": "SDOK-EN001",
+  "name": "Fire King High Avatar Garunix",
+  "rarity": "Ultra Rare",
+  "price": 2.81,
+  "set": "Onslaught of the Fire Kings Structure Deck",
+  "note": "SDOK-EN001  ·  Onslaught of the Fire Kings Structure Deck  ·  Ultra Rare  ·  $2.81"
+ },
+ {
+  "number": "SP13-EN039",
+  "name": "Faith Bird",
+  "rarity": "Common",
+  "price": 0.51,
+  "set": "Star Pack 2013",
+  "note": "SP13-EN039  ·  Star Pack 2013  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "ZTIN-EN003",
+  "name": "Number 19: Freezadon",
+  "rarity": "Ultra Rare",
+  "price": 3.14,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN003  ·  Zexal Collection Tin  ·  Ultra Rare  ·  $3.14"
+ },
+ {
+  "number": "ZTIN-EN004",
+  "name": "Gagagaback",
+  "rarity": "Super Rare",
+  "price": 1.57,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN004  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.57"
+ },
+ {
+  "number": "ZTIN-EN005",
+  "name": "Gagagashield",
+  "rarity": "Ultra Rare",
+  "price": 3.14,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN005  ·  Zexal Collection Tin  ·  Ultra Rare  ·  $3.14"
+ },
+ {
+  "number": "ZTIN-EN006",
+  "name": "Photon Pirate",
+  "rarity": "Super Rare",
+  "price": 1.59,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN006  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.59"
+ },
+ {
+  "number": "ZTIN-EN007",
+  "name": "Photon Satellite",
+  "rarity": "Super Rare",
+  "price": 1.45,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN007  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.45"
+ },
+ {
+  "number": "ZTIN-EN008",
+  "name": "Photon Slasher",
+  "rarity": "Super Rare",
+  "price": 1.5,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN008  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.50"
+ },
+ {
+  "number": "ZTIN-EN010",
+  "name": "Dimension Wanderer",
+  "rarity": "Super Rare",
+  "price": 1.15,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN010  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.15"
+ },
+ {
+  "number": "ZTIN-EN011",
+  "name": "Galaxy Wizard",
+  "rarity": "Ultra Rare",
+  "price": 3.42,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN011  ·  Zexal Collection Tin  ·  Ultra Rare  ·  $3.42"
+ },
+ {
+  "number": "ZTIN-EN013",
+  "name": "Number 56: Gold Rat",
+  "rarity": "Super Rare",
+  "price": 1.34,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN013  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.34"
+ },
+ {
+  "number": "ZTIN-EN014",
+  "name": "Starliege Paladynamo",
+  "rarity": "Ultra Rare",
+  "price": 3.31,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN014  ·  Zexal Collection Tin  ·  Ultra Rare  ·  $3.31"
+ },
+ {
+  "number": "ZTIN-EN015",
+  "name": "Message in a Bottle",
+  "rarity": "Super Rare",
+  "price": 1.6,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN015  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.60"
+ },
+ {
+  "number": "ZTIN-EN017",
+  "name": "Galaxy Expedition",
+  "rarity": "Ultra Rare",
+  "price": 8.06,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN017  ·  Zexal Collection Tin  ·  Ultra Rare  ·  $8.06"
+ },
+ {
+  "number": "ZTIN-EN018",
+  "name": "Galaxy Zero",
+  "rarity": "Super Rare",
+  "price": 2.75,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN018  ·  Zexal Collection Tin  ·  Super Rare  ·  $2.75"
+ },
+ {
+  "number": "ZTIN-EN019",
+  "name": "Triple Star Trion",
+  "rarity": "Super Rare",
+  "price": 1.29,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN019  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.29"
+ },
+ {
+  "number": "ZTIN-EN020",
+  "name": "Zubaba Buster",
+  "rarity": "Super Rare",
+  "price": 1.31,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN020  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.31"
+ },
+ {
+  "number": "ZTIN-EN021",
+  "name": "Chachaka Archer",
+  "rarity": "Super Rare",
+  "price": 1.33,
+  "set": "Zexal Collection Tin",
+  "note": "ZTIN-EN021  ·  Zexal Collection Tin  ·  Super Rare  ·  $1.33"
+ },
+ {
+  "number": "YZ03-EN001",
+  "name": "Number 22: Zombiestein",
+  "rarity": "Ultra Rare",
+  "price": 14.52,
+  "set": "Yu-Gi-Oh! ZEXAL Volume 3 promotional card",
+  "note": "YZ03-EN001  ·  Yu-Gi-Oh! ZEXAL Volume 3 promotional card  ·  Ultra Rare  ·  $14.52"
+ },
+ {
+  "number": "SDHS-EN041",
+  "name": "Contrast HERO Chaos",
+  "rarity": "Ultra Rare",
+  "price": 6.24,
+  "set": "HERO Strike Structure Deck",
+  "note": "SDHS-EN041  ·  HERO Strike Structure Deck  ·  Ultra Rare  ·  unpriced"
+ },
+ {
+  "number": "PGL2-EN001",
+  "name": "Junk Giant",
+  "rarity": "Gold Secret Rare",
+  "price": 1.41,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN001  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $1.41"
+ },
+ {
+  "number": "PGL2-EN004",
+  "name": "Rose Paladin",
+  "rarity": "Gold Secret Rare",
+  "price": 2.76,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN004  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.76"
+ },
+ {
+  "number": "PGL2-EN005",
+  "name": "Ghost Charon, the Underworld Boatman",
+  "rarity": "Gold Secret Rare",
+  "price": 1.95,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN005  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $1.95"
+ },
+ {
+  "number": "PGL2-EN007",
+  "name": "Blackwing - Pinaki the Waxing Moon",
+  "rarity": "Gold Secret Rare",
+  "price": 2.02,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN007  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.02"
+ },
+ {
+  "number": "PGL2-EN008",
+  "name": "Peropero Cerperus",
+  "rarity": "Gold Secret Rare",
+  "price": 2.27,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN008  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.27"
+ },
+ {
+  "number": "PGL2-EN009",
+  "name": "Tristan, Knight of the Underworld",
+  "rarity": "Gold Secret Rare",
+  "price": 1.68,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN009  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $1.68"
+ },
+ {
+  "number": "PGL2-EN010",
+  "name": "Isolde, Belle of the Underworld",
+  "rarity": "Gold Secret Rare",
+  "price": 2.39,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN010  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.39"
+ },
+ {
+  "number": "PGL2-EN011",
+  "name": "Masked HERO Anki",
+  "rarity": "Gold Secret Rare",
+  "price": 3.76,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN011  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $3.76"
+ },
+ {
+  "number": "PGL2-EN012",
+  "name": "Blackwing Tamer - Obsidian Hawk Joe",
+  "rarity": "Gold Secret Rare",
+  "price": 2.75,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN012  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.75"
+ },
+ {
+  "number": "PGL2-EN013",
+  "name": "Blackwing - Nothung the Starlight",
+  "rarity": "Gold Secret Rare",
+  "price": 3.31,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN013  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $3.31"
+ },
+ {
+  "number": "PGL2-EN014",
+  "name": "Dragocytos Corrupted Nethersoul Dragon",
+  "rarity": "Gold Secret Rare",
+  "price": 3.23,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN014  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $3.23"
+ },
+ {
+  "number": "PGL2-EN015",
+  "name": "Number 95: Galaxy-Eyes Dark Matter Dragon",
+  "rarity": "Gold Secret Rare",
+  "price": 3.6,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN015  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $3.60"
+ },
+ {
+  "number": "PGL2-EN017",
+  "name": "Number 14: Greedy Sarameya",
+  "rarity": "Gold Secret Rare",
+  "price": 2.21,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN017  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.21"
+ },
+ {
+  "number": "PGL2-EN018",
+  "name": "Number 21: Frozen Lady Justice",
+  "rarity": "Gold Secret Rare",
+  "price": 2.13,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN018  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.13"
+ },
+ {
+  "number": "PGL2-EN019",
+  "name": "Parallel Twister",
+  "rarity": "Gold Secret Rare",
+  "price": 2.28,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN019  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.28"
+ },
+ {
+  "number": "PGL2-EN020",
+  "name": "Stardust Re-Spark",
+  "rarity": "Gold Secret Rare",
+  "price": 2.56,
+  "set": "Premium Gold: Return of the Bling",
+  "note": "PGL2-EN020  ·  Premium Gold: Return of the Bling  ·  Gold Secret Rare  ·  $2.56"
+ },
+ {
+  "number": "WSUP-EN001",
+  "name": "Chronomaly Nebra Disk",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.24,
+  "set": "World Superstars",
+  "note": "WSUP-EN001  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN002",
+  "name": "Number 36: Chronomaly Chateau Huyuk",
+  "rarity": "Super Rare",
+  "price": 0.32,
+  "set": "World Superstars",
+  "note": "WSUP-EN002  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN003",
+  "name": "Heraldic Beast Amphisbaena",
+  "rarity": "Super Rare",
+  "price": 0.11,
+  "set": "World Superstars",
+  "note": "WSUP-EN003  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN004",
+  "name": "Number 18: Heraldry Patriarch",
+  "rarity": "Super Rare",
+  "price": 0.18,
+  "set": "World Superstars",
+  "note": "WSUP-EN004  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN005",
+  "name": "Augmented Heraldry",
+  "rarity": "Super Rare",
+  "price": 0.11,
+  "set": "World Superstars",
+  "note": "WSUP-EN005  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN006",
+  "name": "Gagaga Sister",
+  "rarity": "Prismatic Secret Rare",
+  "price": 1.25,
+  "set": "World Superstars",
+  "note": "WSUP-EN006  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN007",
+  "name": "Number 55: Gogogo Goliath",
+  "rarity": "Super Rare",
+  "price": 1.02,
+  "set": "World Superstars",
+  "note": "WSUP-EN007  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN008",
+  "name": "Dodododraw",
+  "rarity": "Super Rare",
+  "price": 0.2,
+  "set": "World Superstars",
+  "note": "WSUP-EN008  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN009",
+  "name": "Galaxy-Eyes Cloudragon",
+  "rarity": "Super Rare",
+  "price": 0.86,
+  "set": "World Superstars",
+  "note": "WSUP-EN009  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN011",
+  "name": "Photon Stream of Destruction",
+  "rarity": "Super Rare",
+  "price": 0.35,
+  "set": "World Superstars",
+  "note": "WSUP-EN011  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN016",
+  "name": "Heroic Challenger - Assault Halberd",
+  "rarity": "Super Rare",
+  "price": 0.41,
+  "set": "World Superstars",
+  "note": "WSUP-EN016  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN017",
+  "name": "Heroic Challenger - Thousand Blades",
+  "rarity": "Super Rare",
+  "price": 0.14,
+  "set": "World Superstars",
+  "note": "WSUP-EN017  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN019",
+  "name": "Star Seraph Scale",
+  "rarity": "Super Rare",
+  "price": 0.22,
+  "set": "World Superstars",
+  "note": "WSUP-EN019  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN021",
+  "name": "Numeral Hunter",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.31,
+  "set": "World Superstars",
+  "note": "WSUP-EN021  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN022",
+  "name": "Number 86: Heroic Champion - Rhongomyniad",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.33,
+  "set": "World Superstars",
+  "note": "WSUP-EN022  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN023",
+  "name": "Humhumming the Key Djinn",
+  "rarity": "Super Rare",
+  "price": 0.21,
+  "set": "World Superstars",
+  "note": "WSUP-EN023  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN028",
+  "name": "Gagaga Mancer",
+  "rarity": "Super Rare",
+  "price": 0.25,
+  "set": "World Superstars",
+  "note": "WSUP-EN028  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN029",
+  "name": "Guard Go!",
+  "rarity": "Super Rare",
+  "price": 0.15,
+  "set": "World Superstars",
+  "note": "WSUP-EN029  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN030",
+  "name": "Hi-Five the Sky",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.17,
+  "set": "World Superstars",
+  "note": "WSUP-EN030  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN031",
+  "name": "The Door of Destiny",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.19,
+  "set": "World Superstars",
+  "note": "WSUP-EN031  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN032",
+  "name": "Elemental HERO Blazeman",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.66,
+  "set": "World Superstars",
+  "note": "WSUP-EN032  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN033",
+  "name": "Naturia Gaiastrio",
+  "rarity": "Super Rare",
+  "price": 0.29,
+  "set": "World Superstars",
+  "note": "WSUP-EN033  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN034",
+  "name": "Mecha Phantom Beast Jaculuslan",
+  "rarity": "Super Rare",
+  "price": 0.21,
+  "set": "World Superstars",
+  "note": "WSUP-EN034  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN035",
+  "name": "Ghostrick Angel of Mischief",
+  "rarity": "Super Rare",
+  "price": 0.13,
+  "set": "World Superstars",
+  "note": "WSUP-EN035  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN036",
+  "name": "Flowerbot",
+  "rarity": "Super Rare",
+  "price": 0.17,
+  "set": "World Superstars",
+  "note": "WSUP-EN036  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN037",
+  "name": "Humpty Grumpty",
+  "rarity": "Super Rare",
+  "price": 0.16,
+  "set": "World Superstars",
+  "note": "WSUP-EN037  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN038",
+  "name": "Dragoroar",
+  "rarity": "Super Rare",
+  "price": 0.22,
+  "set": "World Superstars",
+  "note": "WSUP-EN038  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN039",
+  "name": "Planckton",
+  "rarity": "Super Rare",
+  "price": 0.12,
+  "set": "World Superstars",
+  "note": "WSUP-EN039  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN040",
+  "name": "Guerilla Kite",
+  "rarity": "Super Rare",
+  "price": 0.18,
+  "set": "World Superstars",
+  "note": "WSUP-EN040  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN041",
+  "name": "Wattsychic Fighter",
+  "rarity": "Super Rare",
+  "price": 0.19,
+  "set": "World Superstars",
+  "note": "WSUP-EN041  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN042",
+  "name": "Earthshattering Event",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.35,
+  "set": "World Superstars",
+  "note": "WSUP-EN042  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN043",
+  "name": "Ghostrick Break",
+  "rarity": "Super Rare",
+  "price": 0.14,
+  "set": "World Superstars",
+  "note": "WSUP-EN043  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN044",
+  "name": "P.M. Captor",
+  "rarity": "Super Rare",
+  "price": 0.16,
+  "set": "World Superstars",
+  "note": "WSUP-EN044  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN045",
+  "name": "Spiritual Whisper",
+  "rarity": "Super Rare",
+  "price": 0.2,
+  "set": "World Superstars",
+  "note": "WSUP-EN045  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN046",
+  "name": "Xyz-Raypierce",
+  "rarity": "Super Rare",
+  "price": 0.16,
+  "set": "World Superstars",
+  "note": "WSUP-EN046  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN047",
+  "name": "Heavy Knight of the Flame",
+  "rarity": "Super Rare",
+  "price": 0.16,
+  "set": "World Superstars",
+  "note": "WSUP-EN047  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN048",
+  "name": "BOXer",
+  "rarity": "Super Rare",
+  "price": 0.15,
+  "set": "World Superstars",
+  "note": "WSUP-EN048  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN049",
+  "name": "Kabuki Dragon",
+  "rarity": "Super Rare",
+  "price": 0.2,
+  "set": "World Superstars",
+  "note": "WSUP-EN049  ·  World Superstars  ·  Super Rare  ·  unpriced"
+ },
+ {
+  "number": "WSUP-EN050",
+  "name": "Pendulum Impenetrable",
+  "rarity": "Prismatic Secret Rare",
+  "price": 0.16,
+  "set": "World Superstars",
+  "note": "WSUP-EN050  ·  World Superstars  ·  Prismatic Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "SR01-EN010",
+  "name": "Lucius the Shadow Vassal",
+  "rarity": "Common",
+  "price": 0.18,
+  "set": "Emperor of Darkness Structure Deck",
+  "note": "SR01-EN010  ·  Emperor of Darkness Structure Deck  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "SR02-EN003",
+  "name": "Paladin of Felgrand",
+  "rarity": "Common",
+  "price": 0.17,
+  "set": "Rise of the True Dragons Structure Deck",
+  "note": "SR02-EN003  ·  Rise of the True Dragons Structure Deck  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "MVP1-EN001",
+  "name": "Neo Blue-Eyes Ultimate Dragon",
+  "rarity": "Ultra Rare",
+  "price": 3.48,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN001  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $3.48"
+ },
+ {
+  "number": "MVP1-EN002",
+  "name": "Kaiser Vorse Raider",
+  "rarity": "Ultra Rare",
+  "price": 1.83,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN002  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.83"
+ },
+ {
+  "number": "MVP1-EN003",
+  "name": "Assault Wyvern",
+  "rarity": "Ultra Rare",
+  "price": 3.2,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN003  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $3.20"
+ },
+ {
+  "number": "MVP1-EN005",
+  "name": "Deep-Eyes White Dragon",
+  "rarity": "Ultra Rare",
+  "price": 1.62,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN005  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.62"
+ },
+ {
+  "number": "MVP1-EN006",
+  "name": "Pandemic Dragon",
+  "rarity": "Ultra Rare",
+  "price": 1.92,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN006  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.92"
+ },
+ {
+  "number": "MVP1-EN007",
+  "name": "Dragon's Fighting Spirit",
+  "rarity": "Ultra Rare",
+  "price": 1.46,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN007  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.46"
+ },
+ {
+  "number": "MVP1-EN009",
+  "name": "Induced Explosion",
+  "rarity": "Ultra Rare",
+  "price": 1.03,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN009  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.03"
+ },
+ {
+  "number": "MVP1-EN010",
+  "name": "Counter Gate",
+  "rarity": "Ultra Rare",
+  "price": 1.8,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN010  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.80"
+ },
+ {
+  "number": "MVP1-EN011",
+  "name": "Krystal Avatar",
+  "rarity": "Ultra Rare",
+  "price": 1.34,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN011  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.34"
+ },
+ {
+  "number": "MVP1-EN012",
+  "name": "Sentry Soldier of Stone",
+  "rarity": "Ultra Rare",
+  "price": 1.66,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN012  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.66"
+ },
+ {
+  "number": "MVP1-EN013",
+  "name": "Marshmacaron",
+  "rarity": "Ultra Rare",
+  "price": 1.88,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN013  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.88"
+ },
+ {
+  "number": "MVP1-EN014",
+  "name": "Berry Magician Girl",
+  "rarity": "Ultra Rare",
+  "price": 2.97,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN014  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $2.97"
+ },
+ {
+  "number": "MVP1-EN015",
+  "name": "Apple Magician Girl",
+  "rarity": "Ultra Rare",
+  "price": 2.42,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN015  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $2.42"
+ },
+ {
+  "number": "MVP1-EN016",
+  "name": "Kiwi Magician Girl",
+  "rarity": "Ultra Rare",
+  "price": 2.85,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN016  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $2.85"
+ },
+ {
+  "number": "MVP1-EN019",
+  "name": "Dark Magic Veil",
+  "rarity": "Ultra Rare",
+  "price": 3.05,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN019  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $3.05"
+ },
+ {
+  "number": "MVP1-EN020",
+  "name": "Magical Contract Door",
+  "rarity": "Ultra Rare",
+  "price": 1.35,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN020  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.35"
+ },
+ {
+  "number": "MVP1-EN021",
+  "name": "Dimension Reflector",
+  "rarity": "Ultra Rare",
+  "price": 1.55,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN021  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.55"
+ },
+ {
+  "number": "MVP1-EN022",
+  "name": "Dig of Destiny",
+  "rarity": "Ultra Rare",
+  "price": 1.6,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN022  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.60"
+ },
+ {
+  "number": "MVP1-EN023",
+  "name": "Dimension Sphinx",
+  "rarity": "Ultra Rare",
+  "price": 1.33,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN023  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.33"
+ },
+ {
+  "number": "MVP1-EN024",
+  "name": "Dimension Guardian",
+  "rarity": "Ultra Rare",
+  "price": 1.51,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN024  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.51"
+ },
+ {
+  "number": "MVP1-EN025",
+  "name": "Dimension Mirage",
+  "rarity": "Ultra Rare",
+  "price": 1.32,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN025  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.32"
+ },
+ {
+  "number": "MVP1-EN026",
+  "name": "Dark Horizon",
+  "rarity": "Ultra Rare",
+  "price": 1.6,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN026  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.60"
+ },
+ {
+  "number": "MVP1-EN027",
+  "name": "Metamorphortress",
+  "rarity": "Ultra Rare",
+  "price": 1.48,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN027  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.48"
+ },
+ {
+  "number": "MVP1-EN028",
+  "name": "Magicians' Defense",
+  "rarity": "Ultra Rare",
+  "price": 1.6,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN028  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.60"
+ },
+ {
+  "number": "MVP1-EN029",
+  "name": "Final Geas",
+  "rarity": "Ultra Rare",
+  "price": 1.18,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN029  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.18"
+ },
+ {
+  "number": "MVP1-EN030",
+  "name": "Metalhold the Moving Blockade",
+  "rarity": "Ultra Rare",
+  "price": 1.26,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN030  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.26"
+ },
+ {
+  "number": "MVP1-EN031",
+  "name": "Spiritual Swords of Revealing Light",
+  "rarity": "Ultra Rare",
+  "price": 1.89,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN031  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.89"
+ },
+ {
+  "number": "MVP1-EN032",
+  "name": "Vijam the Cubic Seed",
+  "rarity": "Ultra Rare",
+  "price": 2.08,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN032  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $2.08"
+ },
+ {
+  "number": "MVP1-EN033",
+  "name": "Dark Garnex the Cubic Beast",
+  "rarity": "Ultra Rare",
+  "price": 1.42,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN033  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.42"
+ },
+ {
+  "number": "MVP1-EN034",
+  "name": "Blade Garoodia the Cubic Beast",
+  "rarity": "Ultra Rare",
+  "price": 1.6,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN034  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.60"
+ },
+ {
+  "number": "MVP1-EN035",
+  "name": "Buster Gundil the Cubic Behemoth",
+  "rarity": "Ultra Rare",
+  "price": 1.2,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN035  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.20"
+ },
+ {
+  "number": "MVP1-EN036",
+  "name": "Geira Guile the Cubic King",
+  "rarity": "Ultra Rare",
+  "price": 1.73,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN036  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.73"
+ },
+ {
+  "number": "MVP1-EN037",
+  "name": "Vulcan Dragni the Cubic King",
+  "rarity": "Ultra Rare",
+  "price": 1.55,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN037  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.55"
+ },
+ {
+  "number": "MVP1-EN038",
+  "name": "Indiora Doom Volt the Cubic Emperor",
+  "rarity": "Ultra Rare",
+  "price": 1.21,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN038  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.21"
+ },
+ {
+  "number": "MVP1-EN039",
+  "name": "Crimson Nova the Dark Cubic Lord",
+  "rarity": "Ultra Rare",
+  "price": 2.25,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN039  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $2.25"
+ },
+ {
+  "number": "MVP1-EN040",
+  "name": "Crimson Nova Trinity the Dark Cubic Lord",
+  "rarity": "Ultra Rare",
+  "price": 1.75,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN040  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.75"
+ },
+ {
+  "number": "MVP1-EN041",
+  "name": "Cubic Karma",
+  "rarity": "Ultra Rare",
+  "price": 1.63,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN041  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.63"
+ },
+ {
+  "number": "MVP1-EN042",
+  "name": "Cubic Wave",
+  "rarity": "Ultra Rare",
+  "price": 1.72,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN042  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.72"
+ },
+ {
+  "number": "MVP1-EN043",
+  "name": "Cubic Rebirth",
+  "rarity": "Ultra Rare",
+  "price": 1.67,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN043  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.67"
+ },
+ {
+  "number": "MVP1-EN044",
+  "name": "Cubic Mandala",
+  "rarity": "Ultra Rare",
+  "price": 1.47,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN044  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.47"
+ },
+ {
+  "number": "MVP1-EN045",
+  "name": "Unification of the Cubic Lords",
+  "rarity": "Ultra Rare",
+  "price": 1.85,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN045  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.85"
+ },
+ {
+  "number": "MVP1-EN047",
+  "name": "Clear Kuriboh",
+  "rarity": "Ultra Rare",
+  "price": 1.62,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN047  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.62"
+ },
+ {
+  "number": "MVP1-EN048",
+  "name": "Celtic Guard of Noble Arms",
+  "rarity": "Ultra Rare",
+  "price": 1.77,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN048  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.77"
+ },
+ {
+  "number": "MVP1-EN049",
+  "name": "Gandora-X the Dragon of Demolition",
+  "rarity": "Ultra Rare",
+  "price": 1.69,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN049  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.69"
+ },
+ {
+  "number": "MVP1-EN050",
+  "name": "Lord Gaia the Fierce Knight",
+  "rarity": "Ultra Rare",
+  "price": 1.85,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN050  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.85"
+ },
+ {
+  "number": "MVP1-EN051",
+  "name": "Lemon Magician Girl",
+  "rarity": "Ultra Rare",
+  "price": 1.9,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN051  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $1.90"
+ },
+ {
+  "number": "MVP1-EN052",
+  "name": "Chocolate Magician Girl",
+  "rarity": "Ultra Rare",
+  "price": 4.57,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN052  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $4.57"
+ },
+ {
+  "number": "MVP1-EN053",
+  "name": "Palladium Oracle Mahad",
+  "rarity": "Ultra Rare",
+  "price": 6.36,
+  "set": "Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack",
+  "note": "MVP1-EN053  ·  Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack  ·  Ultra Rare  ·  $6.36"
+ },
+ {
+  "number": "CT13-EN005",
+  "name": "D/D/D Flame King Genghis",
+  "rarity": "Super Rare",
+  "price": 5.44,
+  "set": "2016 Mega-Tins",
+  "note": "CT13-EN005  ·  2016 Mega-Tins  ·  Super Rare  ·  $5.44"
+ },
+ {
+  "number": "YZ09-EN001",
+  "name": "Gagaga Head",
+  "rarity": "Ultra Rare",
+  "price": 17.37,
+  "set": "Yu-Gi-Oh! ZEXAL Volume 9 promotional card",
+  "note": "YZ09-EN001  ·  Yu-Gi-Oh! ZEXAL Volume 9 promotional card  ·  Ultra Rare  ·  $17.37"
+ },
+ {
+  "number": "LCKC-EN098",
+  "name": "Mikazukinoyaiba",
+  "rarity": "Ultra Rare",
+  "price": 1.34,
+  "set": "Legendary Collection Kaiba Mega Pack",
+  "note": "LCKC-EN098  ·  Legendary Collection Kaiba Mega Pack  ·  Ultra Rare  ·  $1.34"
+ },
+ {
+  "number": "LCKC-EN102",
+  "name": "White Hole",
+  "rarity": "Secret Rare",
+  "price": 0.35,
+  "set": "Legendary Collection Kaiba Mega Pack",
+  "note": "LCKC-EN102  ·  Legendary Collection Kaiba Mega Pack  ·  Secret Rare  ·  unpriced"
+ },
+ {
+  "number": "SDSB-EN002",
+  "name": "Salamangreat Mole",
+  "rarity": "Common",
+  "price": 0.23,
+  "set": "Structure Deck: Soulburner",
+  "note": "SDSB-EN002  ·  Structure Deck: Soulburner  ·  Common  ·  unpriced"
+ },
+ {
+  "number": "SR08-EN004",
+  "name": "Servant of Endymion",
+  "rarity": "Common",
+  "price": 1.59,
+  "set": "Structure Deck: Order of the Spellcasters",
+  "note": "SR08-EN004  ·  Structure Deck: Order of the Spellcasters  ·  Common  ·  $1.59"
+ },
+ {
+  "number": "SBCB-EN184",
+  "name": "Dokurorider",
+  "rarity": "Common",
+  "price": 1.22,
+  "set": "Speed Duel: Battle City Box",
+  "note": "SBCB-EN184  ·  Speed Duel: Battle City Box  ·  Common  ·  $1.22"
+ },
+ {
+  "number": "SBCB-EN187",
+  "name": "Revival of Dokurorider",
+  "rarity": "Common",
+  "price": 1.11,
+  "set": "Speed Duel: Battle City Box",
+  "note": "SBCB-EN187  ·  Speed Duel: Battle City Box  ·  Common  ·  $1.11"
+ },
+ {
+  "number": "LED9-EN034",
+  "name": "Marincess Aqua Argonaut",
+  "rarity": "Ultra Rare",
+  "price": 2.1,
+  "set": "Legendary Duelists: Duels From the Deep",
+  "note": "LED9-EN034  ·  Legendary Duelists: Duels From the Deep  ·  Ultra Rare  ·  $2.10"
+ },
+ {
+  "number": "L26D-ENS04",
+  "name": "Sky Striker Mecha - Adil Saber",
+  "rarity": "Ultra Rare",
+  "price": 0.14,
+  "set": "Legendary Modern Decks 2026",
+  "note": "L26D-ENS04  ·  Legendary Modern Decks 2026  ·  Ultra Rare  ·  unpriced"
+ },
+ {
+  "number": "L26D-ENS31",
+  "name": "Sky Striker Ace - Camellia",
+  "rarity": "Ultra Rare",
+  "price": 0.29,
+  "set": "Legendary Modern Decks 2026",
+  "note": "L26D-ENS31  ·  Legendary Modern Decks 2026  ·  New  ·  unpriced"
+ },
+ {
+  "number": "L26D-ENS32",
+  "name": "Surgical Striker - S.P.E.C.T.R.A.",
+  "rarity": "Ultra Rare",
+  "price": 0.17,
+  "set": "Legendary Modern Decks 2026",
+  "note": "L26D-ENS32  ·  Legendary Modern Decks 2026  ·  Ultra Rare  ·  unpriced"
+ },
+ {
+  "number": "L26D-ENS33",
+  "name": "Combined Maneuver - Engage Zero!",
+  "rarity": "Ultra Rare",
+  "price": 0.2,
+  "set": "Legendary Modern Decks 2026",
+  "note": "L26D-ENS33  ·  Legendary Modern Decks 2026  ·  New  ·  unpriced"
+ },
+ {
+  "number": "L26D-ENS35",
+  "name": "Prototype Sky Striker Ace - Amatsu",
+  "rarity": "Ultra Rare",
+  "price": 0.25,
+  "set": "Legendary Modern Decks 2026",
+  "note": "L26D-ENS35  ·  Legendary Modern Decks 2026  ·  Ultra Rare  ·  unpriced"
+ },
+ {
+  "number": "LAVD-ENS15",
+  "name": "Speedroid Darumaknocker",
+  "rarity": "Ultra Rare",
+  "price": 0.21,
+  "set": "Legendary Arc-V Decks",
+  "note": "LAVD-ENS15  ·  Legendary Arc-V Decks  ·  New  ·  unpriced"
+ }
+]

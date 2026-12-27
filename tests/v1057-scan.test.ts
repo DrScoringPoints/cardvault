@@ -157,6 +157,8 @@ describe('a card in a set collection is not also in the A-Z binder', () => {
     const personal: Collection = { id: 'p', name: 'Personal Binder', kind: 'binder', source: 'x', cards: [mk({ id: 'p:0' })] };
     const guarded = guardCollectionRows(data(setCol([mk({ id: 'vs:0' })]), personal, az([mk({ id: 'az:0' })])));
     expect(guarded.collections[1].cards).toHaveLength(1);
-    expect(guarded.collections[2].cards).toHaveLength(0);
+    // vc67: the entry guard also seeds the 279 missing retail cards into A-Z; they are not set cards.
+    expect(guarded.collections[2].cards.filter((c) => !c.id.includes(':azclassic-'))).toHaveLength(0);
+    expect(guarded.collections[2].cards.filter((c) => c.id.includes(':azclassic-'))).toHaveLength(279);
   });
 });
