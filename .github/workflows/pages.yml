@@ -9,22 +9,40 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
+  queue: max
+env:
+  PRICE_BASELINE: /tmp/cardvault-live-prices.json
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: node scripts/refresh-reprint-prices.mjs
+      - run: node scripts/refresh-reprint-prices.mjs --no-extras --save-live "$PRICE_BASELINE"
+      - run: npm run test:prices
       - run: npm test
       - run: npm run build
+      - name: Validate final price file
+        run: node scripts/price-publish.mjs dist/tcgcsv-prices.json "$PRICE_BASELINE"
+      - name: Save price history in git
+        run: node scripts/price-history-git.mjs save dist/tcgcsv-prices.json
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:
     needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
     steps:

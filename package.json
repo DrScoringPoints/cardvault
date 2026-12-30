@@ -10,6 +10,7 @@
     "build:android": "tsc --noEmit && vite build --outDir dist-android --emptyOutDir --target chrome83",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:prices": "vitest run tests/daily-prices.test.ts tests/price-publish.test.ts",
     "lint": "tsc --noEmit",
     "refresh:reprint-prices": "node scripts/refresh-reprint-prices.mjs",
     "refresh:card-names": "node scripts/refresh-card-names.mjs"

@@ -1,0 +1,65 @@
+# Daily TCGplayer market price refresh for CardVault.
+# Runs after TCGCSV's daily update (about 20:00 UTC). Checks last-updated.txt first and skips when nothing is new.
+# Publishes the refreshed public/tcgcsv-prices.json (with the rolling price history) by rebuilding GitHub Pages.
+# The file covers every printing; no collection data is read or published.
+name: Daily prices
+on:
+  schedule:
+    - cron: '40 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+  queue: max
+env:
+  PRICE_BASELINE: /tmp/cardvault-live-prices.json
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    outputs:
+      changed: ${{ steps.refresh.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Use the website code currently on main, even if this run waited in the queue.
+          ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Run price tests
+        run: npm run test:prices
+      - name: Refresh prices
+        id: refresh
+        run: node scripts/refresh-reprint-prices.mjs --no-extras --save-live "$PRICE_BASELINE"
+      - name: Build website
+        if: steps.refresh.outputs.changed == 'true'
+        run: npm run build
+      - name: Validate final price file
+        if: steps.refresh.outputs.changed == 'true'
+        run: node scripts/price-publish.mjs dist/tcgcsv-prices.json "$PRICE_BASELINE"
+      - name: Save price history in git
+        if: steps.refresh.outputs.changed == 'true'
+        run: node scripts/price-history-git.mjs save dist/tcgcsv-prices.json
+      - if: steps.refresh.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
