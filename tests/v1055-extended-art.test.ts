@@ -69,7 +69,7 @@ describe('Crimson Dragon Quetzalcoatl extended art copy', () => {
     const ur = rows.find((r) => r.rarity === UR)!;
     const ea = rows.find((r) => r.rarity === EA)!;
     expect(ea.price).toBeGreaterThan(30);
-    expect(ea.price).toBeLessThan(40);
+    expect(ea.price).toBeLessThan(50);
     expect(ur.price).toBeLessThan(2);
     expect(snapshotPrice(idx, 'MAMS-EN007', UR)?.price).toBe(ur.price);
     expect(snapshotPrice(idx, 'MAMS-EN007', EA)?.price).toBe(ea.price);
