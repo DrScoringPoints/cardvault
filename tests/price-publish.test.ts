@@ -178,8 +178,17 @@ globalThis.fetch = async (url, init) => {
     fs.writeFileSync(path.join(dir, 'out.json'), 'original local file');
   }
 
+  it('rebuilds an older price file even when TCGCSV has not changed', async () => {
+    reset();
+    const r = await run();
+    expect(r.code).toBe(1);
+    expect(r.output).toContain('test blocked request: https://tcgcsv.com/tcgplayer/2/groups');
+    expect(r.out).toBe('original local file');
+  });
+
   it('succeeds without changing prices when nothing is new', async () => {
     reset();
+    live = JSON.stringify({ ...JSON.parse(live), priceMappingVersion: 2 });
     const r = await run();
     expect(r.code, r.output).toBe(0);
     expect(r.gh).toBe('changed=false\n');
