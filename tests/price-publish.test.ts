@@ -188,11 +188,36 @@ globalThis.fetch = async (url, init) => {
 
   it('succeeds without changing prices when nothing is new', async () => {
     reset();
-    live = JSON.stringify({ ...JSON.parse(live), priceMappingVersion: 2 });
+    live = JSON.stringify({ ...JSON.parse(live), priceMappingVersion: 2, groupHistoryVersion: 1 });
     const r = await run();
     expect(r.code, r.output).toBe(0);
     expect(r.gh).toBe('changed=false\n');
     expect(JSON.parse(r.out)).toEqual(JSON.parse(live));
+  });
+
+  it('adds per-group history once without downloading unchanged prices again', async () => {
+    reset();
+    const before = { ...JSON.parse(live), priceMappingVersion: 2 };
+    const firstGroup = Object.keys(before.groups)[0];
+    const sample = before.groups[firstGroup].printings[0];
+    before.groups['999999'] = { printings: [[sample[0], { ...sample[1], price: 123.45 }]] };
+    live = JSON.stringify(before);
+    const r = await run();
+    expect(r.code, r.output).toBe(0);
+    expect(r.gh).toBe('changed=true\n');
+    const out = JSON.parse(r.out);
+    expect(out.groupHistoryVersion).toBe(1);
+    expect(out.groups).toEqual(before.groups);
+    const decoded = decodeHistory(out.history);
+    assertHistoryPreserved(before, out);
+    const key = Object.keys(decoded.series).find((k) => k.endsWith('|u@999999'));
+    expect(key).toBeDefined();
+    expect(decoded.series[key!].slice(-1)[0]).toBe(123.45);
+    live = r.out;
+    const again = await run();
+    expect(again.code, again.output).toBe(0);
+    expect(again.gh).toBe('changed=false\n');
+    expect(JSON.parse(again.out)).toEqual(out);
   });
 
   it('retries an unreachable live file, then fails without falling back', async () => {

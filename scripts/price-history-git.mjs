@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { decodeHistory, encodeHistory } from './price-history-codec.mjs';
 import { validateSnapshot, valueAt } from './price-history.mjs';
+import { compactGroupSnapshot } from './price-history-groups.mjs';
 
 export const HISTORY_BRANCH = process.env.CARDVAULT_HISTORY_BRANCH || 'price-history';
 const FILE = 'tcgcsv-prices.json';
@@ -44,6 +45,30 @@ export function readGitHistory() {
   } catch (err) {
     throw new Error('could not read the git price history (' + (err.stderr || err.message).toString().trim() + ')');
   }
+}
+
+/** Saved daily snapshots on the price-history branch, oldest first, for the one-time per-group backfill. */
+export function readPastGroupSnapshots(days) {
+  if (process.env.CARDVAULT_HISTORY_GIT === 'off') return [];
+  const remote = remoteName();
+  if (!git(['ls-remote', '--heads', remote, HISTORY_BRANCH])) return [];
+  try {
+    const shallow = git(['rev-parse', '--is-shallow-repository']) === 'true';
+    git(['fetch', '--quiet', ...(shallow ? ['--unshallow'] : []), remote, HISTORY_BRANCH]);
+  } catch (err) {
+    throw new Error('could not read saved daily snapshots (' + (err.stderr || err.message).toString().trim() + ')');
+  }
+  const head = git(['rev-parse', 'FETCH_HEAD']);
+  const commits = git(['rev-list', head]).split(/\s+/).filter(Boolean);
+  const byDay = new Map();
+  for (const c of commits) {
+    const snap = JSON.parse(git(['show', c + ':' + FILE]));
+    const compact = compactGroupSnapshot(snap);
+    if (compact.day && days.includes(compact.day) && !byDay.has(compact.day)) byDay.set(compact.day, compact);
+    if (days.every((d) => byDay.has(d))) break;
+    if (compact.day && days.length && compact.day < days[0]) break;
+  }
+  return days.filter((d) => byDay.has(d)).map((d) => byDay.get(d));
 }
 
 function seriesValue(flat, days, day) {

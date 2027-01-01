@@ -25,7 +25,8 @@ import { fileURLToPath } from 'node:url';
 import { mapGroup, PRICE_MAPPING_VERSION, unmappedPriceNumbers } from './tcgcsv-map.mjs';
 import { addDay, badPullReason, snapshotCounts, dropOverCapPrices, validateSnapshot, assertHistoryPreserved, encodeHistory } from './price-history.mjs';
 import { downloadLive, saveText, PUBLISHED, UA } from './price-publish.mjs';
-import { mergeSnapshots, readGitHistory } from './price-history-git.mjs';
+import { mergeSnapshots, readGitHistory, readPastGroupSnapshots } from './price-history-git.mjs';
+import { backfillGroupHistory, compactGroupSnapshot, GROUP_HISTORY_VERSION } from './price-history-groups.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -141,16 +142,27 @@ async function main() {
     throw new Error('TCGCSV day ' + updatedDay + ' is older than the saved history');
   }
 
+  const migrateGroups = history !== undefined && prev.groupHistoryVersion !== GROUP_HISTORY_VERSION;
+  if (migrateGroups) {
+    const past = !opt('--previous') ? readPastGroupSnapshots(history.days) : [];
+    // The merged previous snapshot is the newest value for its day.
+    const prevDay = compactGroupSnapshot({ ...prev, history });
+    history = encodeHistory(backfillGroupHistory(history, [...past, prevDay]));
+    console.log('added per-group price history from saved daily snapshots');
+  }
+
   if (!args.includes('--force') && prev.tcgcsvUpdated === updated && prev.history !== undefined && prev.priceMappingVersion === PRICE_MAPPING_VERSION) {
     console.log('TCGCSV last-updated ' + updated + ' is unchanged since the last pull; skipping.');
     // Carry the live prices into a website push even when TCGCSV has nothing new.
-    const out = { ...prev, history: encodeHistory(prev.history) };
+    const out = { ...prev, history: encodeHistory(migrateGroups ? history : prev.history), groupHistoryVersion: GROUP_HISTORY_VERSION };
+    if (migrateGroups) out.fetchedAt = new Date().toISOString();
     dropOverCapPrices(out);
+    if (migrateGroups && prev.history !== undefined) assertHistoryPreserved(prev, out);
     writeSnapshot(out);
     const live = previous.live;
     const liveBehind = !opt('--previous') && (!live || live.snap.fetchedAt !== out.fetchedAt || live.snap.tcgcsvUpdated !== out.tcgcsvUpdated);
     if (liveBehind) console.log('live site is behind the saved price history; deploying the saved file.');
-    output(liveBehind);
+    output(liveBehind || migrateGroups);
     return;
   }
   console.log('TCGCSV last-updated: ' + updated);
@@ -218,6 +230,7 @@ async function main() {
   const bad = badPullReason(snapshot, prev);
   if (bad) throw new Error('bad daily pull rejected (' + bad + ')');
 
+  snapshot.groupHistoryVersion = GROUP_HISTORY_VERSION;
   snapshot.history = encodeHistory(addDay(history, snapshot, updatedDay));
   assertHistoryPreserved(prev, snapshot);
   if (history !== undefined && prev.history === undefined) {

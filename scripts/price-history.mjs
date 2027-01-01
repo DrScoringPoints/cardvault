@@ -16,6 +16,7 @@
  */
 
 import { decodeHistory, encodeHistory } from './price-history-codec.mjs';
+import { addGroupPrices } from './price-history-groups.mjs';
 export { decodeHistory, encodeHistory };
 
 export const KEEP_DAYS = 90;
@@ -89,7 +90,7 @@ export function addDay(prev, snap, day) {
     days.push(day);
   }
   const today = days.length - 1;
-  const now = currentPrices(snap);
+  const now = addGroupPrices(currentPrices(snap), snap, series);
   const keys = new Set([...Object.keys(series), ...now.keys()]);
   for (const k of keys) {
     const f = series[k] ?? [];
