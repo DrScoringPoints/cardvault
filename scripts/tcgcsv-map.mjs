@@ -13,6 +13,33 @@ export function parseSetNumber(number) {
   return { code: m[1], region: m[2] ?? '', suffix: Number(m[3]) };
 }
 
+/** English price-feed numbers, including deck variants (LEDD-ENC33), promos (ANPR-ENSE1) and tokens. */
+export const PRICE_MAPPING_VERSION = 2;
+export function parsePriceNumber(number) {
+  const standard = parseSetNumber(number);
+  if (standard) return standard;
+  const n = String(number ?? '').toUpperCase().trim();
+  const m = n.match(/^([A-Z0-9]+)-(EN[A-Z]{1,3})(\d+)$/);
+  if (m) return { code: m[1], region: m[2], suffix: Number(m[3]) };
+  const token = n.match(/^([A-Z0-9]+)-(EN|E)(TKN|TK)\d*$/);
+  if (token) return { code: token[1], region: token[2], suffix: 0 };
+  // Other distinct card numbers, such as redemption replacements (EOJ-EN004K), stay separate.
+  const other = n.match(/^([A-Z0-9]+)-([A-Z]*)(\d+)([A-Z]*)$/);
+  if (other) return { code: other[1], region: other[2], suffix: Number(other[3]) };
+  return null;
+}
+
+/** Numbered English cards that the price feed could not read. */
+export function unmappedPriceNumbers(products, spec) {
+  if (spec) return [];
+  const out = new Set();
+  for (const p of products) {
+    const n = String(ext(p, 'Number') ?? '').toUpperCase().trim();
+    if (/^[A-Z0-9]+-EN/.test(n) && !parsePriceNumber(n)) out.add(n);
+  }
+  return [...out];
+}
+
 export function numberMatchesSpec(number, spec) {
   if (!spec) return true;
   const p = parseSetNumber(number);
@@ -83,7 +110,7 @@ export function mapGroup(products, prices, spec) {
   for (const p of products) {
     const number = ext(p, 'Number');
     if (spec && !numberMatchesSpec(number, spec)) continue;
-    const parsed = parseSetNumber(number);
+    const parsed = spec ? parseSetNumber(number) : parsePriceNumber(number);
     if (!parsed) continue;
     const rarity = ext(p, 'Rarity');
     const art = artVariantOf(p.name);

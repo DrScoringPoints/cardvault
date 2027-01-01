@@ -164,6 +164,7 @@ export function saveGitHistory(file) {
       if (afterBranch !== beforeBranch || afterStatus !== beforeStatus) {
         throw new Error('price history save changed the checkout');
       }
+      if (text !== readFileSync(file, 'utf8')) writeFileSync(file, text);
       console.log('saved git price history on ' + HISTORY_BRANCH);
       return;
     } catch (err) {

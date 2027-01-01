@@ -22,7 +22,7 @@ import { readFileSync, writeFileSync, existsSync, statSync, appendFileSync, rena
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { mapGroup } from './tcgcsv-map.mjs';
+import { mapGroup, PRICE_MAPPING_VERSION, unmappedPriceNumbers } from './tcgcsv-map.mjs';
 import { addDay, badPullReason, snapshotCounts, dropOverCapPrices, validateSnapshot, assertHistoryPreserved, encodeHistory } from './price-history.mjs';
 import { downloadLive, saveText, PUBLISHED, UA } from './price-publish.mjs';
 import { mergeSnapshots, readGitHistory } from './price-history-git.mjs';
@@ -141,7 +141,7 @@ async function main() {
     throw new Error('TCGCSV day ' + updatedDay + ' is older than the saved history');
   }
 
-  if (!args.includes('--force') && prev.tcgcsvUpdated === updated && prev.history !== undefined) {
+  if (!args.includes('--force') && prev.tcgcsvUpdated === updated && prev.history !== undefined && prev.priceMappingVersion === PRICE_MAPPING_VERSION) {
     console.log('TCGCSV last-updated ' + updated + ' is unchanged since the last pull; skipping.');
     // Carry the live prices into a website push even when TCGCSV has nothing new.
     const out = { ...prev, history: encodeHistory(prev.history) };
@@ -169,9 +169,37 @@ async function main() {
     const price = await get(BASE + '/' + g.id + '/prices');
     productsCache.push({ groupId: g.id, abbreviation: g.abbreviation ?? '', products: prod });
     const printings = mapGroup(prod, price, spec ? { code: spec.code, region: spec.region } : undefined);
-    groups[String(g.id)] = { printingId: spec?.id, code: spec?.code ?? g.abbreviation, region: spec?.region, printings };
+    const unknown = unmappedPriceNumbers(prod, spec);
+    if (unknown.length) console.warn(`::warning title=Unmapped card numbers::${g.name}: ${unknown.join(', ')}`);
+    const before = prev.groups?.[String(g.id)];
+    let result = printings;
+    if (!printings.length && before?.printings?.length) {
+      console.warn(`::warning title=Previous prices retained::${g.name} came through empty; keeping its previous TCGplayer prices.`);
+      result = before.printings;
+    }
+    groups[String(g.id)] = { printingId: spec?.id, code: spec?.code ?? g.abbreviation, region: spec?.region, printings: result };
     if ((idx + 1) % 50 === 0 || idx === index.length - 1) {
       process.stderr.write('[' + (idx + 1) + '/' + index.length + '] ' + (g.abbreviation || g.id) + ' ' + g.name + ': ' + printings.length + ' cards\n');
+    }
+  }
+
+  // A set temporarily missing from TCGCSV's group list keeps its last published prices.
+  for (const [id, before] of Object.entries(prev.groups ?? {})) {
+    if (!groups[id] && before?.printings?.length) {
+      console.warn(`::warning title=Previous prices retained::Group ${id} is missing from the group list; keeping its previous TCGplayer prices.`);
+      groups[id] = before;
+      const oldIndex = (prev.index ?? []).find((g) => String(g.id) === id);
+      if (oldIndex) index.push(oldIndex);
+    }
+  }
+
+  // Groups with no card printings (no products, or sealed product only) are not stored as empty price groups.
+  // The full set list stays in index, so every Yu-Gi-Oh TCGplayer set is still covered.
+  const omittedEmptyGroups = [];
+  for (const id of Object.keys(groups)) {
+    if (!(groups[id].printings || []).length) {
+      omittedEmptyGroups.push(Number(id) || id);
+      delete groups[id];
     }
   }
 
@@ -179,6 +207,8 @@ async function main() {
     fetchedAt: new Date().toISOString(),
     tcgcsvUpdated: updated,
     format: 3,
+    priceMappingVersion: PRICE_MAPPING_VERSION,
+    omittedEmptyGroups,
     source: 'https://tcgcsv.com/tcgplayer/2 — Unlimited market per number + rarity (art variants such as Extended Art keep their own rarity row), plus 1st Edition and Limited Edition where listed (never invented)',
     index,
     groups,

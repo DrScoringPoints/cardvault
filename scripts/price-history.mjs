@@ -131,7 +131,8 @@ export function snapshotCounts(snap) {
       if (r.price != null || r.price1st != null || r.priceLe != null) priced++;
     }
   }
-  return { groups: Object.keys(snap?.groups ?? {}).length, index: (snap?.index ?? []).length, rows, priced };
+  const omitted = Array.isArray(snap?.omittedEmptyGroups) ? snap.omittedEmptyGroups.length : 0;
+  return { groups: Object.keys(snap?.groups ?? {}).length + omitted, index: (snap?.index ?? []).length, rows, priced };
 }
 
 /**
